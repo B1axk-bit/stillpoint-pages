@@ -135,3 +135,5 @@ ETF净流量接近零，可能是不同组别的大额反向流相抵。先拆�
 作者的当期IV或利率门槛只作为带日期的研究条件。归档与观点整理完成后，仍须取得当前的独立事实，才能进入静观当轮判断；公开方法包不收录底稿全文或私有图片。
 
 长债利率下行时，先拆未来政策利率预期、通胀补偿和期限溢价，再比较同一观察日的长短利差、信用价格及真实经济活动。EFFR是有效联邦基金利率，SOFR是有担保隔夜融资利率，IORB是准备金余额利率，按具体问题选取并保留各自日期。曲线变平或倒挂可作为研究线索，不能把单一长率点位或一段历史拟合直接变成衰退确认、下一次政策决定或风险解除条件。作者自定义的利率模型须与标准收益率定义分开；期限溢价、安全资产需求和供给变化可能改变同一利差的含义。方法依据见[美联储期限结构模型](https://www.federalreserve.gov/data/three-factor-nominal-term-structure-model.htm)及[衰退预测指标的样本与期限比较](https://www.federalreserve.gov/econres/notes/feds-notes/there-is-no-single-best-predictor-of-recessions-20190521.html)。
+
+把年末点阵图当作预测终点，不把每个点当成当次投票或某次会议安排。区分参与预测的人与当次决议的投票者；若从年末目标中点反推中间的加息路径或两年收益率，写明会议时点、持有期和期限溢价等假设，再与可比市场定价检验，不称唯一公允值。正式目标区间、工具利率生效日、实际EFFR和SOFR观测日分别记录；同日资料未齐时，不把未来政策值或不同债券样本拼成当前已实现的利差。定义参照[美联储经济预测说明](https://www.federalreserve.gov/monetarypolicy/fomcprojtabl20261209.htm)与[纽约Fed有效联邦基金利率说明](https://www.newyorkfed.org/markets/reference-rates/effr)。
