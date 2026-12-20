@@ -154,3 +154,9 @@ test('case cards show the original review window, privacy marker and title witho
   assert.doesNotMatch(summary,/<table>/);
   assert.match(body,/正文/);
 });
+
+test('private panels start hidden even while the active tab is selected', () => {
+  assert.match(html, /<div class="wrap locked" id="app">/);
+  assert.match(html, /#app\.locked \.tabs,\s*#app\.locked \.pane\s*\{display:none\}/);
+  assert.match(html, /function start\(\)\s*\{\s*\$\("#app"\)\.classList\.remove\("locked"\)/);
+});

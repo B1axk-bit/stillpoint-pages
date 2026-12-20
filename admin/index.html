@@ -105,7 +105,7 @@ a{color:inherit}
 
 .verdict:empty,.lamps:empty,.stats:empty,.tools:empty{display:none}
 @media (max-width:640px){.tier{border-radius:14px;align-items:flex-start}}
-.locked .tabs,.locked .pane{display:none}
+#app.locked .tabs,#app.locked .pane{display:none}
 details.fold{scroll-margin-top:72px}
 .tools{display:flex;gap:8px;flex-wrap:wrap;align-items:center;margin-top:12px}
 .banner{margin-top:14px;padding:10px 12px;border-radius:6px;background:var(--warn-wash);color:var(--warn);font-size:13px;display:none}
@@ -379,7 +379,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   </button>
 </div></header>
 
-<div class="wrap" id="app">
+<div class="wrap locked" id="app">
   <div class="banner" id="banner"></div>
   <div id="login"></div>
   <div id="review-alert" role="status"></div>
