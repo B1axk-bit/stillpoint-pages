@@ -1299,6 +1299,14 @@ details.tt[open] summary::before{content:"▾"}
   .source-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
   .source-filters button{padding-inline:4px;text-wrap:balance}
 }
+@media(max-width:420px){
+  .cmp{gap:6px;justify-content:space-between;padding-left:max(10px,env(safe-area-inset-left,0px));padding-right:max(10px,env(safe-area-inset-right,0px))}
+  .cmp-next{display:none}
+  .obs-totals{grid-template-columns:1.1fr 1.3fr 1fr}
+  .obs-totals b{white-space:nowrap}
+  .obs-totals span{text-wrap:balance}
+}
+@media(max-width:359px){.cmp-prefix{display:none}}
 .al-more{display:none}
 @media(max-width:700px){.al-bar:not(.expanded) .al-l li:nth-child(n+2){display:none}.al-more{display:block;align-self:flex-start;border:0;padding:2px 0;background:transparent;color:var(--brass);font:inherit;font-size:12px;cursor:pointer}}
 /* /extras:css */
@@ -30135,7 +30143,7 @@ details.tt[open] summary::before{content:"▾"}
     add(chgBtn, [h('i', {class: 'pip', 'aria-hidden': 'true'}), h('span', {class: 'chg-pre'}, '比上期：'), h('b', null, String(nChg)), ' 条摘要']);
     chgBtn.setAttribute('aria-label', '比上期：' + nChg + ' 条摘要');
     var compactCheckpoint = h('b', null, agendaView.next ? agendaMD(agendaView.next.date) : '待补充');
-    add($('cmp'), [h('span', {class: 'cmp-st'}, '立场 ', h('b', null, V.stance)), lamps(), h('span', null, '下个检查点 ', compactCheckpoint)]);
+    add($('cmp'), [h('span', {class: 'cmp-st'}, h('span', {class:'cmp-prefix'}, '立场 '), h('b', null, V.stance)), lamps(), h('span', null, h('span', {class:'cmp-next'}, '下个'), '检查点 ', compactCheckpoint)]);
 
     /* market tape: red up, green down */
     var tape = $('tape');
