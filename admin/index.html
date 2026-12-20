@@ -271,6 +271,21 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .desk-info summary{width:fit-content;cursor:pointer;padding:6px 0}
 .desk-info p{max-width:56em;margin-bottom:5px}
 .desk-info.bulk,.own{margin-top:16px}
+.gap-options{display:grid;grid-template-columns:repeat(auto-fit,minmax(143px,1fr));gap:6px;margin:10px 0 6px}
+.gap-options button{font:inherit;font-size:13px;cursor:pointer;color:var(--ink-2);display:flex;align-items:center;justify-content:space-between;gap:4px;padding:6px 10px;border-radius:8px;border:1px solid var(--line);background:var(--surface);min-height:44px;scroll-margin-top:72px}
+.gap-options b{font:500 13px var(--f-mono)}
+.gap-options button:hover{border-color:var(--brass)}
+.gap-options button[aria-pressed=true]{color:var(--brass);font-weight:700;border-color:var(--brass);background:var(--brass-tint)}
+.gap-match,.event-delta{display:block;color:var(--ink-2);font-size:13px;margin-top:6px}
+.event-delta b,.event-notes b{color:var(--brass)}
+.event[open] .delta-preview{display:none}
+.event-notes{border-left:2px solid var(--brass-wash);padding:0 10px;margin:8px 0;font-size:14px}
+.event-notes p+p{margin-top:8px}
+#groups button[data-delta-id]{text-align:left;font-size:13px;min-height:44px;display:block}
+@media(max-width:490px){
+  .gap-options{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .gap-options button{padding:5px 7px}
+}
 #groups,#groups summary,#groups article{scroll-margin-top:70px}
 #groups .group{border-top:1px solid var(--line);padding-top:14px;margin-top:12px}
 .ghead{align-items:center}
@@ -360,6 +375,33 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .tabs{display:flex;justify-content:space-between}
   .tab{font-size:13px}
 }
+#app.locked #review-clock{display:none}
+#review-clock{border-bottom:1px solid var(--line);font-size:13px;scroll-margin-top:74px}
+#review-clock>summary,.clock-title,.clock-row h4{display:flex;justify-content:space-between;align-items:center;gap:4px 12px;flex-wrap:wrap}
+#review-clock>summary{min-height:44px;color:var(--ink-2);cursor:pointer;list-style:none;padding:7px 0}
+#review-clock>summary::-webkit-details-marker{display:none}
+#review-clock>summary span:last-child{color:var(--brass)}
+#review-clock>summary span:last-child:after{content:" ＋"}
+#review-clock[open]>summary span:last-child:after{content:" －"}
+#timing-body{padding:6px 0 12px;overflow-wrap:anywhere;color:var(--ink-2)}
+.clock-title{margin-bottom:6px}
+.clock-title b{font:600 18px/1.6 var(--f-display);color:var(--ink)}
+.clock-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(300px,100%),1fr));gap:10px;margin:12px 0}
+.clock-row{padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:10px;font-variant-numeric:tabular-nums}
+.clock-row h4{font-size:16px;margin:0;color:var(--ink)}
+.clock-row h4 span{padding:3px 8px;font-size:13px;font-weight:500;border-radius:6px;background:var(--bg)}
+.clock-row .on-time{background:var(--good-wash);color:var(--ink)}
+.clock-row .late{background:var(--brass-tint);color:var(--brass)}
+.clock-row dl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px 10px;margin:12px 0}
+.clock-row dt{font-size:12px}
+.clock-row dd{color:var(--ink);margin:0;font-size:15px;font-weight:500}
+.clock-phases{border-top:1px solid var(--line);padding-top:8px;line-height:1.8}
+.clock-note{color:var(--brass);margin-top:6px}
+@media(max-width:480px){
+  #review-clock>summary{font-size:12px;gap:4px}
+  .clock-grid{grid-template-columns:minmax(0,1fr)}
+  .clock-row{padding:12px}
+}
 </style>
 
 <header class="mast"><div class="mast-in">
@@ -388,6 +430,10 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
     <section class="verdict" id="verdict"></section>
     <div class="lamps" id="lampstrip"></div>
     <div class="stats" id="summary"></div>
+  </details>
+  <details id="review-clock">
+    <summary><span id="timing-label"></span><span>复检时效</span></summary>
+    <div id="timing-body"></div>
   </details>
   <details id="review-tools">
     <summary><span id="sync-summary" role="status"></span><span>同步与账户</span></summary>
@@ -608,8 +654,103 @@ function riskControlHTML(dr) {
     </details></section>`;
 }
 
+// Read-only operations history. All deadlines come from the previous recorded review.
+function timingStamp(s) {
+  if (typeof s!=="string" || !/^\d{4}-\d\d-\d\dT\d\d:\d\d:\d\d(?:\.\d{1,6})?\+08:00$/.test(s)) return null;
+  const n=Date.parse(s);
+  if (!Number.isFinite(n) || new Date(n+28800000).toISOString().slice(0,19)!==s.slice(0,19)) return null;
+  // Preserve sub-millisecond differences at the recorded deadline.
+  const fraction=(s.match(/\.(\d+)/)?.[1] || "").padEnd(6,"0");
+  const micros=n*1000+Number(fraction.slice(3));
+  return Number.isSafeInteger(micros) ? micros : null;
+}
+function timingLabel(s,day=true) {
+  return timingStamp(s)===null ? "待核" : (day ? s.slice(5,10).replace("-","/")+" " : "")+s.slice(11,day?16:19);
+}
+function timingSpan(seconds) {
+  if(!Number.isFinite(seconds))return "未单列";
+  const n=Math.floor(Math.abs(seconds)),h=Math.floor(n/3600),m=Math.floor(n%3600/60);
+  return seconds!==0 && n===0 ? "不足 1 秒" : ((h?h+" 时 ":"")+(m?m+" 分 ":"")+(n%60 || !m&&!h?n%60+" 秒":"")).trim();
+}
+function timingModel(panel,theme) {
+  const d=theme?.derisk?.control, review=theme?.research_review;
+  const next=timingLabel(d?.next_review_at);
+  const blank={next,rows:[],current:false};
+  if (panel?.version!==1 || !Array.isArray(panel.rows) || !panel.rows.length || panel.rows.length>60) return blank;
+  let last=null;
+  const rows=[];
+  for (const row of panel.rows) {
+    if(!row || typeof row!=="object")return blank;
+    const {plannedAt,startedAt,registeredAt,reviewedAt,checkedAt,dueAt,marketDate,retrySeconds,failedAttempts}=row;
+    const p=timingStamp(plannedAt), a=timingStamp(registeredAt), r=timingStamp(reviewedAt), c=timingStamp(checkedAt), due=timingStamp(dueAt);
+    if (p===null || last && p<=timingStamp(last.plannedAt) || r!==null && r<p || c!==null && r!==null && c<r) return blank;
+    const delta=due!==null && r!==null ? (r-due)/1000000 : null;
+    const validMarket=typeof marketDate==="string" && /^\d{4}-\d\d-\d\d$/.test(marketDate) && timingStamp(marketDate+"T00:00:00+08:00")!==null;
+    const same=validMarket && last?.marketDate===marketDate;
+    const attempts=Number.isSafeInteger(failedAttempts) && failedAttempts>=0 ? failedAttempts : null;
+    const seconds=attempts!==null && Number.isFinite(retrySeconds) && retrySeconds>=0 ? retrySeconds : null;
+    const time=s=>timingLabel(s,typeof s==="string" && s.slice(0,10)!==plannedAt.slice(0,10));
+    const lag=a===null ? "待核" : (a<p?"提前 ":a>p?"晚 ":"准时")+(a===p?"":timingSpan((a-p)/1000000));
+    rows.push({
+      plan:timingLabel(plannedAt),deadline:time(dueAt),registered:time(registeredAt),start:time(startedAt),
+      review:time(reviewedAt),online:time(checkedAt),delta,lag,
+      outcome:delta===null?"待核":delta>0?"晚 "+timingSpan(delta):"按时",
+      collision:due!==null && p>=due, same,
+      period:validMarket?marketDate:"待核",
+      retries:attempts===null?"未单列":attempts===0?"无":attempts+" 次 · "+timingSpan(seconds),
+      post:r!==null && c!==null ? timingSpan((c-r)/1000000) : "待核"
+    });
+    last=row;
+  }
+  const current=rows[rows.length-1].period!=="待核" && !!review?.review_complete && !review.has_new_ledger_evidence && timingStamp(last.reviewedAt)!==null &&
+    timingStamp(last.reviewedAt)===timingStamp(review.asof) && !!d?.market_date && last.marketDate===d.market_date;
+  const nextAligned=current && timingStamp(panel.nextDueAt)!==null && timingStamp(panel.nextDueAt)===timingStamp(d.next_review_at)
+    && timingStamp(panel.nextPlannedAt)>timingStamp(last.plannedAt);
+  const recorded=!current && timingStamp(panel.nextDueAt)!==null && timingStamp(panel.nextPlannedAt)>timingStamp(last.plannedAt)
+    ? "当时记录的下一轮计划 "+timingLabel(panel.nextPlannedAt)+"，原期限 "+timingLabel(panel.nextDueAt)+"。" : "";
+  return {next,current,rows:rows.reverse(),recorded,nextPlan:nextAligned?timingLabel(panel.nextPlannedAt):null,
+    collision:nextAligned && timingStamp(panel.nextPlannedAt)>=timingStamp(panel.nextDueAt)};
+}
+function renderTiming(theme) {
+  const m=timingModel(timingData,theme), rows=m.rows;
+  const late=rows.filter(x=>x.delta>0).length, unknown=rows.filter(x=>x.delta===null).length;
+  const status=m.current?"本轮"+rows[0].outcome:rows.length?"查看往期":"";
+  $("#timing-label").textContent=(status?status+" · ":"")+"下次期限 "+m.next;
+  const note="复检对照上一轮记录的原期限。线上检查单独计时，采集失败耗时不含两次尝试之间的等待。";
+  if (!rows.length) {
+    $("#timing-body").innerHTML='<p class="sub">'+(timingLoading?'正在读取已验收轮次…':'时效历史暂不可用。下次期限取自当前风控记录。')+'</p>';
+    return;
+  }
+  const titles=[["原期限","deadline"],["实际复检","review"],["登记","registered"],["实际开始","start"],["线上检查","online"],["美股完成日","period"]];
+  const format=row=>{
+    const cells=titles.map(([name,k])=>'<div><dt>'+name+'</dt><dd>'+esc(row[k])+'</dd></div>').join("");
+    return '<article class="clock-row"><h4>'+esc(row.plan)+'<span class="'+(row.delta>0?'late':row.delta===null?'missing':'on-time')+'">'+esc(row.outcome)+'</span></h4>'+
+      '<dl>'+cells+'</dl><div class="clock-phases"><p>登记较计划　'+esc(row.lag)+'</p><p>失败采集　'+esc(row.retries)+'</p><p>复检至线上检查　'+esc(row.post)+'</p></div>'+
+      (row.collision?'<p class="clock-note">原期限不晚于计划启动，按实际时间记录。</p>':'')+
+      (row.same?'<p class="clock-note">与前一轮同一完成日，不增加确认期。</p>':'')+'</article>';
+  };
+  $("#timing-body").innerHTML='<div class="clock-title"><b>'+rows.length+' 轮中 '+late+' 轮晚于原期限'+(unknown?'，'+unknown+' 轮待核':'')+'</b><span>北京时间</span></div>'+
+    (!m.current?'<p class="clock-note">历史截至 '+esc(rows[0].plan)+' 轮。'+esc(m.recorded)+'以上时效统计仅含已验收历史。</p>':'')+
+    (m.nextPlan?'<p>下轮计划 '+esc(m.nextPlan)+'，复检期限 '+esc(m.next)+'。</p>':'')+
+    (m.collision?'<p class="clock-note">下次期限已与计划启动重合或更早，请先核对原期限。</p>':'')+
+    '<p class="sub">'+note+'</p><div class="clock-grid">'+rows.map(format).join("")+'</div>';
+}
+let timingData=null, timingLoading=false;
+async function loadTiming() {
+  if (STORE!=="github" || !ghToken || $("#app").classList.contains("locked")) return;
+  timingLoading=true;
+  renderTiming(DATA.themes[0]);
+  try {
+    const result=await ghFile("analysis/review-timing.json",true);
+    timingData=result.text ? JSON.parse(result.text) : null;
+  } catch (_) { timingData=null; }
+  finally { timingLoading=false; }
+  if (!$("#app").classList.contains("locked")) renderTiming(DATA.themes[0]);
+}
+
 // ---------- header & summary ----------
 function renderHead(model) {
+  renderTiming(DATA.themes[0]);
   const t = DATA.themes[0], dr = t.derisk;
   const research = t.research_review;
   const reviewDone = research && research.review_complete && !research.has_new_ledger_evidence;
@@ -689,6 +830,33 @@ function reviewModel(candidates, decisions, synced) {
   }
   return {groups, byID, pending:REVIEW_QUEUE.reduce((n,key)=>n+groups[key].length,0)};
 }
+// Facets describe wording in the source notes only. A row can mention several
+// issues but always has a single review group, ID and original decision.
+const GAP_TERMS = {
+  body: ["正文与来源", /正文|原[件稿文刊始]|来源|信源|标题|全文|摘要|读[取到]|网页|访问|权限|付费墙|视频|链接|HTTP|URL|RSS|403|404|429|超时/i],
+  date: ["日期与时点", /日期|时间|时点|时段|时间窗|时钟|截止|期间|观测期|窗口|刊日|日时|发布日|报价日|观察日|成交日|生效日|披露日|执行日|同窗|盘[前中后]|收盘|时效|到期日|timestamp|quote_date/i],
+  compare: ["独立与可比", /独立|独核|可比|对齐|同源|同一来源|转[载引述]|匿名|交叉|口径|同[类期约窗]|合约|期限|币种|单位|可比性|去重|重复|供应商|报价商|具名/],
+  execution: ["实际执行", /执行|履约|落地|生效|批准|获批|签[署约订]|合同|交[割付]|投[产运]|开工|[回付收还提拨]款|到账|实付|现金|实绩|实际成交|提款|托管|draw/i]
+};
+const GAP_LABELS = {all:"全部",...Object.fromEntries(Object.entries(GAP_TERMS).map(([k,[name]])=>[k,name])),other:"其他待核"};
+function gapBuckets(items) {
+  const buckets = Object.fromEntries(Object.keys(GAP_LABELS).map(key=>[key,[]]));
+  buckets.all = items;
+  for (const c of items) {
+    const text = [c.gap,c.source_limit].join(" ");
+    let hit = false;
+    for (const [key,[,pattern]] of Object.entries(GAP_TERMS)) {
+      if (pattern.test(text)) { buckets[key].push(c); hit = true; }
+    }
+    if (!hit) buckets.other.push(c);
+  }
+  return buckets;
+}
+function gapHTML(buckets, selected) {
+  return '<div class="gap-options" role="group" aria-label="按待核文字筛选">'+Object.entries(GAP_LABELS).map(([key,name])=>
+    `<button type="button" data-gap-filter="${key}" aria-pressed="${key===selected}">${name}<b data-gap-count>${buckets[key].length}</b></button>`
+  ).join("")+`</div><p class="sub" role="status">${GAP_LABELS[selected]} · ${buckets[selected].length} 条。按缺口和口径限制中的关键词检索，同一条可匹配多类。请展开核对原文。</p>`;
+}
 function reviewMatches(c, query) {
   const text = [c.id,c.source,c.date,c.status,c.original_title,c.evidence,c.gap,c.source_limit,c.event_key,
     c.duplicate_of,c.note,c.class,c.suggest?.class,c.suggest?.layer,c.suggest?.cluster,
@@ -713,17 +881,44 @@ function bulkReviewItems(model, key) {
 function reviewLink(url,title) {
   return /^https?:\/\//i.test(url || "") ? `<a href="${esc(url)}" target="_blank" rel="noopener noreferrer">${esc(title)} ↗</a>` : esc(title);
 }
+// Only registered duplicate links from the same candidate file may bridge missing IDs.
+function reviewLinks(file) {
+  try {
+    const index=JSON.parse(file?.text || "null");
+    if (index?.version===1 && /^[0-9a-f]{40}$/.test(index.candidatesSha) &&
+        index.links && typeof index.links==="object" && !Array.isArray(index.links)) return index;
+  } catch (_) {}
+  return null;
+}
+function resolveRelated(id) {
+  if (!id) return "";
+  const known=key=>Object.hasOwn(decisions,key) || DATA.candidates.some(c=>c.id===key);
+  if (known(id)) return id;
+  const index=DATA.reviewLinks;
+  if (!index || index.candidatesSha!==DATA.candidatesSha || !Object.hasOwn(index.links,id)) return "";
+  const key=index.links[id];
+  return typeof key==="string" && known(key) ? key : "";
+}
 function relatedHTML(id) {
   if (!id) return "";
-  const exists = Object.hasOwn(decisions,id) || DATA.candidates.some(c=>c.id===id);
-  const linked = exists && DATA.candidates.some(c=>c.id===id && c.status==="重复候选");
-  return exists ? `<button type="button" class="related" data-related="${esc(id)}">${linked ? "查看关联报道" : "查看主条"} ${esc(id)}</button>`
-    : `主条 ${esc(id)} 不在本期候选或复核记录中`;
+  const key=resolveRelated(id);
+  if (!key) return `主条 ${esc(id)} 不在本期候选或复核记录中`;
+  const linked=DATA.candidates.some(c=>c.id===key && c.status==="重复候选");
+  const label=key!==id ? "沿 "+id+" 查看关联主条" : linked ? "查看关联报道" : "查看主条";
+  return `<button type="button" class="related" data-related="${esc(key)}">${esc(label)} ${esc(key)}</button>`;
 }
 
 function candidateEditor(c) {
   const suggestion = c.suggest || {};
   return editorHTML(suggestion) + `<div class="acts"><button class="b pri" data-act="save" ${reviewError(suggestion) || !canWrite ? "disabled":""}>保存</button><button class="b" data-act="cancel">取消</button></div>`;
+}
+function gapMatchNote(c) {
+  if (desk.group!=="verify" || !Object.hasOwn(GAP_TERMS,desk.gap)) return "";
+  const pattern = GAP_TERMS[desk.gap][1];
+  const gap = String(c.gap || "").match(pattern);
+  const match = gap || String(c.source_limit || "").match(pattern);
+  if (!match) return "";
+  return `<span class="gap-match">${gap ? "缺口" : "口径限制"}中提到「${esc(match[0])}」</span>`;
 }
 function candHTML(c) {
   const d = Object.hasOwn(decisions,c.id) ? decisions[c.id] : null;
@@ -739,7 +934,7 @@ function candHTML(c) {
     <summary><span class="meta"><span class="d">${esc(c.date)}</span><span>${esc(c.source)}</span>${st}${ghSaveHTML(c.id)}</span>
     <span class="zh">${esc(title)}</span>
     <span class="chips">${chips(s)}${!s.class && d?.action !== "reject" ? '<span class="cp">待补分类 · 未计分</span>' : ptsTag(d?.action === "reject" ? 0 : points(s))}${d?.changed ? `<span class="was">原预填　${esc([c.suggest.class, c.suggest.toward, c.suggest.strength].filter(Boolean).join(" "))}</span>` : ""}</span>
-    ${c.gap ? `<span class="gap">待补　${esc(c.gap)}</span>` : ""}</summary>
+    ${c.gap ? `<span class="gap">待补　${esc(c.gap)}</span>` : ""}${gapMatchNote(c)}</summary>
     <div class="ev-body">
     ${title !== c.evidence && c.evidence ? `<p><b>复核原句</b>　${esc(c.evidence)}</p>` : ""}
     ${briefHTML(c)}
@@ -820,19 +1015,54 @@ function historyHTML(d, own) {
     ${d.note ? `<p class="sub">${esc(d.note)}</p>` : ""}
     ${canRemove ? `<div class="acts"><button class="b" data-act="undo" ${canWrite ? "" : "disabled"}>删掉</button></div>` : ""}</article>`;
 }
+// Quote the scope and negation together. Never infer a new fact from a new
+// timestamp, an extra publisher, a different figure or a suggested score.
+function deltaQuote(c) {
+  if (c.gap || !["news_body","primary","primary_reuse","duplicate"].includes(c.verification)) return "";
+  const notes = [c.source_limit, ...(c.why || []), typeof c.brief==="string" ? c.brief : c.brief?.what, c.evidence];
+  for (const text of notes) {
+    if (typeof text!=="string") continue;
+    for (const raw of text.match(/[^。！？]+[。！？]?/g) || []) {
+      const quote = raw.trim().replace(/^问题\s*[1-4][：:]\s*/, "");
+      if (/(?:新增(?![S分票]|建议|方向|正式ID|独立分)|增量|新事实|新证据|新披露|未见新|无新(?!增|[S分票]|方向|formalID)|没有新(?!增)|不构成新(?!增)|不增加独立|补充披露)/.test(quote) &&
+          !/新增.{0,5}(?:计分|分数|建议分|融资分|回报分|信用票)/.test(quote)) return quote;
+    }
+  }
+  return "";
+}
+function eventDelta(family) {
+  const notes = new Map();
+  let limited = 0;
+  for (const c of family) {
+    const quote = deltaQuote(c);
+    if (quote) {
+      if (!notes.has(quote)) notes.set(quote,c);
+    } else if (c.gap || ["title_only","title_only_duplicate","gap"].includes(c.verification)) limited++;
+  }
+  const status = notes.size ? `增量对照 · ${notes.size} 段预填摘录` : "增量待核 · 未提取到相关原句";
+  const preview = notes.size ? `<span class="delta-preview"> · ${esc(notes.keys().next().value)}</span>` : "";
+  const summary = `<span class="event-delta"><b>${status}</b>${limited ? " · "+limited+" 条仅标题或来源待补" : ""}${preview}</span>`;
+  const body = notes.size ? `<div class="event-notes"><b>对照原句</b> · 摘自预填中提到增量或否定增量的文字，可能含待核条件。相同摘录只列一次。${[...notes].map(([quote,c])=>
+    `<p>${esc(quote)}<button class="related" type="button" data-delta-id="${esc(c.id)}">查看报道 · ${esc(c.source || c.id)} ${esc(c.date)}</button></p>`).join("")}</div>` : "";
+  return {summary,body};
+}
 function eventHTML(family, model) {
   const first = family[0], id = first.duplicate_of;
-  const main = id && (model.byID.get(id) || decisions[id]);
+  const resolved=resolveRelated(id);
+  const main = resolved && (model.byID.get(resolved) || decisions[resolved]);
   const linked = main?.status === "重复候选";
   const sources = new Set(family.map(c=>c.source).filter(Boolean));
+  const delta = eventDelta(family);
   return `<details class="event" data-event="${esc(id || first.id)}">
     <summary>
       <span class="meta">${family.length} 条重复报道 · ${sources.size} 个已注明来源</span>
       <strong>${esc(main?.brief?.zh || main?.evidence || first.evidence || first.original_title)}</strong>
-      <span class="sub">${main ? `${linked ? "直接引用另一条重复报道" : model.byID.has(id)?"对应主条":"往期复核"} · ${esc(main.date)} ${esc(main.source)}` : "按重复报道展示，主条待查"}
-      ${first.source_limit ? ` · ${esc(first.source_limit)}` : ""}</span>
+      <span class="sub">${main ? `${linked ? "直接引用另一条重复报道" : model.byID.has(resolved)?"对应主条":"往期复核"} · ${esc(main.date)} ${esc(main.source)}` : "按重复报道展示，主条待查"}
+      </span>
+      ${delta.summary}
     </summary>
     ${relatedHTML(id)}
+    ${delta.body}
     ${family.map(c=>candHTML(c)).join("")}</details>`;
 }
 // A server receipt can arrive while another entry is being edited. Keep that
@@ -879,7 +1109,9 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
     [key,items.filter(c=>reviewMatches(c,desk.query))])) : groups;
   const active = desk.group || Object.keys(rows).find(k=>rows[k].length) || "score";
   desk.group = active;
-  const items = rows[active], isEvents = active==="repeat";
+  const buckets = active==="verify" ? gapBuckets(rows.verify) : null;
+  const selected = buckets && Object.hasOwn(buckets,desk.gap) ? desk.gap : "all";
+  const items = buckets ? buckets[selected] : rows[active], isEvents = active==="repeat";
   const list = isEvents ? reviewEvents(items) : items;
   const last = Math.max(0, Math.ceil(list.length/PAGE_SIZE)-1);
   desk.page = Math.min(last,Math.max(0,desk.page));
@@ -903,7 +1135,7 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
       <h3>${REVIEW_GROUPS[active].name}<span class="c">${items.length} 条${isEvents ? ` · ${list.length} 组` : ""}</span></h3>
       ${pager}
     </div>
-    <p class="ghint">${REVIEW_GROUPS[active].hint}</p>
+    ${buckets ? gapHTML(buckets,selected) : `<p class="ghint">${REVIEW_GROUPS[active].hint}</p>`}
     ${page.length ? page.map(c=>isEvents ? eventHTML(c,model) : ["history","own"].includes(active) ? historyHTML(c,active==="own") : candHTML(c)).join("") :
       `<div class="empty">${desk.query ? "本组没有匹配的记录，试试其他分组或关键词。" : "本组暂无记录。"}</div>`}
     ${pager}
@@ -927,7 +1159,7 @@ function showRelated(id) {
   const items = model.groups[group];
   const index = group==="repeat" ? reviewEvents(items).findIndex(f=>f.some(c=>c.id===id)) : items.findIndex(c=>c.id===id);
   $("#review-search").value = "";
-  Object.assign(desk,{group,query:"",page:Math.floor(index/PAGE_SIZE)});
+  Object.assign(desk,{group,query:"",gap:"all",page:Math.floor(index/PAGE_SIZE)});
   renderReview(model);
   const card = [...document.querySelectorAll("#groups .cand")].find(el=>el.dataset.id===id);
   if (card) {
@@ -939,7 +1171,9 @@ function showRelated(id) {
 }
 $("#review-search").addEventListener("input", e=>{
   backToReview = null;
-  Object.assign(desk,{query:e.target.value.trim(),group:"",page:0});
+  const query = e.target.value.trim();
+  const keepGap = query && desk.group==="verify" && desk.gap && desk.gap!=="all";
+  Object.assign(desk,{query,group:keepGap?"verify":"",gap:keepGap?desk.gap:"all",page:0});
   renderReview();
 });
 
@@ -992,9 +1226,9 @@ document.addEventListener("click", e => {
   const b = e.target.closest("button");
   if (!b) return;
   if (b.dataset.back && backToReview) {
-    const {group,page,query,event,id} = backToReview;
+    const {group,page,query,event,id,gap} = backToReview;
     backToReview = null;
-    Object.assign(desk,{group,page,query}); $("#review-search").value = query;
+    Object.assign(desk,{group,page,query,gap}); $("#review-search").value = query;
     renderReview();
     const previous = [...document.querySelectorAll("#groups .event")].find(el=>el.dataset.event===event);
     const card = [...document.querySelectorAll("#groups .cand")].find(el=>el.dataset.id===id);
@@ -1010,9 +1244,21 @@ document.addEventListener("click", e => {
   }
   if (b.dataset.group) {
     backToReview = null;
-    desk.group = b.dataset.group; desk.page=0;
+    desk.group = b.dataset.group; desk.page=0; desk.gap="all";
     renderReview();
     focusReview($("#groups"));
+    return;
+  }
+  if (b.dataset.gapFilter && desk.group==="verify" && Object.hasOwn(GAP_LABELS,b.dataset.gapFilter)) {
+    desk.gap = b.dataset.gapFilter; desk.page=0;
+    renderReview();
+    focusReview(document.querySelector('#groups [data-gap-filter][aria-pressed="true"]'));
+    return;
+  }
+  if (b.dataset.deltaId) {
+    const event = b.closest(".event");
+    const card = event && [...event.querySelectorAll(".cand")].find(c=>c.dataset.id===b.dataset.deltaId);
+    if (card) { card.open=true; focusReview(card.querySelector("summary")); }
     return;
   }
   if (b.dataset.page !== undefined) {
@@ -1394,11 +1640,12 @@ function loginView(msg) {
 async function ghLoad(remember) {
   $("#login").innerHTML = `<div class="note">正在从私有仓库读数据…</div>`;
   try {
-    const [latest, cand, rubric, reviewed, cases, dec, brief, attractor, receiptFile, ledger] = await Promise.all([
+    const [latest, cand, rubric, reviewed, cases, dec, brief, attractor, receiptFile, ledger, linkFile] = await Promise.all([
       ghFile("confidence/latest.json"), ghFile("confidence/candidates.json"), ghFile("confidence/rubric.json"),
       ghFile("confidence/reviewed.csv", true), ghFile("private/cases.json", true), ghFile(GH.decisions, true),
       ghFile("confidence/brief.json", true), ghFile("archive/attractor/latest-quality.json", true),
-      ghFile("confidence/review-sync.json", true), ghFile("confidence/ledger.csv", true)]);
+      ghFile("confidence/review-sync.json", true), ghFile("confidence/ledger.csv", true),
+      ghFile("analysis/review-links.json", true).catch(()=>null)]);
     const L = JSON.parse(latest.text), C = JSON.parse(cand.text), R = JSON.parse(rubric.text);
     if (!Array.isArray(C?.candidates)) throw new Error("新闻候选数据缺少候选列表。");
     const receipt = receiptFile.text ? JSON.parse(receiptFile.text) : null;
@@ -1412,7 +1659,8 @@ async function ghLoad(remember) {
       }
     }
     const rev = (reviewed.text || "").trim().split("\n").slice(1).map(line => line.split(","));
-    DATA = {generated: L.run_at, candidatesGenerated: C.generated, version: L.version, since: C.since, lamps: L.lamps, themes: L.themes, candidates: C.candidates, cds: L.cds || {},
+    DATA = {reviewLinks:reviewLinks(linkFile), candidatesSha:cand.sha,
+      generated: L.run_at, candidatesGenerated: C.generated, version: L.version, since: C.since, lamps: L.lamps, themes: L.themes, candidates: C.candidates, cds: L.cds || {},
       points: L.points || {}, synced: rev.filter(x => x[4] === "1").map(x => x[0]),
       strength: R.strength, changelog: R.changelog, derisk: R.derisk, riskControlRubric: R.risk_control || null, cases: cases.text ? JSON.parse(cases.text) : null,
       brief: brief.text ? (JSON.parse(brief.text).items || {}) : {},
@@ -1427,6 +1675,7 @@ async function ghLoad(remember) {
     $("#gh-out").onclick = () => { lsSet(GH.key, ""); location.reload(); };
     $("#gh-run").onclick = ghRun;
     start();
+    loadTiming();
     ghWatchComputation(true);
     if (remember) lsSet(GH.key, ghToken);
   } catch (e) {
@@ -1658,8 +1907,8 @@ async function ghVerifyOutputHashes(receipt, files) {
     if (typeof files[key]?.text !== 'string' || !/^[a-f0-9]{64}$/i.test(expected || '') || await ghTextSHA256(files[key].text) !== expected) throw new Error('计算回执与结果尚未对齐，稍后继续核对；当前分数保留上次结果。');
   }
 }
-function ghApplyCalculatedData(L, C, reviewed) {
-  DATA = {...DATA, generated:L.run_at, candidatesGenerated:C.generated, version:L.version, since:C.since,
+function ghApplyCalculatedData(L, C, reviewed, candidatesSha) {
+  DATA = {...DATA, candidatesSha, generated:L.run_at, candidatesGenerated:C.generated, version:L.version, since:C.since,
     lamps:L.lamps, themes:L.themes, candidates:C.candidates, cds:L.cds || {}, points:L.points || {},
     synced:ghParseReviewed(reviewed), sourceHealth:L.source_health || null};
   synced = new Set(DATA.synced);
@@ -1716,7 +1965,7 @@ async function ghCheckComputation(manual = false) {
     const computedLatest=JSON.parse(files.latest.text), computedCandidates=JSON.parse(files.candidates.text);
     ghValidateCalculatedData(computedLatest, computedCandidates, receipt);
     ghComputation = {receipt, verified:true, status:'ready', error:''};
-    ghApplyCalculatedData(computedLatest, computedCandidates, files.reviewed.text);
+    ghApplyCalculatedData(computedLatest, computedCandidates, files.reviewed.text, files.candidates.sha);
     retry = ghPendingCalculations().length > 0;
     return true;
   } catch (error) {

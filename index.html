@@ -389,8 +389,6 @@ a.sb:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration
   .decision-more summary small{grid-column:1;margin:2px 0 0;font-size:12.5px}
   .decision-more>details>summary::after{grid-column:2;grid-row:1/3}
   .decision-light{font-size:11.5px}
-  .decision-more .source-health{padding:10px}
-  .decision-more .source-health a{max-width:100%;overflow-wrap:anywhere}
   .hero a:not(.decision-light){min-height:38px}
   .tape-lb{max-width:38vw;line-height:1.25}
   .mg-l a{grid-template-columns:minmax(0,1fr);min-height:44px}
@@ -1159,7 +1157,7 @@ details.tt[open] summary::before{content:"▾"}
   .pair-note>.pair-vals{grid-column:2;grid-row:1 / 3}
   .pair-note>.bc{grid-column:3;grid-row:1 / 3}}
 /* phone-hdr */
-@media (max-width:440px){.chg-b{font-size:0;gap:0;padding:0 9px}.chg-b b{font-size:14px}.chg-b b::after{content:"处";font-family:var(--f-body);font-size:12px;margin-left:2px}.mast-in{gap:6px}}
+@media (max-width:440px){.chg-b{font-size:0;gap:0;padding:0 9px}.chg-b b{font-size:14px}.chg-b b::after{content:"条";font-family:var(--f-body);font-size:12px;margin-left:2px}.mast-in{gap:6px}}
 @media (max-width:400px){.ws-t{font-size:13.5px;padding:10px 2px}}
 @media(max-width:374px){
   .mast-in{gap:5px;padding-inline:max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-right))}
@@ -1246,12 +1244,61 @@ details.tt[open] summary::before{content:"▾"}
 .vt-c{font-size:12px;color:var(--ink-2);line-height:1.6}
 @media (max-width:700px){.vt-wrap{display:none}.vt-list{display:flex}}
 .vt-foot p{font-size:12px;color:var(--ink-2);line-height:1.6}
-.source-health{margin-top:16px;padding:14px 16px;border:1px solid var(--line);border-radius:8px;font-size:12px;color:var(--ink-2)}
-.source-health summary{cursor:pointer;line-height:1.7;color:var(--ink);font-weight:600}
-.source-health ul{list-style:none;padding:0;margin:12px 0 0;display:grid;gap:12px}
-.source-health li{padding-top:10px;border-top:1px solid var(--line);overflow-wrap:anywhere}
-.source-health small{display:block;margin-top:3px;color:var(--muted);line-height:1.7}
-.source-health a{color:var(--brass);margin-right:12px}
+.source-more{display:inline-flex;align-items:center;min-height:42px;color:var(--brass);padding:4px 18px;font-size:14px}
+#source-body,#source-browse,#source-health{scroll-margin-top:100px;min-width:0;overflow-wrap:anywhere}
+#source-body{font-size:14px}
+#source-body h3{font:700 17px/1.5 var(--f-display)}
+.obs-head,.source-find,.source-nav,.source-browse summary{display:flex;align-items:center;justify-content:space-between;gap:6px 16px}
+.obs-head{flex-wrap:wrap}
+.obs-head span,.obs-foot,.obs-intro,.source-count,.source-explain,.source-browse time,#source-body small{font-size:13px;color:var(--ink-2)}
+#source-body small{display:block;margin:0;font-weight:400}
+.obs-totals{display:grid;grid-template-columns:repeat(3,1fr);margin:12px 0;padding:14px 0;border-radius:10px;color:#c7dbd7;background:#103337}
+.obs-totals span{display:flex;flex-direction:column;align-items:center;justify-content:center;font-size:13px;text-align:center;line-height:1.5;padding:0 8px}
+.obs-totals span+span{border-left:1px solid #396063}
+.obs-totals b{color:#fff;font:500 22px/1.55 var(--f-mono)}
+#source-body .obs-verdict{color:var(--ink);font-weight:500}
+.obs-rows{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr));gap:0 32px;margin-block:12px}
+.obs-row{display:grid;align-items:center;grid-template-columns:minmax(0,1fr) minmax(182px,1.15fr) 91px;gap:4px 10px;padding:12px 0;border-top:1px solid var(--line);font-variant-numeric:tabular-nums}
+.obs-pair span{font:500 14px/1.6 var(--f-mono)}
+.obs-kind{padding:3px 6px;background:var(--brass-tint);color:var(--brass);border-radius:6px;text-align:center;font-size:12px}
+.obs-kind.date{background:var(--surface-2);color:var(--ink-2)}
+.obs-excluded{background:var(--bg);border-radius:8px;padding:0 14px}
+.obs-excluded summary{padding:10px 0;cursor:pointer;color:var(--brass);font-weight:600}
+.obs-excluded p{display:inline-block;vertical-align:top;width:33.33%;padding:0 12px 12px 0}
+.obs-foot{margin-block:10px 18px}
+.source-find{border-top:1px solid var(--line);padding-top:16px}
+#source-query{border:1px solid var(--axis);background:var(--surface);color:var(--ink);border-radius:8px;padding:9px 12px;min-width:0;width:min(52%,380px);font-size:16px;min-height:44px}
+.source-filters,.source-nav>div:not([hidden]){display:flex;gap:8px}
+.source-filters{margin:12px 0;flex-wrap:wrap}
+.source-browse button{padding:8px 12px;font:500 14px/1.5 var(--f-body);color:var(--ink);cursor:pointer;border:1px solid var(--line);border-radius:8px;min-height:42px;background:var(--surface)}
+.source-browse button[aria-pressed=true]{background:var(--brass-tint);color:var(--brass);border-color:var(--brass)}
+.source-browse button:disabled{opacity:.5;cursor:default}
+.source-nav{margin-block:12px;scroll-margin-top:104px}
+#source-list{list-style:none;padding:0;margin:0}
+#source-list summary{cursor:pointer;list-style:none;padding:12px 0;border-top:1px solid var(--line)}
+#source-list summary::-webkit-details-marker{display:none}
+#source-list summary:after{content:'＋';color:var(--brass)}
+#source-list details[open]>summary:after{content:'－'}
+#source-list time{margin-left:auto;min-width:78px;text-align:right;font-variant-numeric:tabular-nums}
+.source-copy{padding:0 0 12px}
+#source-body .source-copy small{margin-top:8px}
+.source-copy a{margin-right:14px;overflow-wrap:anywhere;max-width:100%}
+@media(max-width:600px){
+  .obs-row{grid-template-columns:1fr auto;gap:6px}
+  .obs-pair{grid-column:1/-1;grid-row:2}
+  .obs-kind{grid-row:1;grid-column:2}
+  .obs-totals span{font-size:12px;justify-content:flex-start;padding-inline:3px}
+  .obs-totals b{font-size:17px}
+  .obs-excluded p{width:100%}
+  .source-find{display:grid;grid-template-columns:minmax(0,1fr)}
+  #source-query{width:100%}
+  .source-nav,#source-list summary{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:4px 8px}
+  #source-list summary:after{grid-row:1/3;grid-column:2}
+  #source-list time{margin:0;text-align:left;grid-column:1}
+  .source-browse button{min-height:44px;font-size:13px;padding:7px 10px}
+  .source-filters{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:5px}
+  .source-filters button{padding-inline:4px;text-wrap:balance}
+}
 .al-more{display:none}
 @media(max-width:700px){.al-bar:not(.expanded) .al-l li:nth-child(n+2){display:none}.al-more{display:block;align-self:flex-start;border:0;padding:2px 0;background:transparent;color:var(--brass);font:inherit;font-size:12px;cursor:pointer}}
 /* /extras:css */
@@ -1325,6 +1372,10 @@ details.tt[open] summary::before{content:"▾"}
           <div id="v-updates"></div>
           <p class="v-data" id="v-data"></p>
         </div>
+      </details>
+      <details id="source-health">
+        <summary>来源与时效<small id="source-label"></small></summary>
+        <div class="decision-body" id="source-body"></div>
       </details>
       <details id="decision-themes">
         <summary>各主题立场<small id="ss-title"></small></summary>
@@ -12932,6 +12983,139 @@ details.tt[open] summary::before{content:"▾"}
     }
   },
   "dataHealth": {
+    "comparison": {
+      "generatedAt": "2026-12-20T17:29:38+08:00",
+      "reviewedAt": "2026-12-20T17:28:33+08:00",
+      "previousAt": "2026-12-20T06:29:22.034702+08:00",
+      "readAt": "2026-12-20T17:24:47.819845+08:00",
+      "since": "12/20早轮",
+      "previousMarket": "2026-12-18",
+      "market": "2026-12-18",
+      "votesSame": true,
+      "size": 51,
+      "displayed": 23,
+      "changes": [
+        {
+          "name": "中国-外部金融条件",
+          "shown": true,
+          "before": {
+            "value": -0.7292,
+            "date": "2026-12-17",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": -0.6667,
+            "date": "2026-12-18",
+            "state": "下降",
+            "change": "维持"
+          }
+        },
+        {
+          "name": "新兴市场外部金融条件",
+          "shown": false,
+          "before": {
+            "value": -0.7167,
+            "date": "2026-12-16",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": -0.6833,
+            "date": "2026-12-18",
+            "state": "下降",
+            "change": "维持"
+          }
+        },
+        {
+          "name": "美国-信用环境预警",
+          "shown": true,
+          "before": {
+            "value": -0.9062,
+            "date": "2026-12-13",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": -1.0,
+            "date": "2026-12-20",
+            "state": "下降",
+            "change": "维持"
+          }
+        },
+        {
+          "name": "全球-风险偏好指数",
+          "shown": true,
+          "before": {
+            "value": -0.9928,
+            "date": "2026-12-15",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": -0.9928,
+            "date": "2026-12-16",
+            "state": "下降",
+            "change": "维持"
+          }
+        },
+        {
+          "name": "欧洲-信用价格预警",
+          "shown": false,
+          "before": {
+            "value": -0.7879,
+            "date": "2026-12-13",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": 0.55,
+            "date": "2026-12-20",
+            "state": "上升",
+            "change": "转入上升"
+          }
+        },
+        {
+          "name": "欧洲-货币政策",
+          "shown": false,
+          "before": {
+            "value": -1.0,
+            "date": "2026-12-13",
+            "state": "下降",
+            "change": "维持"
+          },
+          "after": {
+            "value": -1.0,
+            "date": "2026-12-20",
+            "state": "下降",
+            "change": "维持"
+          }
+        }
+      ],
+      "excluded": [
+        {
+          "name": "欧洲-消费就业周期",
+          "date": "2026-07-07",
+          "reasons": [
+            "观测日期距今 166 天；更新频率未确认，待核实时效"
+          ]
+        },
+        {
+          "name": "欧洲-流动性",
+          "date": "2025-05-04",
+          "reasons": [
+            "观测日期距今 595 天；更新频率未确认，待核实时效"
+          ]
+        },
+        {
+          "name": "欧洲-财政政策",
+          "date": "2026-07-31",
+          "reasons": [
+            "观测日期距今 142 天；更新频率未确认，待核实时效"
+          ]
+        }
+      ]
+    },
     "generated_at": "2026-12-20T17:29:38+08:00",
     "title": "数据更新状态",
     "note": "来源状态与投资风险灯分别解释；展开查看日期、来源和处理方式。",
@@ -28854,7 +29038,7 @@ details.tt[open] summary::before{content:"▾"}
     else if (view.note) evidence.appendChild(h('p',null,view.note));
     add(evidence,decisionLink('agenda','查看检查日程'));
     var changes = D.header.changes, items = changes.items, updates = $('v-updates');
-    $('v-since').textContent = (changes.since ? '对比 '+changes.since+' · ' : '') + items.length + ' 处变化';
+    $('v-since').textContent = (changes.since ? '对比 '+changes.since+' · ' : '') + items.length + ' 条摘要';
     if (changes.lead) updates.appendChild(h('p',null,changes.lead));
     if (items.length) updates.appendChild(h('ul',{class:'decision-list'},items.map(function(x){
       return h('li',null,h('b',null,x.k),h('p',null,x.v),x.to && $(x.to) ? decisionLink(x.to,'查看对应板块') : null);
@@ -28862,6 +29046,137 @@ details.tt[open] summary::before{content:"▾"}
   }
 
   /* verdict */
+  /* Compare independently checked observations. These labels do not participate in voting. */
+  function currentComparison(data){
+    var health=data.dataHealth || {}, c=health.comparison, review=data.mainline?.review;
+    if (!c || !review?.review_complete || review.has_new_ledger_evidence || !health.generated_at ||
+        c.generatedAt!==health.generated_at || !c.reviewedAt || c.reviewedAt!==review.asof ||
+        c.since!==data.header?.changes?.since || c.market!==data.signals?.derisk?.control?.market_date ||
+        !(Date.parse(c.previousAt)<Date.parse(c.readAt) && Date.parse(c.readAt)<=Date.parse(c.generatedAt)) ||
+        !Number.isInteger(c.size) || !Number.isInteger(c.displayed) || c.size<c.displayed || c.displayed<1 ||
+        typeof c.votesSame!=='boolean' || !Array.isArray(c.excluded) || !Array.isArray(c.changes) ||
+        c.changes.length+c.excluded.length>c.size) return null;
+    var validDate = x => typeof x==='string' && /^\d{4}-\d{2}-\d{2}$/.test(x) && Number.isFinite(Date.parse(x)) && new Date(x).toISOString().slice(0,10)===x;
+    var complete = x => x && validDate(x.date) && Number.isFinite(x.value) && typeof x.state==='string' && typeof x.change==='string';
+    if (!c.changes.every(x=>x?.name && typeof x.shown==='boolean' && complete(x.before) && complete(x.after) &&
+        ['value','state','change','date'].some(k=>x.before[k]!==x.after[k])) ||
+        !c.excluded.every(x=>x?.name && validDate(x.date) && Array.isArray(x.reasons))) return null;
+    return c;
+  }
+  function changeKind(x){
+    var a=x.before,b=x.after;
+    if (a.value!==b.value) return '数值变化';
+    if (a.state!==b.state || a.change!==b.change) return '状态变化';
+    return '仅日期变化';
+  }
+  function sourceWhen(x){
+    var slot=/^source_(\d{4})(\d{2})(\d{2})_(AM|PM)_/.exec(x.id||'');
+    if(slot) return slot[1]+'-'+slot[2]+'-'+slot[3]+(slot[4]==='AM'?' 早轮复核':' 午轮复核');
+    return x.date ? String(x.date).replace('T',' ').replace(/(\d\d:\d\d):\d\d.*$/,'$1') : '日期待核';
+  }
+  function editionStamp(label){
+    var slot=/^(\d{4})-(\d{2})-(\d{2})\s+.*?(早轮|午轮)/.exec(label||'');
+    return slot ? 'source_'+slot[1]+slot[2]+slot[3]+'_'+(slot[4]==='午轮'?'PM':'AM')+'_' : '';
+  }
+  function sourceSubset(items, stamp, filter, query){
+    var terms=query.trim().toLowerCase().split(/\s+/).filter(Boolean);
+    var marked=['carried','carried_with_current_source_gap','background_excluded','partial','report_only_excluded'];
+    return items.filter(function(x){
+      if (filter==='edition' && (!stamp || !x.id?.startsWith(stamp))) return false;
+      if (filter==='gap' && !marked.includes(x.status)) return false;
+      var index=[x.name,x.date,sourceWhen(x),x.label,x.detail,x.source_url,...(x.links||[]).map(l=>l.label)].join(' ').toLowerCase();
+      return terms.every(t=>index.includes(t));
+    });
+  }
+  function makeSources(health,edition){
+    var entries=health.items.slice().reverse();
+    var stamp=editionStamp(edition);
+    var sections=[['edition','本轮记录'],['gap','沿用与缺项'],['all','全部']];
+    var active=stamp && sourceSubset(entries,stamp,'edition','').length ? 'edition' : 'all', page=0, per=8;
+    var query=h('input',{id:'source-query',type:'search',placeholder:'搜名称、日期或关键词','aria-label':'在全部来源中搜索',autocomplete:'off'});
+    var stats=h('div',{class:'source-count',role:'status','aria-live':'polite'});
+    var list=h('ul',{id:'source-list'}),filters=h('div',{class:'source-filters',role:'group','aria-label':'按来源范围筛选'});
+    var prev=h('button',{type:'button'},'上一页'), next=h('button',{type:'button'},'下一页');
+    var nav=h('div',{class:'source-nav'},stats,h('div',null,prev,next));
+    var host=h('div',{class:'source-browse',id:'source-browse',tabindex:'-1'},
+      h('div',{class:'source-find'},h('h3',null,'来源记录'),query),filters,
+      h('p',{class:'source-explain'},'含各期复核和补充资料，按记录列示。日期含发布、复核或观测时间，具体口径见展开说明。'),
+      nav,list);
+    var buttons=sections.map(function(s){
+      var b=h('button',{type:'button','data-scope':s[0],'aria-controls':'source-list'});
+      b.addEventListener('click',function(){active=s[0];page=0;render();});
+      filters.appendChild(b);return b;
+    });
+    function render(){
+      var rows=[];
+      sections.forEach(function(s,i){
+        var subset=sourceSubset(entries,stamp,s[0],query.value);
+        var b=buttons[i];b.textContent=s[1]+' '+subset.length;b.setAttribute('aria-pressed',String(active===s[0]));
+        if(active===s[0]) rows=subset;
+      });
+      var pages=Math.ceil(rows.length/per);
+      page=Math.min(page,Math.max(0,pages-1));
+      stats.textContent=rows.length ? rows.length+' 条记录'+(pages>1?' · 第 '+(page+1)+' / '+pages+' 页':'') : '无匹配项，可切换范围或更换关键词';
+      prev.disabled=page===0;next.disabled=page>=pages-1;
+      prev.parentNode.hidden=pages<2;
+      list.replaceChildren();
+      rows.slice(page*per,(page+1)*per).forEach(function(x){
+        var links=x.links?.length ? x.links : (x.source_url ? [{label:'查看来源',url:x.source_url}] : []);
+        list.appendChild(h('li', null, h('details',null,
+          h('summary',null,h('span',null,h('b',null,x.name),h('small',null,x.label)),
+            h('time',null,sourceWhen(x))),
+          h('div',{class:'source-copy'},h('p',null,x.detail),x.date ? h('small',null,'原记录日期　'+x.date) : null,
+            links.map(function(a){return /^https?:\/\//i.test(a.url)?h('a',{href:a.url,target:'_blank',rel:'noopener noreferrer'},(a.label||'查看来源')+' ↗'):null;})))));
+      });
+    }
+    query.addEventListener('input',function(){active='all';page=0;render();});
+    [prev,next].forEach(function(b,i){b.addEventListener('click',function(){
+      page+=i?1:-1;render();if(b.disabled)(i?prev:next).focus({preventScroll:true});
+      nav.scrollIntoView({block:'nearest'});
+    });});
+    render();return host;
+  }
+  function observationBox(c){
+    var changed=c.changes.filter(x=>changeKind(x)!=='仅日期变化'), dateOnly=c.changes.length-changed.length;
+    var shown=c.changes.filter(x=>x.shown).length;
+    var card=h('div',{class:'observations',id:'observations'},
+      h('div',{class:'obs-head'},h('h3',null,'模型观测对照'),
+        h('span',null,'对比 '+c.since+' · 吸引子')),
+      h('div',{class:'obs-totals'},
+        h('span',null,h('b',null,c.size-c.excluded.length+' / '+c.size),'质量可用'),
+        h('span',null,h('b',null,changed.length),'数值或状态变化'),
+        h('span',null,h('b',null,dateOnly),'仅日期变化')),
+      h('p',{class:'obs-verdict'},c.votesSame?'五灯本期灯色、确认灯色与有效票数均未变。':'五灯灯色或票况有变化，请查看风控依据。',
+        c.market && c.market===c.previousMarket ? '美股完成日仍为 '+c.market+'，未增加改善确认期。' : ''),
+      h('p',{class:'obs-intro'},c.changes.length+' 项变化中有 '+shown+' 项出现在 '+c.displayed+' 行宏观表中。表外观测仅供核对。'));
+    var rows=h('div',{class:'obs-rows'});
+    var format=v=>v.toFixed(4).replace('-','−');
+    c.changes.slice().sort((a,b)=>Number(changeKind(a)==='仅日期变化')-Number(changeKind(b)==='仅日期变化')).forEach(function(row){
+      var a=row.before,b=row.after,kind=changeKind(row);
+      var state=a.state!==b.state ? a.state+' → '+b.state : a.change!==b.change ? a.change+' → '+b.change : '';
+      var date=kind==='仅日期变化';
+      rows.appendChild(h('div',{class:'obs-row'},
+        h('div',null,h('b',null,row.name.replace('-',' · ')),h('small',null,row.shown?'宏观表内':'补充观测')),
+        h('div',{class:'obs-pair'},h('span',null,date?'数值不变　'+format(b.value):format(a.value)+' → '+format(b.value)),
+          h('small',null,a.date===b.date?b.date:a.date+' → '+b.date)),
+        h('span',{class:'obs-kind'+(date?' date':'')},state||kind)));
+    });
+    var excluded=h('details',{class:'obs-excluded'},h('summary',null,'隔离观测 · '+c.excluded.length+' 项'),
+      c.excluded.map(function(x){return h('p',null,h('b',null,x.name+' · '+x.date),h('small',null,x.reasons.join('。')||'资格待核'));}));
+    add(card,[rows,c.excluded.length?excluded:null,
+      h('p',{class:'obs-foot'},'公开来源读取时间（北京时间）　'+[c.previousAt,c.readAt].map(s=>s.slice(0,16).replace('T',' ')).join(' → ')+
+        '。上表逐项标出观测日。所有数值均为归一化指数。')]);
+    return card;
+  }
+  function renderSources(data){
+    var host=$('source-health'),health=data.dataHealth,c=currentComparison(data);
+    if(!Array.isArray(health?.items)){host.hidden=true;return;}
+    $('source-label').textContent=c ? c.size+' 项模型 · '+c.changes.length+' 项变化 · '+c.excluded.length+' 项隔离' : '查看来源与实际日期';
+    if(c) $('source-body').appendChild(observationBox(c));
+    $('source-body').appendChild(makeSources(health,data.edition?.label));
+  }
+
+
   (function(){
     var v = D.verdict;
     $('v-about').textContent = D.brand.about;
@@ -28872,17 +29187,7 @@ details.tt[open] summary::before{content:"▾"}
       h1.appendChild(h('span',null,part));
     });
     $('v-data').textContent = v.dataNote;
-    if (D.dataHealth && Array.isArray(D.dataHealth.items)) {
-      var health = h('details', {class: 'source-health', id: 'source-health'});
-      health.appendChild(h('summary', null, '数据更新状态 · 日期、来源与处理方式'));
-      health.appendChild(h('p', null, D.dataHealth.note));
-      health.appendChild(h('ul', null, D.dataHealth.items.map(function(x){
-        var links = x.links && x.links.length ? x.links : (x.source_url ? [{label:'查看来源',url:x.source_url}] : []);
-        return h('li', null, h('b', null, x.name + ' · ' + x.label), h('small', null, x.date || '未取得新日期'),
-          h('small', null, x.detail), links.map(function(a){ return /^https?:\/\//.test(a.url) ? h('a', {href:a.url,target:'_blank',rel:'noopener noreferrer'}, a.label + ' ↗') : null; }));
-      })));
-      $('v-data').after(health);
-    }
+    renderSources(D);
     $('ss-title').textContent = v.stanceTitle;
 
     var scale = D.stanceScale, n = scale.length;
@@ -29827,8 +30132,8 @@ details.tt[open] summary::before{content:"▾"}
       return b;
     });
     var nChg = H.changes.items.length, chgBtn = $('chg-btn');
-    add(chgBtn, [h('i', {class: 'pip', 'aria-hidden': 'true'}), h('span', {class: 'chg-pre'}, '比上期：'), h('b', null, String(nChg)), ' 处变化']);
-    chgBtn.setAttribute('aria-label', '比上期：' + nChg + ' 处变化');
+    add(chgBtn, [h('i', {class: 'pip', 'aria-hidden': 'true'}), h('span', {class: 'chg-pre'}, '比上期：'), h('b', null, String(nChg)), ' 条摘要']);
+    chgBtn.setAttribute('aria-label', '比上期：' + nChg + ' 条摘要');
     var compactCheckpoint = h('b', null, agendaView.next ? agendaMD(agendaView.next.date) : '待补充');
     add($('cmp'), [h('span', {class: 'cmp-st'}, '立场 ', h('b', null, V.stance)), lamps(), h('span', null, '下个检查点 ', compactCheckpoint)]);
 
@@ -29959,6 +30264,7 @@ details.tt[open] summary::before{content:"▾"}
         h('b', null, c.k), h('span', null, c.v)]));
     })));
 
+    if (D.dataHealth?.items) cp.appendChild(link('source-body','source-more','查看观测变化与来源明细 ↗'));
     /* open, close, jump */
     var openWs = null;
     function closeMenus(){
