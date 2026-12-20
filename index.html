@@ -169,6 +169,7 @@ a.sb:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration
 .sb .k{font-size:12px}
 .sb b{font-weight:700}
 .sb-tag{font-size:11px;color:var(--muted);border:1px solid var(--line);border-radius:4px;padding:0 5px;line-height:1.55}
+.sb-risk{display:none}
 .sb-stance b{font-family:var(--f-display);font-weight:900;font-size:18px;line-height:1;color:var(--brass)}
 .sb-mono b{font-family:var(--f-mono);font-weight:500;letter-spacing:.03em}
 .sb-end{margin-left:auto}
@@ -306,27 +307,105 @@ a.sb:hover b{text-decoration:underline;text-underline-offset:3px;text-decoration
 .flash{animation:jumpflash 1.8s ease-out}
 @media (prefers-reduced-motion:reduce){.flash{animation:none;outline:3px solid var(--brass);outline-offset:2px}}
 
-/* hero */
-.hero{display:grid;grid-template-columns:minmax(0,1.4fr) minmax(0,1fr);gap:28px;align-items:stretch;padding-block:36px 26px}
-#ss{flex:1;display:flex;flex-direction:column}
-#ss>.ss{flex:1}
-#ss .ss-row:not(.ss-head){flex:1}
-.hero-main{display:flex;flex-direction:column;gap:16px;min-width:0}
-.edition{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center}
-.edition .src{letter-spacing:.04em}
-.hero h1{font-size:clamp(2.1rem,5.2vw,3.7rem);line-height:1.18}
-.hero h1 mark{background:linear-gradient(transparent 60%,var(--brass-wash) 60%);color:inherit;padding:0 .04em}
-.lede{font-size:1.08rem;color:var(--ink-2);max-width:36em;line-height:1.75}
-.v-meta{display:flex;flex-wrap:wrap;gap:10px;align-items:stretch}
-.big-stance{display:flex;flex-direction:column;justify-content:center;padding:8px 18px;border:2px solid var(--brass);border-radius:8px;background:var(--brass-tint)}
-.big-stance b{font-family:var(--f-display);font-size:1.9rem;line-height:1.1;color:var(--brass)}
-.chip2{display:flex;flex-direction:column;justify-content:center;padding:8px 14px;border:1px solid var(--line);border-radius:8px;background:var(--surface)}
-.chip2 b{font-size:1rem}
-.v-data{font-family:var(--f-mono);font-size:12px;color:var(--muted);line-height:1.6;max-width:60em}
-.hero-side{padding:18px 18px 14px;display:flex;flex-direction:column;gap:12px;min-width:0}
-.side-h{display:flex;flex-direction:column;gap:4px}
-.side-h b{font-family:var(--f-display);font-size:1.15rem}
-@media (max-width:900px){.hero{grid-template-columns:minmax(0,1fr);padding-block:24px 18px}}
+/* Decision summary and supporting evidence */
+.hero{padding-block:22px 16px;overflow-wrap:anywhere}
+#decision{display:grid;grid-template-columns:minmax(0,1.45fr) minmax(0,1fr);gap:16px}
+.hero-main,#decision-risk{display:flex;flex-direction:column;min-width:0;border-radius:14px}
+.hero-main{padding:clamp(22px,2.4vw,32px);gap:16px}
+.edition{display:flex;flex-wrap:wrap;gap:6px 14px;align-items:center;color:var(--ink-2);font-size:13px}
+#v-stance{font-weight:700;background:var(--brass-tint);color:var(--brass);border-radius:24px;padding:5px 12px}
+.hero h1{font-size:clamp(2rem,3.45vw,2.87rem);line-height:1.26;letter-spacing:-.01em}
+.hero h1 span{display:inline-block;max-width:100%;text-wrap:pretty}
+.hero h1 mark{background:linear-gradient(transparent 62%,var(--brass-wash) 62%);color:inherit}
+.lede{font-size:17px;color:var(--ink-2);line-height:1.8}
+#decision-change{padding:0 0 0 16px;border-left:3px solid var(--brass-hi);font-size:15px;line-height:1.72}
+#decision-change h2{font:700 16px/1.55 var(--f-body);margin-bottom:4px}
+.hero a:not(.decision-light){font-size:13px;color:var(--brass);text-decoration:none;font-weight:600;display:inline-flex;align-items:center;gap:5px;min-height:32px}
+.hero a:hover{text-decoration:underline;text-underline-offset:4px}
+.v-meta{margin-top:auto;display:flex;gap:5px 20px;flex-wrap:wrap;border-top:1px solid var(--line);padding-top:13px;color:var(--ink-2);font-size:13px}
+.v-meta b{font-weight:500;color:var(--ink);margin-left:6px}
+#decision-risk{background:#103337;color:#f4faf8;padding:22px 24px;gap:14px;font-variant-numeric:tabular-nums}
+#decision-risk a{color:#ffd591}
+#decision-risk :focus-visible{outline-color:#ffd591}
+.risk-head,.risk-foot{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:4px 12px}
+.risk-head h2{font:500 15px/1.4 var(--f-body);display:flex;align-items:baseline;gap:12px}
+.risk-head strong{font:700 31px/1.22 var(--f-display);color:#ffd591}
+.risk-head span{font-size:13px;color:#d7e7e4}
+.risk-floors{display:grid;grid-template-columns:repeat(auto-fit,minmax(74px,1fr));margin:0;padding:13px 0;border-block:1px solid #396063;gap:12px}
+.risk-floors dt{color:#c7dbd7;font-size:12px}
+.risk-floors dd{font-size:18px;font-weight:600;margin:2px 0 0}
+.risk-why{color:#eff8f6;font-size:15px;line-height:1.72;text-wrap:pretty}
+.risk-caption{display:flex;align-items:baseline;justify-content:space-between;gap:6px;flex-wrap:wrap;font-size:13px;color:#c7dbd7}
+.risk-caption b{font-weight:600;color:#f4faf8}
+.risk-caption+.decision-lights{margin-top:-6px}
+.risk-when{font-size:12.5px;color:#d5e6e2}
+.risk-why b{color:#ffd591;white-space:nowrap}
+.decision-lights{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px}
+.decision-light{display:flex;align-items:center;justify-content:center;flex-direction:column;background:#204347;min-height:56px;font-size:12px;gap:4px;border-radius:6px;text-decoration:none;text-align:center}
+#decision-risk .decision-light{color:#ecf4f3}
+.decision-light:hover{background:#32575b}
+.decision-light i{margin-right:5px}
+.decision-light .red{background:#ff7f83}
+.decision-light .grey{background:#acb9bc}
+.decision-light .green{background:#6cdbac}
+.risk-note{font-size:12.5px;line-height:1.65;color:#c7dbd7}
+.risk-foot{margin-top:auto;border-top:1px solid #396063;padding-top:9px}
+.risk-foot span{font-size:12.5px;color:#d2e2e0}
+.risk-foot b{font-size:15px;color:white}
+.decision-more{margin-top:14px;border-radius:12px;padding:0 22px}
+.decision-more>details+details{border-top:1px solid var(--line)}
+.decision-more>details>summary{display:flex;align-items:center;cursor:pointer;gap:6px 18px;list-style:none;padding:14px 0;min-height:52px;font-size:15px;font-weight:600}
+.decision-more>details>summary::-webkit-details-marker{display:none}
+.decision-more>details>summary:hover{color:var(--brass)}
+.decision-more>details>summary::after{content:'';width:8px;height:8px;border-right:1.5px solid var(--brass);border-bottom:1.5px solid var(--brass);transform:rotate(45deg);margin:-4px 4px 0 0}
+.decision-more>details[open]>summary::after{transform:rotate(225deg);margin-top:4px}
+.decision-more summary small{margin-left:auto;color:var(--ink-2);font-size:13px;font-weight:400}
+.decision-body{padding-bottom:16px;line-height:1.75}
+.decision-body p{color:var(--ink-2)}
+.decision-body ul.decision-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(250px,100%),1fr));margin:4px 0 10px;gap:12px;padding:0;list-style:none}
+.decision-list li{background:var(--bg);padding:14px 16px;border-radius:8px;font-size:14px}
+.decision-list b{display:block;margin-bottom:4px}
+#decision-themes .decision-body{max-width:760px;margin:auto}
+.hero .about{margin-top:13px;font-size:12.5px;max-width:none}
+#ss{display:flex;flex-direction:column}
+@media(max-width:940px){
+  #decision{grid-template-columns:minmax(0,1fr);gap:12px}
+  .hero-main{gap:12px}
+  .hero{padding-block:15px}
+}
+@media(max-width:600px){
+  .hero{padding-block:12px}
+  .hero-main,#decision-risk{padding:16px;gap:12px;border-radius:11px}
+  .hero h1{font-size:clamp(24px,7.4vw,32px);line-height:1.32}
+  .edition{gap:6px 10px;font-size:12px}
+  #v-stance{padding:4px 9px}
+  .lede,#decision-change{font-size:15px;line-height:1.7}
+  #decision-change{padding-left:12px}
+  .v-meta{font-size:12px;padding-top:10px;gap:4px 12px}
+  .risk-head strong{font-size:26px}
+  .risk-floors{gap:6px;padding:10px 0}
+  .decision-more{padding-inline:16px;margin-top:12px}
+  .decision-more>details>summary{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:0 8px;padding-block:12px}
+  .decision-more summary small{grid-column:1;margin:2px 0 0;font-size:12.5px}
+  .decision-more>details>summary::after{grid-column:2;grid-row:1/3}
+  .decision-light{font-size:11.5px}
+  .decision-more .source-health{padding:10px}
+  .decision-more .source-health a{max-width:100%;overflow-wrap:anywhere}
+  .hero a:not(.decision-light){min-height:38px}
+  .tape-lb{max-width:38vw;line-height:1.25}
+  .mg-l a{grid-template-columns:minmax(0,1fr);min-height:44px}
+  .mg-v{white-space:normal;text-align:left}
+  .mg-n,.mg-v,.mg-s{overflow-wrap:anywhere}
+  .chg-p{max-height:calc(100vh - 72px);max-height:calc(100dvh - 72px);overflow:auto;overscroll-behavior:contain}
+  .cp-l a{grid-template-columns:10px minmax(0,1fr)}
+  .cp-l a span{grid-column:2}
+}
+@media(max-width:360px){
+  .decision-lights{grid-template-columns:1fr 1fr 1fr 1.33fr 1fr}
+  .decision-light{font-size:11px}
+  .decision-light i{margin-right:3px}
+  .ss-row{grid-template-columns:5.5em minmax(0,1fr);gap:6px}
+}
 
 /* stance scale */
 .ss{display:flex;flex-direction:column}
@@ -1053,7 +1132,6 @@ details.tt[open] summary::before{content:"▾"}
 .mod-h{gap:6px;margin-bottom:16px}
 .ws-div{margin-top:52px;padding-top:12px}
 .ws-div + .mod{padding-top:20px}
-.hero{padding-block:28px 20px}
 .lenses{align-items:stretch}
 .gg .src,.lens>.src{margin-top:auto}
 .fold-b{position:relative;overflow:hidden}
@@ -1083,6 +1161,21 @@ details.tt[open] summary::before{content:"▾"}
 /* phone-hdr */
 @media (max-width:440px){.chg-b{font-size:0;gap:0;padding:0 9px}.chg-b b{font-size:14px}.chg-b b::after{content:"处";font-family:var(--f-body);font-size:12px;margin-left:2px}.mast-in{gap:6px}}
 @media (max-width:400px){.ws-t{font-size:13.5px;padding:10px 2px}}
+@media(max-width:374px){
+  .mast-in{gap:5px;padding-inline:max(9px,env(safe-area-inset-left)) max(9px,env(safe-area-inset-right))}
+  .mast .brand .wm{display:none}
+  .mast .brand svg{display:block;width:23px}
+  .ws-t{font-size:13px;min-height:40px;padding-inline:1px}
+  .chg-b{padding-inline:6px}
+}
+@media(max-width:600px){
+  .ws-t{min-height:40px}
+  .cmp .lmp-b{min-height:28px}
+  .tape-lb{padding-right:6px}
+  .stat-in{padding-block:6px;gap:15px}
+  .sb-risk{display:inline-flex;font-weight:600;min-height:30px;color:var(--brass)}
+  .mast .hd-btn{height:36px}
+}
 /* /phone-hdr */
 /* /polish:css */
 /* extras:css */
@@ -1101,7 +1194,7 @@ details.tt[open] summary::before{content:"▾"}
 .al-bar{margin-top:18px;display:flex;align-items:flex-start;gap:10px 18px;padding:11px 14px;border:1px solid var(--line);border-left:3px solid var(--warn);border-radius:0 8px 8px 0;background:var(--surface);box-shadow:var(--shadow);scroll-margin-top:120px}
 .al-bar.hit{border-left-color:var(--crit)}
 .al-bar.calm{border-left-color:var(--good)}
-.al-bar + .hero{padding-top:24px}
+.al-bar:not([hidden]) + .hero{padding-top:16px}
 .al-k{display:flex;flex-direction:column;gap:2px;flex:none;min-width:7.5em}
 .al-k b{display:inline-flex;align-items:center;gap:7px;font-size:13.5px}
 .al-k span{font-size:11.5px;color:var(--muted);font-family:var(--f-mono)}
@@ -1176,7 +1269,7 @@ details.tt[open] summary::before{content:"▾"}
       <span class="wm">静观</span><i class="bh" aria-hidden="true"></i><span class="lb">Stillpoint</span>
     </a>
     <span class="ed-chip" id="ed-chip"></span>
-    <nav class="ws" id="ws" aria-label="四个工作区"></nav>
+    <nav class="ws" id="ws" aria-label="研究工作区"></nav>
     <div class="cmp scroll-x" id="cmp" aria-label="当前研判"></div>
     <span class="hd-sp"></span>
     <button class="hd-btn chg-b" id="chg-btn" type="button" aria-expanded="false" aria-controls="chg-p"></button>
@@ -1203,20 +1296,46 @@ details.tt[open] summary::before{content:"▾"}
 
 <main class="wrap">
   <div class="al-bar" id="alerts" role="region" aria-label="路标提醒" hidden></div>
-  <section class="hero" id="verdict">
-    <div class="hero-main">
-      <p class="about" id="v-about"></p>
-      <div class="edition"><span class="tag">Verdict · 今日结论</span><span class="src" id="v-edition"></span></div>
-      <h1 id="v-head"></h1>
-      <p class="lede" id="v-sub"></p>
-      <div class="v-meta" id="v-meta"></div>
-      <p class="v-data" id="v-data"></p>
+  <section class="hero" id="verdict" aria-labelledby="v-head">
+    <div id="decision">
+      <article class="hero-main card">
+        <div class="edition">
+          <span id="v-stance"></span>
+          <span id="v-edition"></span>
+        </div>
+        <h1 id="v-head"></h1>
+        <p class="lede" id="v-sub"></p>
+        <div id="decision-change">
+          <h2>什么会改变判断？</h2>
+          <p id="v-condition"></p>
+          <a href="#paths" data-go="paths">查看情景与路标 <span aria-hidden="true">↗</span></a>
+        </div>
+        <div class="v-meta" id="v-meta"></div>
+      </article>
+      <aside id="decision-risk" aria-label="风险档与解除条件"></aside>
     </div>
-    <aside class="hero-side card" aria-labelledby="ss-title">
-      <div class="side-h"><span class="tag">Stances · 立场刻度</span><b id="ss-title"></b></div>
-      <div id="ss"></div>
-      <p class="ss-foot">实心点是现在的立场，虚线圈是上一次的。</p>
-    </aside>
+    <div class="decision-more card">
+      <details id="decision-next">
+        <summary>下一步核什么<small id="v-due"></small></summary>
+        <div class="decision-body" id="v-evidence"></div>
+      </details>
+      <details id="decision-updates">
+        <summary>数据更新了什么<small id="v-since"></small></summary>
+        <div class="decision-body">
+          <div id="v-updates"></div>
+          <p class="v-data" id="v-data"></p>
+        </div>
+      </details>
+      <details id="decision-themes">
+        <summary>各主题立场<small id="ss-title"></small></summary>
+        <div class="decision-body">
+          <div id="ss"></div>
+          <p class="ss-foot">实心点或描边圆点表示本期立场。立场有变化时，虚线圈标出上期位置。</p>
+          <a href="#themes" data-go="themes">查看各主题依据 <span aria-hidden="true">↗</span></a>
+        </div>
+      </details>
+    </div>
+    <p class="about" id="v-about"></p>
   </section>
 
   <section class="kpis" id="kpis" aria-label="六个关键数字"></section>
@@ -1319,7 +1438,7 @@ details.tt[open] summary::before{content:"▾"}
     <div class="method in-feats" id="in-feats"></div>
     <div class="in-box1 card" id="in-pkg">
       <div class="in-get" id="in-get"></div>
-      <div class="in-how">
+      <div class="in-how" id="in-cl" role="region" aria-label="选择安装方式">
         <div class="in-tabs" id="in-tabs" role="tablist" aria-label="装在哪里"></div>
         <div id="in-panes"></div>
       </div>
@@ -1356,6 +1475,25 @@ details.tt[open] summary::before{content:"▾"}
     "due": "12/21早轮"
   },
   "verdict": {
+    "brief": {
+      "asof": "2026-12-20T17:28:33+08:00",
+      "basis": "美光截至12月3日的季度经营现金流为正，说明部分存储需求已转化为现金。12月18日，CoreWeave 跑赢标普，半导体 ETF 和 Oracle 却落后。客户回款仍要逐家核实。",
+      "change": "若同一家企业融资成本下降、回款持续改善，股价也获得支撑，就缩小对它的担忧。若多个项目延期并拖累现金流，再扩大核查范围。",
+      "next": [
+        {
+          "name": "Oracle",
+          "detail": "核实实际退款和提款，再看还有多少现金可以动用。"
+        },
+        {
+          "name": "APLD",
+          "detail": "核实托管资金的释放条件，以及资金何时实际到账。"
+        },
+        {
+          "name": "CoreWeave",
+          "detail": "分开核实实际提款和客户付款，确认交付能否转成回款。"
+        }
+      ]
+    },
     "headline": "供应商现金流为正，客户回款仍待核",
     "highlight": "价格下限1档，进一步解除0/2；整体约束2档",
     "sub": "维持等待。12月18日，CoreWeave 跑赢标普，半导体 ETF 和 Oracle 涨幅却落后。美光截至12月3日的季度经营现金流为正，说明部分供应商已在兑现需求。客户能否拿到资金、按时收回货款，还要分别核实。下一步看 Oracle 退款和提款后的可用现金、APLD 托管资金能否释放，以及 CoreWeave 的实际提款与客户回款。若同一企业的融资成本和回款持续改善，且价格承接得到验证，就缩小对它的担忧。周末没有新增交易日，五灯未变，三灯约束仍将整体风险维持在 2 档。",
@@ -28432,7 +28570,7 @@ details.tt[open] summary::before{content:"▾"}
     var direction = {up: 'up', dn: 'dn', down: 'dn'}[k.dir];
     return direction || movement(k.value, false) || '';
   }
-  var LAMP = {red: '红灯', amber: '黄灯', green: '绿灯'};
+  var LAMP = {red: '红灯', amber: '黄灯', green: '绿灯', grey: '灰灯'};
   function lv(stance){ return D.stanceScale.indexOf(stance); }
   function pill(stance, label){ return h('span', {class: 'pill lv' + lv(stance)}, label ? label + ' · ' + stance : stance); }
 
@@ -28610,18 +28748,129 @@ details.tt[open] summary::before{content:"▾"}
   }
   /* end capital flow helpers */
 
+  /* Decision summary. Use the published review and original controls, never re-score. */
+  function decisionView(data){
+    var v = data.verdict || {}, m = data.mainline || {}, review = m.review || {};
+    var s = data.signals || {}, dr = s.derisk || {}, control = dr.control || {};
+    var c = riskControlView(dr);
+    var brief = v.brief, text = function(x){ return typeof x === 'string' ? x.trim() : ''; };
+    var pending = !!review.has_new_ledger_evidence || review.review_complete === false;
+    var current = brief && text(brief.asof) && brief.asof === review.asof &&
+      review.review_complete === true && !pending && text(brief.basis) && text(brief.change);
+    var evidence = current && Array.isArray(brief.next) ? brief.next.filter(function(x){
+      return x && text(x.name) && text(x.detail);
+    }).map(function(x){return {name:x.name, detail:x.detail};}) : [];
+    var reasons = Array.isArray(control.reasons) ? control.reasons : control.floors;
+    var shortLabels = {multi_lamp_pressure:'三灯约束', theme_structure:'价格约束', legacy:'原规则约束'};
+    var floors = (Array.isArray(reasons) ? reasons : []).filter(function(r){
+      return r && Number.isInteger(r.tier);
+    }).map(function(r){
+      return {label:shortLabels[r.id] || text(r.label) || '风险约束', tier:r.tier, multi:r.id === 'multi_lamp_pressure',
+        condition:text(r.release_condition), focus:r.id === 'theme_structure' || r.id === 'multi_lamp_pressure'};
+    });
+    // Order the supplied constraints for reading. The leading tier always comes from dr.tier.
+    floors.sort(function(a,b){return b.tier-a.tier || Number(b.focus)-Number(a.focus);});
+    var lead = floors[0];
+    var tier = Number.isInteger(dr.tier) ? dr.tier : null;
+    var release = c && c.allowed === false && lead && lead.tier === tier && tier > 0 ? lead : null;
+    var explanation = '';
+    if (release && release.condition){
+      // Plain-language label for the published policy. No threshold is evaluated here.
+      explanation = release.multi && c.version === 'v1.4.1' && c.requiredPeriods === 2 ?
+        '三灯约束仍在。至少三盏灯本期和确认都为绿灯、每盏有效票不少于两票，还要在两个不同美股交易日收盘后分别核实风险缓解，才能逐档解除。' :
+        release.label + '仍在。' + release.condition.replace(/[。.]$/,'') + '。';
+    }
+    var tally = (s.tally && s.tally.lamps) || {};
+    var lights = (s.checks || []).map(function(check){
+      var t = tally[check.n] || {};
+      return {name:check.name, n:check.n, raw:t.raw || check.state, confirmed:t.confirmed,
+        thin:t.thin === true, valid:Number.isFinite(t.valid) ? t.valid : null};
+    });
+    return {
+      theme:text(m.theme) || text(dr.theme), stance:text(v.stance), pending:pending,
+      basis:current ? brief.basis : text(v.sub), change:current ? brief.change : '', evidence:evidence,
+      note:text(dr.note) || text((data.agenda || {}).sub),
+      risk:c, tier:tier, floors:floors.slice(0,2), explanation:explanation,
+      score:Number.isFinite(m.score) ? m.score : null, lights:lights
+    };
+  }
+  function lightLabel(state){ return Object.prototype.hasOwnProperty.call(LAMP,state) ? LAMP[state] : '待核'; }
+  function checkTrend(c){
+    var tally = D.signals.tally, t = tally && tally.lamps && tally.lamps[c.n];
+    return (c.trend || '') + (c.state === 'grey' && t && t.thin ? '，有效票不足' : '');
+  }
+  function decisionLink(id, label){
+    return h('a', {href:'#'+id, 'data-go':id}, label, h('span', {'aria-hidden':'true'}, ' ↗'));
+  }
+  function renderDecision(view){
+    var v = D.verdict, c = view.risk, risk = $('decision-risk');
+    $('v-stance').textContent = [view.theme, view.stance, view.pending ? '待复检' : ''].filter(Boolean).join(' · ');
+    $('v-sub').textContent = view.basis;
+    $('v-condition').textContent = view.change;
+    if (view.pending) $('v-condition').textContent = '本期复检尚未完成，请先查看触发依据。';
+    else if (!view.change && D.paths) $('v-condition').textContent = D.paths.sub || '';
+    var meta = $('v-meta');
+    v.chips.forEach(function(chip){
+      if (chip.k === '和上期比') $('v-updates').appendChild(h('p',null,h('b',null,chip.k+'　'),chip.v));
+      else meta.appendChild(h('span',null,chip.k,h('b',null,chip.v)));
+    });
+    if (c && c.marketDate) meta.appendChild(h('span',null,'完成交易日',h('b',null,c.marketDate)));
+    if (view.pending) meta.appendChild(decisionLink('mainline','复检依据'));
+    var status = !c ? '' : c.allowed === false && view.tier > 0 ? '暂不降档' : c.status;
+    if (c && c.status === '待核复检，暂维持' && c.allowed === false) status = '解除条件待核 · 暂不降档';
+    risk.appendChild(h('div',{class:'risk-head'},h('h2',null,'当前风险',h('strong',null,view.tier === null ? '待核' : view.tier + ' 档')),
+      h('span',null,status)));
+    var rows = view.floors.slice();
+    if (c && c.legacyTier !== null) rows.push({label:'旧规则对照',tier:c.legacyTier});
+    if (rows.length) risk.appendChild(h('dl',{class:'risk-floors'}, rows.map(function(row){
+      return h('div',null,h('dt',null,row.label),h('dd',null,row.tier+' 档'));
+    })));
+    var progress = c && Number.isInteger(c.clearPeriods) && Number.isInteger(c.requiredPeriods) ?
+      '改善确认 ' + c.clearPeriods + '/' + c.requiredPeriods : '';
+    if (view.explanation || progress) risk.appendChild(h('p',{class:'risk-why'},
+      progress ? h('b',null,progress+'　') : null,
+      view.explanation));
+    risk.appendChild(h('div',{class:'risk-caption'},h('b',null,'本期灯色'),h('span',null,'点灯查看有效票与确认状态')));
+    risk.appendChild(h('div',{class:'decision-lights',role:'group','aria-label':'本期灯色，点击查看计票与确认状态'},
+      view.lights.map(function(l,i){
+        var details = [l.n+' '+l.name,'本期'+lightLabel(l.raw),'确认'+lightLabel(l.confirmed)];
+        if (l.valid !== null) details.push('有效票 '+l.valid);
+        if (l.thin) details.push('有效票不足');
+        return h('a',{class:'decision-light',href:'#chk-'+i,'data-go':'chk-'+i,'aria-label':details.join('，'),
+          'data-tip':details[1]+'|'+details[0]+'|'+details.slice(2).join('，')},
+          h('span',null,l.name),h('span',null,h('i',{class:'lamp sm '+l.raw,'aria-hidden':'true'}),lightLabel(l.raw)));
+      })));
+    var thin = view.lights.filter(function(l){return l.raw === 'grey' && l.thin;});
+    risk.appendChild(h('p',{class:'risk-note'},thin.length ? thin.map(function(l){return l.name;}).join('、')+'有效票不足，显示灰灯。' : '',
+      '同一档位不重复减仓。'));
+    if (c && c.evaluatedAt) risk.appendChild(h('p',{class:'risk-when'},'风险评估 ',c.evaluatedAt));
+    risk.appendChild(h('div',{class:'risk-foot'},h('span',null,'账本支持分 ',h('b',null,view.score === null ? '待核' : view.score),' · 不代表胜率'),
+      decisionLink('signals','查看风控依据')));
+    $('v-due').textContent = c && c.nextReview ? '复检期限 '+c.nextReview : '';
+    var evidence = $('v-evidence');
+    if (view.evidence.length) evidence.appendChild(h('ul',{class:'decision-list'},view.evidence.map(function(x){
+      return h('li',null,h('b',null,x.name),h('p',null,x.detail));
+    })));
+    else if (view.note) evidence.appendChild(h('p',null,view.note));
+    add(evidence,decisionLink('agenda','查看检查日程'));
+    var changes = D.header.changes, items = changes.items, updates = $('v-updates');
+    $('v-since').textContent = (changes.since ? '对比 '+changes.since+' · ' : '') + items.length + ' 处变化';
+    if (changes.lead) updates.appendChild(h('p',null,changes.lead));
+    if (items.length) updates.appendChild(h('ul',{class:'decision-list'},items.map(function(x){
+      return h('li',null,h('b',null,x.k),h('p',null,x.v),x.to && $(x.to) ? decisionLink(x.to,'查看对应板块') : null);
+    })));
+  }
+
   /* verdict */
   (function(){
     var v = D.verdict;
     $('v-about').textContent = D.brand.about;
     $('v-edition').textContent = D.edition.label;
-    var h1 = $('v-head'), i = v.headline.indexOf(v.highlight);
+    var h1 = $('v-head'), i = v.highlight ? v.headline.indexOf(v.highlight) : -1;
     if (i >= 0) add(h1, [v.headline.slice(0, i), h('mark', null, v.highlight), v.headline.slice(i + v.highlight.length)]);
-    else h1.textContent = v.headline;
-    $('v-sub').textContent = v.sub;
-    var meta = $('v-meta');
-    meta.appendChild(h('div', {class: 'big-stance'}, h('span', {class: 'k'}, '总立场'), h('b', null, v.stance)));
-    v.chips.forEach(function(c){ meta.appendChild(h('div', {class: 'chip2'}, h('span', {class: 'k'}, c.k), h('b', null, c.v))); });
+    else (v.headline.match(/[^，]*，|[^，]+$/g) || []).forEach(function(part){
+      h1.appendChild(h('span',null,part));
+    });
     $('v-data').textContent = v.dataNote;
     if (D.dataHealth && Array.isArray(D.dataHealth.items)) {
       var health = h('details', {class: 'source-health', id: 'source-health'});
@@ -28686,7 +28935,7 @@ details.tt[open] summary::before{content:"▾"}
       $('lamps').appendChild(h('div', {class: 'lp card ' + c.state, id: 'chk-' + i},
         h('div', {class: 'lp-top'}, h('span', {class: 'lp-n'}, c.n), h('b', null, c.name)),
         h('div', {class: 'lp-state'}, s.prevLabel || '上次', h('i', {class: 'lamp sm ' + c.prev, 'aria-hidden': 'true'}), '→',
-          h('i', {class: 'lamp lg ' + c.state, 'aria-hidden': 'true'}), h('span', {class: 'lp-txt'}, LAMP[c.state] + ' · ' + c.trend)),
+          h('i', {class: 'lamp lg ' + c.state, 'aria-hidden': 'true'}), h('span', {class: 'lp-txt'}, lightLabel(c.state) + ' · ' + checkTrend(c))),
         h('p', {class: 'lp-fact'}, c.fact),
         h('p', {class: 'lp-unlock'}, h('span', null, c.unlockStatus === 'expired_event' ? '原事件路标·已结束' : (c.state === 'green' ? '保持条件' : '转绿条件')), c.unlock),
         tallyLine(c)));
@@ -28696,10 +28945,10 @@ details.tt[open] summary::before{content:"▾"}
       if (!T) return null;
       var pct = T.cons == null ? '—' : Math.round(T.cons * 100) + '%';
       var kids = [h('span', {class: 'lt-k'}, '新规则计票 · ' + s.tally.asof),
-        h('span', {class: 'lt-v'}, h('i', {class: 'lamp sm ' + T.confirmed, 'aria-hidden': 'true'}), LAMP[T.confirmed] || '灰',
+        h('span', {class: 'lt-v'}, h('i', {class: 'lamp sm ' + T.confirmed, 'aria-hidden': 'true'}), lightLabel(T.confirmed),
           ' · 压力 ' + T.stress + ' · 不压力 ' + T.calm + ' · 弃权 ' + T.abst + ' · 一致度 ' + pct + (T.flip != null ? ' · 差 ' + T.flip + ' 票翻' : ''))];
       var note = [];
-      if (T.raw !== T.confirmed) note.push('这期读数是' + (LAMP[T.raw] || '灰') + '，等第二期确认');
+      if (T.raw !== T.confirmed) note.push('这期读数是' + lightLabel(T.raw) + (T.thin ? '，历史确认色另列' : '，等第二期确认'));
       if (T.thin) note.push('有效票族不足2，本期按原规则灰灯');
       if (T.watch) note.push('WATCH：去掉边沿票多数就保不住');
       if (T.confirmed !== c.state) note.push('和上面的人工判断不一样，两套并排跑');
@@ -28809,8 +29058,8 @@ details.tt[open] summary::before{content:"▾"}
   function vizConds(v){
     return h('figure', {class: 'viz'}, h('figcaption', null, v.title),
       h('div', {class: 'conds'}, v.rows.map(function(r){
-        return h('div', {class: 'cond', tabindex: '0', 'data-tip': LAMP[r.s] + '|' + r.n + ' ' + r.name + '|' + r.v},
-          h('span', {class: 'cond-t'}, h('i', {class: 'lamp ' + r.s, 'aria-hidden': 'true'}), r.n + ' ' + LAMP[r.s]),
+        return h('div', {class: 'cond', tabindex: '0', 'data-tip': lightLabel(r.s) + '|' + r.n + ' ' + r.name + '|' + r.v},
+          h('span', {class: 'cond-t'}, h('i', {class: 'lamp ' + r.s, 'aria-hidden': 'true'}), r.n + ' ' + lightLabel(r.s)),
           h('b', null, r.name), h('small', null, r.v));
       })),
       h('p', {class: 'foot'}, v.foot));
@@ -29528,6 +29777,10 @@ details.tt[open] summary::before{content:"▾"}
     $('in-foot').textContent = I.foot;
   })();
 
+  // Resolve cross-links only after the chart, lamp and theme targets exist.
+  renderDecision(decisionView(D));
+  if (D.macro && D.macro.src) $('v-updates').appendChild(h('p', {class:'v-data'},D.macro.src));
+
   /* masthead: workspaces with summary menus, change list, search, market tape, status strip */
   (function(){
     var H = D.header, V = D.verdict, mast = $('mast');
@@ -29556,7 +29809,7 @@ details.tt[open] summary::before{content:"▾"}
     function lamps(){
       return h('span', {class: 'lmp'}, checks.map(function(c, i){
         return link('chk-' + i, 'lmp-b', [h('span', null, c.n), h('i', {class: 'lamp ' + c.state, 'aria-hidden': 'true'})],
-          {'data-tip': LAMP[c.state] + '|' + c.n + ' ' + c.name + '|' + c.trend, 'aria-label': c.n + ' ' + c.name + '：' + LAMP[c.state] + '，' + c.trend});
+          {'data-tip': lightLabel(c.state) + '|' + c.n + ' ' + c.name + '|' + checkTrend(c), 'aria-label': c.n + ' ' + c.name + '：' + lightLabel(c.state) + '，' + checkTrend(c)});
       }));
     }
     function themeIdx(name){
@@ -29603,6 +29856,10 @@ details.tt[open] summary::before{content:"▾"}
 
     /* status strip */
     var st = $('stat');
+    var currentRisk = D.signals.derisk;
+    if (currentRisk && Number.isInteger(currentRisk.tier)){
+      st.appendChild(link('decision-risk','sb sb-risk','风险 ' + currentRisk.tier + ' 档 ↓',{'aria-label':'风险 ' + currentRisk.tier + ' 档，查看依据'}));
+    }
     st.appendChild(link('verdict', 'sb sb-stance', [h('span', {class: 'k'}, '总立场'), h('b', null, V.stance), H.stanceTag ? h('span', {class: 'sb-tag'}, H.stanceTag) : null]));
     st.appendChild(h('span', {class: 'sb', tabindex: '0', 'data-tip': H.mainline.v + '|主线' + (H.mainline.tip ? '|' + H.mainline.tip : '')},
       h('span', {class: 'k'}, '主线'), h('b', null, H.mainline.v), H.mainline.tag ? h('span', {class: 'sb-tag'}, H.mainline.tag) : null));
@@ -29646,7 +29903,7 @@ details.tt[open] summary::before{content:"▾"}
           return {to: 'kpi-' + i, n: k.label, v: k.value + unit(k.unit), m: true, d: kpiDirection(k), s: k.read}; }))],
       decision: [
         mgCard('signals', D.signals.head, null, checks.map(function(c, i){
-          return {to: 'chk-' + i, n: [h('i', {class: 'lamp sm ' + c.state, 'aria-hidden': 'true'}), c.n + ' ' + c.name], v: LAMP[c.state] + ' · ' + c.trend}; })),
+          return {to: 'chk-' + i, n: [h('i', {class: 'lamp sm ' + c.state, 'aria-hidden': 'true'}), c.n + ' ' + c.name], v: lightLabel(c.state) + ' · ' + checkTrend(c)}; })),
         mgCard('watch', D.watch.head, null, G.map(function(g, i){
           return {to: 'g-' + i, n: g.name, v: g.curLabel + unit(g.unit), m: true, s: g.stateLabel}; })),
         (agendaMenu = agendaMenuCard())],
@@ -29717,7 +29974,7 @@ details.tt[open] summary::before{content:"▾"}
         e.stopPropagation();
         var id = t.getAttribute('data-ws'), was = openWs === id;
         closeMenus();
-        if (!was){ openWs = id; panes[id].hidden = false; mega.hidden = false; t.setAttribute('aria-expanded', 'true'); }
+        if (!was){ openWs = id; panes[id].hidden = false; mega.hidden = false; mega.scrollTop = 0; t.setAttribute('aria-expanded', 'true'); }
       });
     });
     chgBtn.addEventListener('click', function(e){
@@ -29736,8 +29993,11 @@ details.tt[open] summary::before{content:"▾"}
       if (!el) return;
       closeMenus();
       closeSearch(true);
+      for (var parent = el.parentElement; parent; parent = parent.parentElement){
+        if (parent.tagName === 'DETAILS') parent.open = true;
+      }
       if (el.getAttribute('role') === 'tab') el.click();
-      var big = el.tagName === 'SECTION' || el.classList.contains('ws-div');
+      var big = el.tagName === 'SECTION' || el.classList.contains('ws-div') || el.offsetHeight > innerHeight * 0.65;
       el.scrollIntoView({block: big ? 'start' : 'center', behavior: still ? 'auto' : 'smooth'});
       if (!el.hasAttribute('tabindex') && !/^(A|BUTTON|INPUT)$/.test(el.tagName)) el.setAttribute('tabindex', '-1');
       try { el.focus({preventScroll: true}); } catch (err) {}
@@ -29752,7 +30012,7 @@ details.tt[open] summary::before{content:"▾"}
     function ix(g, label, sub, to, val){ IDX.push({g: g, label: label, sub: sub || '', to: to, val: val || '', hay: [label, sub || '', val || ''].join(' ').toLowerCase()}); }
     WS.forEach(function(w){ w.secs.forEach(function(id){ ix('板块', SEC[id], w.name + ' · ' + HEAD[id], id); }); });
     D.themes.forEach(function(t, i){ ix('主题', t.name, t.verdict, 'th-' + i, t.stances.map(function(s){ return s.stance; }).join(' / ')); });
-    checks.forEach(function(c, i){ ix('止跌清单', c.n + ' ' + c.name, LAMP[c.state] + ' · ' + c.trend, 'chk-' + i); });
+    checks.forEach(function(c, i){ ix('止跌清单', c.n + ' ' + c.name, lightLabel(c.state) + ' · ' + checkTrend(c), 'chk-' + i); });
     H.tape.forEach(function(t){ ix('行情', t.n, t.t, t.to, t.v + (t.c == null ? '' : ' ' + sgn(t.c) + '%')); });
     K.forEach(function(k, i){ ix('关键数字', k.label, k.read, 'kpi-' + i, k.value + unit(k.unit)); });
     G.forEach(function(g, i){ ix('序参量', g.name, g.stateLabel, 'g-' + i, g.curLabel + unit(g.unit)); });
@@ -30025,7 +30285,7 @@ details.tt[open] summary::before{content:"▾"}
         row('止跌清单', cells(function(e){ return e.lamps.map(function(l){ return l[2]; }).join(','); }, function(v, e, i){
           return h('span', {class: 'vt-lmp'}, e.lamps.map(function(l, k){
             var p = i ? E[i - 1].lamps[k] : null, c = p && p[2] !== l[2];
-            return h('span', {class: c ? 'chg' : null, tabindex: '0', 'data-tip': LAMP[l[2]] + '|' + l[0] + ' ' + l[1] + '|' + e.key + (c ? '；之前是' + LAMP[p[2]] : '')}, h('i', {class: 'lamp sm ' + l[2], 'aria-hidden': 'true'}), l[0]);
+            return h('span', {class: c ? 'chg' : null, tabindex: '0', role:'img', 'aria-label':l[1]+' '+lightLabel(l[2]), 'data-tip': lightLabel(l[2]) + '|' + l[0] + ' ' + l[1] + '|' + e.key + (c ? '；之前是' + lightLabel(p[2]) : '')}, h('i', {class: 'lamp sm ' + l[2], 'aria-hidden': 'true'}), l[0]);
           }));
         }, function(a, b){ return true; })),
         h('tr', {class: 'vt-g'}, h('th', {scope: 'row'}, '七个主题'), E.map(function(e, i){ return h('td', {class: i === last ? 'now' : null}); }))
@@ -30038,13 +30298,12 @@ details.tt[open] summary::before{content:"▾"}
         h('tbody', null, body)));
       box.appendChild(wrap);
       /* phones: newest first, one block per edition with what changed since the one before */
-      var W = {red: '红灯', amber: '黄灯', green: '绿灯'};
       box.appendChild(h('ol', {class: 'vt-list'}, E.map(function(e, i){
         var p = i ? E[i - 1] : null, c = [];
         if (p){
           if (p.head !== e.head) c.push('结论换了');
           if (p.diag !== e.diag) c.push('诊断改了');
-          e.lamps.forEach(function(l, k){ var q = p.lamps[k]; if (q && q[2] !== l[2]) c.push(l[0] + ' ' + W[q[2]] + '转' + W[l[2]]); });
+          e.lamps.forEach(function(l, k){ var q = p.lamps[k]; if (q && q[2] !== l[2]) c.push(l[0] + ' ' + lightLabel(q[2]) + '转' + lightLabel(l[2])); });
           var moved = p.stance !== e.stance ? ['总立场 ' + p.stance + ' → ' + e.stance] : [];
           e.themes.forEach(function(t){ var was = th(p, t[0]); if (was && was !== t[1]) moved.push(t[0] + ' ' + was + ' → ' + t[1]); });
           c = c.concat(moved.length ? moved : ['立场没动']);
@@ -30052,7 +30311,7 @@ details.tt[open] summary::before{content:"▾"}
         return h('li', {class: i === last ? 'now' : null},
           h('div', {class: 'vt-lh'}, h('b', null, e.key), h('small', null, '快照 ' + e.snap), pill(e.stance)),
           h('p', {class: 'vt-h'}, e.head),
-          h('span', {class: 'vt-lmp'}, e.lamps.map(function(l){ return h('span', null, h('i', {class: 'lamp sm ' + l[2], 'aria-hidden': 'true'}), l[0]); })),
+          h('span', {class: 'vt-lmp'}, e.lamps.map(function(l){ return h('span', {role:'img','aria-label':l[1]+' '+lightLabel(l[2])}, h('i', {class: 'lamp sm ' + l[2], 'aria-hidden': 'true'}), l[0]); })),
           h('p', {class: 'vt-c'}, p ? '和 ' + p.key + ' 比：' + c.join('；') : '首版'));
       }).reverse()));
       var foot = h('div', {class: 'vt-foot'});
