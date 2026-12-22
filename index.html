@@ -41589,7 +41589,7 @@ details.tt[open] summary::before{content:"▾"}
       grid.classList.remove('measure');
     }
     function check(){ var w = grid.clientWidth; if (w && w !== lastW){ lastW = w; fit(); } }
-    if (window.ResizeObserver) new ResizeObserver(check).observe(grid); else addEventListener('resize', check);
+    if (window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(check); }).observe(grid); else addEventListener('resize', check);
     check();
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ lastW = -1; check(); });
   })();
@@ -42612,7 +42612,7 @@ details.tt[open] summary::before{content:"▾"}
       if (!el) return;
       var grid = sp[1] ? el : el.parentNode, pick = sp[1] || function(c){ return c.id === sp[0] ? c : null; }, lastW = -1;
       function check(){ var w = grid.clientWidth; if (w && w !== lastW){ lastW = w; fit(grid, pick); } }
-      if (window.ResizeObserver) new ResizeObserver(check).observe(grid); else addEventListener('resize', check);
+      if (window.ResizeObserver) new ResizeObserver(function(){ requestAnimationFrame(check); }).observe(grid); else addEventListener('resize', check);
       setTimeout(check, 0);
       if (document.fonts && document.fonts.ready) document.fonts.ready.then(function(){ lastW = -1; check(); });
     });
