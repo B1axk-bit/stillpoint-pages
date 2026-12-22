@@ -442,6 +442,75 @@ class PublishGate(unittest.TestCase):
         self.extra['feeds']['ashare_capital_flow'] = self.flow()
         self.assertTrue(any('页面未展示' in e for e in self.errors()))
 
+    def test_independent_listing_must_match_the_receipt_and_the_final_review(self):
+        feed, _ = self.install_inventory(True)
+        row = feed['last_verified']
+        with tempfile.TemporaryDirectory() as directory:
+            d = Path(directory,'analysis/evidence/2026-10-09-afternoon-review/source-recovery')
+            d.mkdir(parents=True)
+            raw=json.dumps(dict(kind="beijing",ok=True,started_at="2026-10-09T15:59:57+08:00",
+                                retrieved_at=row["observed_at"],value=row)).encode()
+            (d/"public-beijing.json").write_bytes(raw)
+            review = dict(phase="final_explicit_HTTP_recheck", verified_at="2026-10-09T16:10:00+08:00",
+                          inventory_current=dict(row,recovery=dict(kind="late_independent_public_inventory_increment",
+                              independent_receipt_sha256=hashlib.sha256(raw).hexdigest(),applied_at="2026-10-09T16:05:00+08:00")))
+            self.assertTrue(gate.validate_inventory(self.page,feed,data_root=directory))
+            final=d/"final-recovery.json"
+            final.write_text(json.dumps(review))
+            self.assertEqual(gate.validate_inventory(self.page,feed,data_root=directory),[])
+            (d/"public-beijing.json").write_bytes(raw+b" ")
+            self.assertTrue(gate.validate_inventory(self.page,feed,data_root=directory))
+            (d/"public-beijing.json").write_bytes(raw)
+            review["verified_at"]="2026-10-13T10:00:00+08:00"
+            final.write_text(json.dumps(review))
+            self.assertTrue(gate.validate_inventory(self.page,feed,data_root=directory))
+
+    def test_private_receipts_and_unsubstantiated_backup_not_exposed(self):
+        for key in ('backup','fallback_route','quote_attempt','fallback_net','fallback_attempt','source_responses'):
+            source, public = self.install_daily_gross()
+            public[key] = {}
+            self.assertTrue(gate.validate_capital_flow(public,source))
+
+    def mobile(self):
+        import base64
+        from urllib.parse import urlencode
+        source, public = self.install_daily_gross()
+        stamp=source["retrieved_at"]
+        legs={}
+        for k,secid,name,amount,idx in [('sh','1.000001','上证指数',3,0), ('sz','0.399001','深证成指',6,1)]:
+            fields='f57,f58,f135,f136,f137,f138,f139,f140,f141,f142,f143,f144,f145,f146,f147,f148,f149,f86,f48,f43'
+            url="https://emdatah5.eastmoney.com/dc/ZJLX/getZJLXData?"+urlencode(dict(secid=secid,fields=fields,ut=""))
+            observed=source["current"]["identities"][idx]["observed_at"]
+            body=json.dumps(dict(rc=0,data=dict(f43=3500+idx,f57=secid[2:],f58=name,
+                f86=int(dt.datetime.fromisoformat(observed).timestamp()),f137=amount*10**8))).encode()
+            legs[k]=dict(url=url,http_status=200,retrieved_at=stamp,body_b64=base64.b64encode(body).decode(),
+                         sha256=hashlib.sha256(body).hexdigest(),bytes=len(body))
+            for feed in [source,public]:
+                feed["history"][-1][k+"_close"]=3500+idx
+                feed["carried"]=False
+        source["quote_attempt"]=dict(status="ok",attempted_at=stamp,retrieved_at=stamp,quotes=legs)
+        source["fallback_route"]=dict(date=source["date"],checkedAt=stamp,quoteUrl=gate.H5_QUOTES,
+                                    dailyUrl=gate.FLOW_URL,overlap=None,shNetYi=3,szNetYi=6)
+        public["backup"]=copy.deepcopy(source["fallback_route"])
+        return source,public
+
+    def test_match_both_quote_snapshots_without_publishing_them(self):
+        source,public=self.mobile()
+        self.assertEqual(gate.validate_capital_flow(public,source),[])
+        for key,value in (('url','https://example.org/'),('http_status',302),('sha256','0'*64),('bytes',1)):
+            altered=copy.deepcopy(source)
+            altered["quote_attempt"]["quotes"]["sz"][key]=value
+            self.assertTrue(gate.validate_capital_flow(public,altered))
+
+    def test_unqualified_mobile_receipts_or_markets_cannot_pass(self):
+        for key,value in (("shNetYi",4),("quoteUrl","https://example.org/"),("date","2026-10-11"),("overlap",5)):
+            source,public=self.mobile()
+            public["backup"][key]=source["fallback_route"][key]=value
+            self.assertTrue(gate.validate_capital_flow(public,source))
+        source,public=self.mobile()
+        source["quote_attempt"]["quotes"].pop("sh")
+        self.assertTrue(gate.validate_capital_flow(public,source))
+
     def test_capital_flow_page_without_formal_source_rejected(self):
         self.page['ashare'] = {'capitalFlow': self.flow()}
         self.assertTrue(any('正式采集来源' in e for e in self.errors()))

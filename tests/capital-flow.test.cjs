@@ -112,3 +112,36 @@ test('no archived gross without the same net, unit, market identities, source an
     f=>f.retrieved_at='2026-11-02T16:00:00+08:00',f=>f.completedGross.observed_at='2026-11-02T16:02:13+08:00'
   ]){const f=archived();breakIt(f);assert.equal(api.model(f).current,null,String(breakIt));}
 });
+
+function mobileClose(){
+  const f=archived();
+  f.status='ok';f.current=f.completedGross;
+  f.backup={date:f.date,checkedAt:f.retrieved_at,shNetYi:-2.5,szNetYi:2.5,overlap:20,
+    dailyUrl:'https://emdatah5.eastmoney.com/dc/zjlx/history',quoteUrl:'https://emdatah5.eastmoney.com/dc/zjlx/'};
+  return f;
+}
+test('matched mobile gross and net show both market clocks, two source links and no extra bar',()=>{
+  const f=mobileClose(),view=api.render(f);
+  assert.match(text(view),/已切换至东财移动版/);
+  assert.match(text(view),/沪 16:02:12 \/ 深 16:02:12/);
+  assert.equal(walk(view).filter(n=>n.attrs.class==='cf-bar').length,5);
+  assert.deepEqual(walk(view).filter(n=>n.tag==='a').slice(0,2).map(n=>n.attrs.href),[f.backup.dailyUrl,f.backup.quoteUrl]);
+  assert.equal(api.model(f).value,0);
+});
+test('reject invalid mobile evidence, misleading cross-date badges and unsupported links',()=>{
+  for(const mutate of [
+    f=>f.backup.shNetYi=0, f=>f.backup.date='2026-11-04',f=>f.backup.checkedAt='',
+    f=>f.backup.dailyUrl='https://example.org/',f=>f.backup.quoteUrl='https://example.org/',
+    f=>f.backup.overlap=19,f=>f.current.identities.pop(),f=>f.current.post_close=false,
+    f=>f.current.identities[0].observed_at=f.date+'T14:59:59+08:00', f=>f.status='carried'
+  ]) {
+    const f=mobileClose();mutate(f);
+    assert.equal(api.model(f).backup,null);
+    assert.doesNotMatch(text(api.render(f)),/已切换/);
+  }
+});
+test('recovery of primary data removes the backup UI without changing totals',()=>{
+  const f=mobileClose();delete f.backup;
+  assert.equal(api.model(f).sum5,-7);
+  assert.doesNotMatch(text(api.render(f)),/移动版/);
+});

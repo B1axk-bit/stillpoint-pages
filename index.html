@@ -648,6 +648,13 @@ details.tt[open] summary::before{content:"▾"}
 .cf-head{display:flex;align-items:baseline;justify-content:space-between;gap:8px;flex-wrap:wrap}
 .cf-head h4{font:700 15px/1.45 var(--f-body);margin:0}
 .cf-asof{font-size:12px;color:var(--muted)}
+.cf-backup{border-left:2px solid var(--brass);padding:2px 0 2px 12px;min-width:0;line-height:1.55;font-size:13px}
+.cf-backup strong,.cf-backup small{display:block}
+.cf-backup small{color:var(--muted);font-size:12px}
+.cf-sides{display:flex;gap:3px 16px;flex-wrap:wrap;font-variant-numeric:tabular-nums}
+.cf-sides span{white-space:nowrap}
+.cf-backup a{text-decoration:underline;text-underline-offset:3px}
+@media(max-width:700px){.cf-backup a{display:inline-flex;align-items:center;min-height:44px}}
 .cf-stats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
 .cf-stat{min-width:0;background:var(--surface-2);border-radius:6px;padding:10px 12px}
 .cf-stat span{display:block;font-size:12px;color:var(--muted)}
@@ -3715,7 +3722,7 @@ details.tt[open] summary::before{content:"▾"}
           "label": "设备"
         }
       ],
-      "verdict": "22日13:53，设备样本北方华创跌3.25%、中微公司跌0.91%，光模块样本中际旭创跌8.25%、新易盛跌8.74%。21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
+      "verdict": "22日13:53，设备样本北方华创跌3.25%、中微公司跌0.91%，光模块样本中际旭创跌8.25%、新易盛跌8.74%。22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。",
       "viz": {
         "type": "bars",
         "title": "A股设备、制造与光模块：两个完成日（%）",
@@ -4032,12 +4039,12 @@ details.tt[open] summary::before{content:"▾"}
   },
   "ashare": {
     "title": "22日盘中宽度与21日完整资金流",
-    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
+    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，指数收盘对比仍截至21日。 22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。",
     "breadth": {
       "date": "2026-12-22",
       "up": 1281,
       "down": 3875,
-      "note": "22日13:54，沪深两市另有136只持平，不含北交所。21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。"
+      "note": "22日13:54，沪深两市另有136只持平，不含北交所。22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。"
     },
     "pairs": [
       {
@@ -4063,7 +4070,7 @@ details.tt[open] summary::before{content:"▾"}
           }
         ],
         "note": "只比较两个完整交易日的成交额，22日盘中数据另列。",
-        "src": "沪深指数成交额与主力订单分开统计。21日收盘买卖额已与当日净额核对。"
+        "src": "沪深指数成交额保留原时点，主力订单单独更新至22日收盘。"
       },
       {
         "title": "沪深 300ETF（华泰柏瑞）成交（亿元） · 历史观察",
@@ -4118,21 +4125,10 @@ details.tt[open] summary::before{content:"▾"}
       "scope_id": "eastmoney_sh_sz",
       "scope": "东方财富“沪深两市”口径（上证与深证成指市场接口合并）；未验证北交所覆盖，不等同万得全A。",
       "unit": "亿元",
-      "retrieved_at": "2026-12-22T14:28:30+08:00",
-      "value": 216.9195136,
-      "date": "2026-12-21",
+      "retrieved_at": "2026-12-22T16:46:03+08:00",
+      "value": -622.8753408,
+      "date": "2026-12-22",
       "history": [
-        {
-          "date": "2026-11-24",
-          "main_net_pct": -0.23,
-          "sh_close": 3548.37,
-          "sz_close": 10423.6,
-          "main_net_yi": -37.88763136,
-          "small_net_yi": 166.09857536,
-          "medium_net_yi": -128.21102592,
-          "large_net_yi": -129.19750656,
-          "super_large_net_yi": 91.3098752
-        },
         {
           "date": "2026-11-25",
           "main_net_pct": -3.54,
@@ -4341,25 +4337,54 @@ details.tt[open] summary::before{content:"▾"}
           "medium_net_yi": -205.07693056,
           "large_net_yi": 23.14993664,
           "super_large_net_yi": 193.76957696
+        },
+        {
+          "date": "2026-12-22",
+          "sh_close": 3603.06,
+          "sz_close": 10621.37,
+          "main_net_yi": -622.8753408,
+          "small_net_yi": 448.7573504,
+          "medium_net_yi": 174.11796992,
+          "large_net_yi": -286.56103424,
+          "super_large_net_yi": -336.31430656,
+          "main_net_pct": null
         }
       ],
-      "current": null,
+      "current": {
+        "date": "2026-12-22",
+        "unit": "亿元",
+        "inflow_yi": 4472.69275648,
+        "outflow_yi": 5095.56809728,
+        "net_yi": -622.8753408,
+        "turnover_yi": 14340.137403722918,
+        "observed_at": "2026-12-22T16:11:57+08:00",
+        "identities": [
+          {
+            "code": "000001",
+            "name": "上证指数",
+            "observed_at": "2026-12-22T16:11:57+08:00"
+          },
+          {
+            "code": "399001",
+            "name": "深证成指",
+            "observed_at": "2026-12-22T16:11:24+08:00"
+          }
+        ],
+        "post_close": true
+      },
       "provisional": [],
       "history_complete": true,
       "history_errors": [],
-      "sum5_yi": -423.95774208,
-      "sum20_yi": -1176.06690304,
+      "sum5_yi": -863.74489856,
+      "sum20_yi": -1761.05461248,
       "sum5_count": 5,
       "sum20_count": 20,
-      "note": "22日 14:28 复查，东财历史连接中断，实时接口返回 502。此前盘中买卖额与成交额不符，未计入收盘统计。",
-      "errors": [
-        "历史接口两次断连",
-        "实时接口两次返回 502"
-      ],
+      "note": "22日 16:46 复查，东财主站日线断连，实时报价返回 502。已切换到东财移动版，用沪深两市收市报价逐项核对同日净额。两市合并占比留空。",
+      "errors": [],
       "ok": true,
-      "carried": true,
-      "partial": true,
-      "status": "carried",
+      "carried": false,
+      "partial": false,
+      "status": "ok",
       "history_archive": [
         {
           "date": "2026-11-16",
@@ -4426,6 +4451,17 @@ details.tt[open] summary::before{content:"▾"}
           "medium_net_yi": -222.01901056,
           "large_net_yi": 5.43072256,
           "super_large_net_yi": 264.19904512
+        },
+        {
+          "date": "2026-11-24",
+          "main_net_pct": -0.23,
+          "sh_close": 3548.37,
+          "sz_close": 10423.6,
+          "main_net_yi": -37.88763136,
+          "small_net_yi": 166.09857536,
+          "medium_net_yi": -128.21102592,
+          "large_net_yi": -129.19750656,
+          "super_large_net_yi": 91.3098752
         }
       ],
       "previous_qualified_current": {
@@ -4451,50 +4487,57 @@ details.tt[open] summary::before{content:"▾"}
         "post_close": true
       },
       "last_qualified_current": {
-        "date": "2026-12-21",
+        "date": "2026-12-22",
         "unit": "亿元",
-        "inflow_yi": 4526.82162176,
-        "outflow_yi": 4309.90210816,
-        "net_yi": 216.9195136,
-        "turnover_yi": 13598.8731964677,
-        "observed_at": "2026-12-21T16:02:12+08:00",
+        "inflow_yi": 4472.69275648,
+        "outflow_yi": 5095.56809728,
+        "net_yi": -622.8753408,
+        "turnover_yi": 14340.137403722918,
+        "observed_at": "2026-12-22T16:11:57+08:00",
         "identities": [
           {
             "code": "000001",
             "name": "上证指数",
-            "observed_at": "2026-12-21T16:01:57+08:00"
+            "observed_at": "2026-12-22T16:11:57+08:00"
           },
           {
             "code": "399001",
             "name": "深证成指",
-            "observed_at": "2026-12-21T16:02:12+08:00"
+            "observed_at": "2026-12-22T16:11:24+08:00"
           }
         ],
         "post_close": true
       },
-      "last_successful_retrieved_at": "2026-12-22T10:19:55+08:00",
-      "attempted_at": "2026-12-22T14:28:30+08:00",
       "completedGross": {
-        "date": "2026-12-21",
+        "date": "2026-12-22",
         "unit": "亿元",
-        "inflow_yi": 4526.82162176,
-        "outflow_yi": 4309.90210816,
-        "net_yi": 216.9195136,
-        "turnover_yi": 13598.8731964677,
-        "observed_at": "2026-12-21T16:02:12+08:00",
+        "inflow_yi": 4472.69275648,
+        "outflow_yi": 5095.56809728,
+        "net_yi": -622.8753408,
+        "turnover_yi": 14340.137403722918,
+        "observed_at": "2026-12-22T16:11:57+08:00",
         "identities": [
           {
             "code": "000001",
             "name": "上证指数",
-            "observed_at": "2026-12-21T16:01:57+08:00"
+            "observed_at": "2026-12-22T16:11:57+08:00"
           },
           {
             "code": "399001",
             "name": "深证成指",
-            "observed_at": "2026-12-21T16:02:12+08:00"
+            "observed_at": "2026-12-22T16:11:24+08:00"
           }
         ],
         "post_close": true
+      },
+      "backup": {
+        "date": "2026-12-22",
+        "checkedAt": "2026-12-22T16:46:03+08:00",
+        "quoteUrl": "https://emdatah5.eastmoney.com/dc/zjlx/",
+        "dailyUrl": "https://emdatah5.eastmoney.com/dc/zjlx/history",
+        "shNetYi": -280.61149184,
+        "szNetYi": -342.26384896,
+        "overlap": 20
       }
     }
   },
@@ -4840,7 +4883,7 @@ details.tt[open] summary::before{content:"▾"}
   },
   "china": {
     "head": "亚洲盘中观察与完整日资金流",
-    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。 韩国外资22日13:53净卖出11,700亿韩元。21日收盘净卖出4,762亿韩元，连续12个交易日净卖出。盘中不增天数。",
+    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，指数收盘对比仍截至21日。 22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。 韩国外资22日13:53净卖出11,700亿韩元。21日收盘净卖出4,762亿韩元，连续12个交易日净卖出。盘中不增天数。",
     "factorsTitle": "两因素：A 股 = f(全球无风险利率, 楼市复苏)",
     "factorsNote": "先看人民币强弱选参照利率，再看利率和楼市有没有变。",
     "gauges": [
@@ -4968,11 +5011,11 @@ details.tt[open] summary::before{content:"▾"}
         ],
         "state": "watch",
         "stateLabel": "沿用21日库存",
-        "note": "21日 16:25:27，北京链家在售 120,221 套。22日 14:28 复查时需验证码，暂沿用上次库存。",
-        "src": "北京链家 · 在售库存，不代表新增挂牌或成交量",
+        "note": "21日 16:25:27，北京链家在售 120,221 套。22日 16:46 复查要求验证码。已核对快照和独立复核记录，未找到更新的同口径库存。",
+        "src": "北京链家 · 全市在售二手房，按实际读取时间保留",
         "cur": 12.0221,
         "sourceCheck": {
-          "checkedAt": "2026-12-22T14:28:32+08:00",
+          "checkedAt": "2026-12-22T16:46:05+08:00",
           "observedAt": "2026-12-21T16:25:27+08:00",
           "status": "carried",
           "value": 120221,
@@ -5017,7 +5060,7 @@ details.tt[open] summary::before{content:"▾"}
         "中际旭创 -1.42%",
         "新易盛 -1.01%"
       ],
-      "check": "22日13:53沪深300报3,957.58点，跌0.75%。13:54沪深1,281家上涨、3,875家下跌，上午分别为1,826家和3,211家。韩国外资13:53净卖出11,700亿韩元，上午为5,670亿。台湾加权13:30收跌2.16%。亚洲共同收盘窗仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
+      "check": "22日13:53沪深300报3,957.58点，跌0.75%。13:54沪深1,281家上涨、3,875家下跌，上午分别为1,826家和3,211家。韩国外资13:53净卖出11,700亿韩元，上午为5,670亿。台湾加权13:30收跌2.16%。亚洲共同收盘窗仍截至21日。 22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。",
       "foot": "出清机制继续作为竞争解释：短暂缓解可能被后续外部冲击打断。价格、期权波动与真实申赎融资分别验证，既有灯规则保持。"
     },
     "phase": {
@@ -5242,8 +5285,8 @@ details.tt[open] summary::before{content:"▾"}
         },
         {
           "name": "双创完整日承接",
-          "fact": "21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
-          "state": "21日收盘已核，22日盘中待核"
+          "fact": "22日收盘，沪深主力净流出 622.88 亿元，近五日净流出 863.74 亿元。",
+          "state": "22日沪深资金流已核，指数仍按原时点"
         }
       ],
       "rescue": "救援看量：10/15 易方达沪深 300ETF 全天超 190 亿元，10/16 华泰柏瑞沪深 300ETF 尾盘 20 分钟 125 亿元；股票 ETF 9/28 以来连续 9 天净流入，累计 1,408.5 亿元（截至 10/15）。 以上为原日期的历史记录，本次未取得新增救援流量。",
@@ -7322,7 +7365,7 @@ details.tt[open] summary::before{content:"▾"}
         "d": "2026-12-21T16:25:27+08:00",
         "age": 1,
         "old": true,
-        "sourceLabel": "链家要求验证码，保留21日核实的库存"
+        "sourceLabel": "链家要求验证码，最近核实库存为21日，暂无第二个实时来源"
       }
     ]
   },
@@ -14495,9 +14538,9 @@ details.tt[open] summary::before{content:"▾"}
         "id": "beijing_listings",
         "name": "北京挂牌量",
         "status": "carried",
-        "label": "链家要求验证码，沿用21日库存",
+        "label": "沿用已核库存 · 实时待核",
         "date": "2026-12-21T16:25:27+08:00",
-        "detail": "21日 16:25:27，北京链家在售 120,221 套。22日 14:28 复查时需验证码，暂沿用上次库存。",
+        "detail": "21日 16:25:27，北京链家在售 120,221 套。22日 16:46 复查要求验证码。已核对快照和独立复核记录，未找到更新的同口径库存。",
         "source_url": "https://bj.lianjia.com/ershoufang/"
       },
       {
@@ -14676,11 +14719,25 @@ details.tt[open] summary::before{content:"▾"}
       {
         "id": "ashare_capital_flow",
         "name": "沪深主力资金流",
-        "date": "2026-12-21",
-        "status": "carried",
-        "label": "沿用21日收盘，22日盘中待核",
-        "detail": "21日收盘，主力流入 4,526.82 亿元，流出 4,309.90 亿元，净流入 216.92 亿元。22日 14:28 复查，东财历史连接中断，实时接口返回 502。此前盘中买卖额与成交额不符，未计入收盘统计。",
-        "source_url": "https://data.eastmoney.com/zjlx/dpzjlx.html"
+        "date": "2026-12-22",
+        "status": "ok",
+        "label": "备用已核 · 同日收盘",
+        "detail": "22日主力流入 4,472.69 亿元，流出 5,095.57 亿元，净流出 622.88 亿元。22日 16:46 复查，东财主站日线断连，实时报价返回 502。已切换到东财移动版，用沪深两市收市报价逐项核对同日净额。两市合并占比留空。",
+        "source_url": "https://data.eastmoney.com/zjlx/dpzjlx.html",
+        "links": [
+          {
+            "label": "主站",
+            "url": "https://data.eastmoney.com/zjlx/dpzjlx.html"
+          },
+          {
+            "label": "日线",
+            "url": "https://emdatah5.eastmoney.com/dc/zjlx/history"
+          },
+          {
+            "label": "分市报价",
+            "url": "https://emdatah5.eastmoney.com/dc/zjlx/"
+          }
+        ]
       },
       {
         "id": "ism_october",
@@ -54153,7 +54210,26 @@ details.tt[open] summary::before{content:"▾"}
     }
     var provisional = Array.isArray(f.provisional) ? f.provisional.length > 0 :
       (f.provisional && typeof f.provisional === 'object' ? Object.keys(f.provisional).length > 0 : !!f.provisional);
-    return {date:date, value:value, current:current, usedClose:usedClose, rows:rows,
+    var route = f.backup, backup = null;
+    if (route && current && !usedClose && f.status === 'ok' && current.post_close === true &&
+        f.source_url === 'https://data.eastmoney.com/zjlx/dpzjlx.html' &&
+        f.source_kind === 'eastmoney_market_capital_flow' && f.feed_kind === f.source_kind &&
+        route.date === date && route.checkedAt === f.retrieved_at &&
+        route.quoteUrl === 'https://emdatah5.eastmoney.com/dc/zjlx/' &&
+        ((route.dailyUrl === 'https://emdatah5.eastmoney.com/dc/zjlx/history' && route.overlap === 20) ||
+         (route.dailyUrl === f.source_url && route.overlap === null)) &&
+        finite(route.shNetYi) && finite(route.szNetYi) &&
+        Math.abs(route.shNetYi + route.szNetYi - value) <= Math.max(0.0001,Math.abs(value)*1e-6) &&
+        Array.isArray(current.identities) && current.identities.length === 2 &&
+        [['000001','上证指数'],['399001','深证成指']].every(function(id){
+          return current.identities.some(function(leg){
+            return leg && leg.code === id[0] && leg.name === id[1] &&
+              typeof leg.observed_at === 'string' && leg.observed_at.slice(0,10) === date &&
+              /T(1[5-9]|2[0-3]):[0-5]\d:[0-5]\d\+08:00$/.test(leg.observed_at) &&
+              Date.parse(leg.observed_at) <= Date.parse(route.checkedAt);
+          });
+        })) backup = route;
+    return {date:date, value:value, current:current, usedClose:usedClose, rows:rows, backup:backup,
       sum5:qualified && f.history_complete !== false && rows.length >= 5 && finite(f.sum5_yi) ? f.sum5_yi : null,
       status:qualified ? f.status : 'failed', provisional:provisional, historyComplete:f.history_complete !== false,
       retrieved_at:f.retrieved_at || '', scope:f.scope || '', note:f.note || ''};
@@ -54177,6 +54253,18 @@ details.tt[open] summary::before{content:"▾"}
       stats.appendChild(h('div', {class:'cf-stat'}, h('span', null, x[0]), h('b', {class:x[1] === null || x[1] === 0 ? 'cf-flat' : x[3]}, amount(x[1], x[2]))));
     });
     box.appendChild(stats);
+    if (m.backup) {
+      var source = m.backup;
+      var times = function(code){ return m.current.identities.find(function(i){return i.code===code;}).observed_at.slice(11,19); };
+      var split = function(label,v){return h('span',null,label+' ',h('b',{class:tone(v)},amount(v,true)));};
+      box.appendChild(h('div',{class:'cf-backup'},
+        h('strong',null,'已切换至东财移动版 · 收盘已核'),
+        h('div',{class:'cf-sides'},split('沪市净额',source.shNetYi),split('深市净额',source.szNetYi)),
+        h('small',null,prefix+'报价 · 沪 '+times('000001')+' / 深 '+times('399001')),
+        h('small',null,source.checkedAt.slice(5,10).replace('-', '/')+' '+source.checkedAt.slice(11,16)+' 复核 · ',
+          h('a',{href:source.dailyUrl,target:'_blank',rel:'noopener noreferrer'},'日线'), ' / ',
+          h('a',{href:source.quoteUrl,target:'_blank',rel:'noopener noreferrer'},'分市报价'))));
+    }
     if (m.rows.length) {
       var NS = 'http://www.w3.org/2000/svg';
       function sv(tag, attrs, text){
@@ -56117,7 +56205,7 @@ details.tt[open] summary::before{content:"▾"}
       ['stage','A 股阶段',hasBreadth?date(breadth.date)+(during?' 盘中':'')+' · '+count(breadth.up)+' 涨 / '+count(breadth.down)+' 跌':'A 股涨跌家数待核',
         '结合隐含波动率和融资压力复核'],
       ['fund','ETF 资金',hasFlow?date(flow.date)+' · 沪深订单估算 '+net+' 亿元'+
-        (flow.status==='carried'?'（旧日）':flow.status==='partial'?'（部分）':''):'沪深订单净额待核',
+        (flow.backup?'（备用已核）':flow.status==='carried'?'（旧日）':flow.status==='partial'?'（部分）':''):'沪深订单净额待核',
         '订单净额无法确认 ETF 实际申赎'],
       ['cash','内需与回款',hasStock?date(day)+' · 北京挂牌 '+inventory.cur.toFixed(2)+' 万套'+(inventory.sourceCheck?.status==='carried'?'（旧日）':''):'北京二手房挂牌量待核',
         '另核成交、收入和实际回款'],

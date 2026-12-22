@@ -1,6 +1,10 @@
 #!/usr/bin/env python3
 """Read-only consistency gate before publishing public Stillpoint data."""
 import argparse
+import base64
+import gzip
+import io
+import zlib
 import datetime as dt
 from email.utils import parsedate_to_datetime
 import hashlib
@@ -61,6 +65,108 @@ def _snapshot_rows(root, stamp, key, cutoff):
                 continue
 
 
+H5_DAILY = "https://emdatah5.eastmoney.com/dc/zjlx/history"
+H5_QUOTES = "https://emdatah5.eastmoney.com/dc/zjlx/"
+
+
+def _recovery_inventory(root, success, checked):
+    """A separately reviewed public observation requires both the receipt and its signed-off digest."""
+    for folder in Path(root, 'analysis', 'evidence').glob(success['date'] + '-*-review/source-recovery'):
+        try:
+            receipt = folder / 'public-beijing.json'
+            final = folder / 'final-recovery.json'
+            if any(p.is_symlink() for p in (folder.parent, folder, receipt, final)):
+                continue
+            raw = receipt.read_bytes()
+            probe = json.loads(raw)
+            review = json.loads(final.read_bytes())
+            approved = review['inventory_current']
+            proof = approved['recovery']
+            started, read, applied, verified = map(_bjt, (
+                probe['started_at'], probe['retrieved_at'], proof['applied_at'], review['verified_at']))
+            if (probe['kind'] == 'beijing' and probe['ok'] is True
+                    and review['phase'] == 'final_explicit_HTTP_recheck'
+                    and proof['kind'] == 'late_independent_public_inventory_increment'
+                    and proof['independent_receipt_sha256'] == hashlib.sha256(raw).hexdigest()
+                    and probe['value'] == success == {k:v for k,v in approved.items() if k not in ('name', 'recovery')}
+                    and probe['retrieved_at'] == success['observed_at']
+                    and started <= read <= applied <= verified <= checked and (read-started).total_seconds() <= 12):
+                return True
+        except (OSError, ValueError, TypeError, AttributeError, KeyError, OverflowError):
+            continue
+    return False
+
+
+def _backup_fields(public, source, clock, root):
+    """Check the public allowlist and bind the selection to a dated private observation.
+
+    The collector independently replays both daily and both quote responses.
+    Private HTTP receipts and the evidence chain never belong on the site.
+    """
+    selected = source.get('fallback_route')
+    if any(k in public for k in ('quote_attempt', 'fallback_attempt', 'fallback_net', 'fallback_route',
+                                  'source_responses', 'attempt_source_responses')):
+        return False
+    if selected is None:
+        return 'backup' not in public and (source.get('quote_attempt') or {}).get('status') != 'ok'
+    try:
+        if not isinstance(selected, dict) or set(selected) != {
+                'quoteUrl','dailyUrl','overlap','date','checkedAt','shNetYi','szNetYi'}:
+            return False
+        if public.get('backup') != selected or source['status'] != 'ok' or source.get('carried') is not False:
+            return False
+        if public['current'] != source['current'] or public.get('completedGross') != source['current']:
+            return False
+        if not _complete_quote(public['current'], public, clock):
+            return False
+        if not (selected['date'] == source['date'] == public['history'][-1]['date']
+                and selected['checkedAt'] == source['retrieved_at'] == public['retrieved_at']
+                and selected['quoteUrl'] == H5_QUOTES and selected['dailyUrl'] in (FLOW_URL, H5_DAILY)
+                and all(type(selected[k]) in (float,int) and math.isfinite(selected[k]) for k in ('shNetYi','szNetYi'))
+                and math.isclose(selected['shNetYi'] + selected['szNetYi'], source['value'], rel_tol=1e-6, abs_tol=.0001)):
+            return False
+        # Keep the two percentage conventions apart, including zero vs missing.
+        if selected['dailyUrl'] == H5_DAILY:
+            if type(selected['overlap']) is not int or selected['overlap'] != 20:
+                return False
+        elif selected['overlap'] is not None:
+            return False
+        if public['history'][-1] != source['history'][-1] or public['current']['date'] != selected['date']:
+            return False
+        attempt = source['quote_attempt']
+        at = _bjt(selected['checkedAt'])
+        if (attempt['status'] != 'ok' or _bjt(attempt['retrieved_at']) != at
+                or not _bjt(attempt['attempted_at']) <= at <= clock):
+            return False
+        if root is not None and source not in _snapshot_rows(root, at,'ashare_capital_flow',at):
+            return False
+        for key, secid, name in [('sh','1.000001','上证指数'),('sz','0.399001','深证成指')]:
+            item = attempt['quotes'][key]
+            query = urllib.parse.urlencode(dict(secid=secid,
+                fields='f57,f58,f135,f136,f137,f138,f139,f140,f141,f142,f143,f144,f145,f146,f147,f148,f149,f86,f48,f43',ut=''))
+            if (item['url'] != 'https://emdatah5.eastmoney.com/dc/ZJLX/getZJLXData?' + query
+                    or item['http_status'] != 200 or not _bjt(attempt['attempted_at']) <= _bjt(item['retrieved_at']) <= at
+                    or len(item['body_b64']) > 10924):
+                return False
+            raw = base64.b64decode(item['body_b64'], validate=True)
+            if item['bytes'] != len(raw) or item['sha256'] != hashlib.sha256(raw).hexdigest():
+                return False
+            if raw.startswith(b'\x1f\x8b'):
+                with gzip.GzipFile(fileobj=io.BytesIO(raw)) as z:
+                    raw = z.read(8193)
+            if len(raw) > 8192:
+                return False
+            quote = json.loads(raw)['data']
+            actual = dt.datetime.fromtimestamp(quote['f86'], BJ)
+            if (quote['f57'] != secid[2:] or quote['f58'] != name
+                    or not any(i['code'] == quote['f57'] and _bjt(i['observed_at']) == actual for i in public['current']['identities'])
+                    or quote['f137']/1e8 != selected[key+'NetYi'] or quote['f43'] != public['history'][-1][key+'_close']):
+                return False
+        return True
+    except (KeyError, TypeError, AttributeError, IndexError, ValueError, OverflowError, OSError, EOFError, zlib.error):
+        return False
+
+
 def validate_inventory(page, feed, now=None, *, data_root=None):
     """Inventory is a live count. An unsuccessful check has its own, later clock."""
     china = page.get('china') or {}
@@ -102,7 +208,8 @@ def validate_inventory(page, feed, now=None, *, data_root=None):
                             and error in ('captcha_required', 'login_required', 'unexpected_redirect',
                                           'http_error', 'transport_error', 'invalid_response', 'inventory_unverified')):
             return ['北京挂牌量：失败原因或上次有效库存的时点不符']
-        if carried and data_root is not None and success not in _snapshot_rows(data_root, read, 'beijing_listings', read):
+        if (carried and data_root is not None and success not in _snapshot_rows(data_root, read, 'beijing_listings', read)
+                and not _recovery_inventory(data_root, success, checked)):
             return ['北京挂牌量：上次有效值未匹配带日期的原快照']
         status = 'carried' if carried else 'available'
         if not (check == dict(checkedAt=feed['retrieved_at'], observedAt=observed, status=status,
@@ -368,6 +475,8 @@ def validate_capital_flow(public, source, now=None, *, data_root=None):
     if not isinstance(public, dict):
         fail('页面板块结构无效')
         return issues
+    if not _backup_fields(public, source, clock, data_root):
+        fail('备用身份、时点、两市金额或原始凭证不一致')
     public_history = check_contract(public, '页面')
     for key in ('date', 'unit', 'scope_id', 'source_kind', 'feed_kind', 'status', 'source_url'):
         if public.get(key) != source.get(key):
