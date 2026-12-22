@@ -292,6 +292,66 @@ def validate_risk_control(public_derisk, private_derisk):
     return issues
 
 
+def project_risk_progress(theme):
+    """Copy only the dated progress already supplied by each original control."""
+    review = theme['research_review']
+    control = theme['derisk']['control']
+    market_date = control['market_date']
+    evaluated, reviewed = control['evaluated_at'], control['evidence_asof']
+    periods = control['downgrade']['required_periods']
+
+    def day(value):
+        return (isinstance(value, str) and dt.date.fromisoformat(value).isoformat() == value
+                and value <= market_date)
+
+    def stamp(value):
+        if not isinstance(value, str) or not re.fullmatch(
+                r'\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}(?:\.\d+)?(?:Z|[+-]\d{2}:\d{2})', value):
+            raise ValueError('invalid progress clock')
+        return dt.datetime.fromisoformat(value.replace('Z', '+00:00'))
+
+    if (not day(market_date) or control['review_valid'] is not True
+            or review['review_complete'] is not True or review.get('has_new_ledger_evidence')
+            or reviewed != review['asof'] or stamp(reviewed) > stamp(evaluated)
+            or type(periods) is not int or periods <= 0):
+        raise ValueError('unverified progress')
+    dates = {}
+    for row in control['reasons']:
+        key = row['id']
+        clear = row['clear_dates']
+        triggered, lowered = row['trigger_market_date'], row['lowered_market_date']
+        if (key not in ('legacy', 'own', 'market', 'theme_structure', 'multi_lamp_pressure')
+                or key in dates or row['market_date'] != market_date
+                or any(d is not None and not day(d) for d in (triggered, lowered))
+                or not isinstance(clear, list) or len(clear) > periods
+                or not all(day(d) for d in clear) or clear != sorted(set(clear))
+                or any(d <= prior for d in clear for prior in (triggered, lowered) if prior)):
+            raise ValueError('invalid control dates')
+        dates[key] = {'triggeredOn': triggered, 'loweredOn': lowered, 'confirmedOn': list(clear)}
+    if not dates:
+        raise ValueError('missing progress')
+    return {'marketDate': market_date, 'evaluatedAt': evaluated, 'reviewedAt': reviewed, 'dates': dates}
+
+
+def validate_risk_progress(signals, mainline, theme, latest):
+    if 'riskProgress' not in signals:
+        return []  # The original summary also serves historical or unverified editions.
+    try:
+        expected = project_risk_progress(theme)
+        review = mainline['review']
+        tally = signals['tally']
+        if (signals['riskProgress'] != expected or review.get('review_complete') is not True
+                or review.get('has_new_ledger_evidence') or review['asof'] != expected['reviewedAt']
+                or tally['asof'] != latest['run_at']
+                or set(tally['lamps']) != {lamp['n'] for lamp in latest['lamps']}
+                or any(tally['lamps'][lamp['n']]['valid'] != lamp['valid']
+                       or type(tally['lamps'][lamp['n']]['valid']) is bool for lamp in latest['lamps'])):
+            return ['风险解除进度、复检或票数与原输出不符']
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return ['风险解除进度缺少合格的复检、日期或票数依据']
+    return []
+
+
 def validate_politics_review(public, expected):
     """US political observations are optional research metadata, never tier inputs."""
     if not public and not expected:
@@ -399,6 +459,36 @@ def brent_expected(snapshot, feeds, now=None):
     return (value if not failures else fallback), failures
 
 
+def validate_divergence(series, market_date):
+    """The source replay verifies actual bars separately. Never shift a missing endpoint."""
+    if (not isinstance(series, dict)
+            or set(series) != {'asof', 'source', 'symbols', 'rows', 'providers'}
+            or series['symbols'] != ['^GSPC', 'SMH', 'CRWV', 'ORCL']
+            or series['source'] != 'Yahoo Finance · Nasdaq · Cboe'
+            or series['asof'] != market_date
+            or not isinstance(series['providers'], list) or not isinstance(series['rows'], list)
+            or len(series['rows']) < 2 or len(series['rows']) != len(series['providers'])):
+        return ['背离监测缺少对应完成日、证券或公开来源']
+    last = ''
+    for row, origin in zip(series['rows'], series['providers']):
+        if (not isinstance(row, list) or len(row) != 5 or not isinstance(row[0], str)
+                or not isinstance(origin, str) or not re.fullmatch(r'[YNC-]{4}', origin)):
+            return ['背离监测行格式或来源代码不符']
+        try:
+            day = dt.date.fromisoformat(row[0])
+        except ValueError:
+            return ['背离监测收盘日无效']
+        if day.isoformat() != row[0] or day.weekday() > 4 or row[0] <= last:
+            return ['背离监测日期重复、乱序或无效']
+        last = row[0]
+        for code, value in zip(origin, row[1:]):
+            if code == '-' and value is None:
+                continue
+            if code == '-' or type(value) not in (int, float) or not math.isfinite(value) or value <= 0:
+                return ['背离监测报价或缺项标记无效']
+    return [] if last == market_date else ['背离监测未对齐最近完成日']
+
+
 def validate(page, latest, snapshot, extra, production=True):
     issues = []
     theme = next((x for x in latest.get('themes', []) if x.get('theme') == page.get('mainline', {}).get('theme')), None)
@@ -413,6 +503,10 @@ def validate(page, latest, snapshot, extra, production=True):
         if public != expected:
             issues.append(label + '未与本轮计算一致')
     issues.extend(validate_risk_control(signals.get('derisk'), theme.get('derisk')))
+    issues.extend(validate_risk_progress(signals, mainline, theme, latest))
+    if 'marketDivergence' in page:
+        control = signals.get('derisk', {}).get('control') or {}
+        issues.extend(validate_divergence(page['marketDivergence'], control.get('market_date')))
     for lamp in latest.get('lamps', []):
         public = signals.get('tally', {}).get('lamps', {}).get(lamp['n'], {})
         if any(public.get(k) != lamp.get(k) for k in ['raw', 'confirmed', 'stress', 'calm']):

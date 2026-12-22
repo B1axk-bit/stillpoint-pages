@@ -1310,6 +1310,105 @@ details.tt[open] summary::before{content:"▾"}
 .al-more{display:none}
 @media(max-width:700px){.al-bar:not(.expanded) .al-l li:nth-child(n+2){display:none}.al-more{display:block;align-self:flex-start;border:0;padding:2px 0;background:transparent;color:var(--brass);font:inherit;font-size:12px;cursor:pointer}}
 /* /extras:css */
+#risk-progress:not(:empty){border:1px solid var(--line);background:var(--surface);border-radius:12px;margin-top:14px;padding:0 22px;font-variant-numeric:tabular-nums;line-height:1.65;overflow-wrap:anywhere}
+#risk-progress summary{display:flex;align-items:center;gap:8px 16px;list-style:none;cursor:pointer;padding:13px 0;font-size:15px}
+#risk-progress summary::-webkit-details-marker{display:none}
+#risk-progress summary::after{content:'';border:solid var(--brass);border-width:0 1.5px 1.5px 0;transform:rotate(45deg);width:8px;height:8px;margin:-4px 4px 0 0;flex:none}
+#risk-progress [open] summary::after{transform:rotate(225deg);margin-top:4px}
+#risk-progress summary>span{display:flex;flex-wrap:wrap;margin-left:auto;gap:3px 18px;color:var(--ink-2);font-size:13px}
+#risk-progress summary>strong{flex:none}
+#risk-progress b{white-space:nowrap;color:var(--brass);font-weight:600}
+#risk-progress .rp-body{padding:12px 0 16px;border-top:1px solid var(--line);font-size:14px}
+#risk-progress .rp-notice{padding:12px 0;font-size:14px}
+#risk-progress .rp-date,#risk-progress .rp-meta,#risk-progress .rp-guidance{font-size:13px;color:var(--ink-2)}
+#risk-progress .rp-date,#risk-progress .rp-meta{display:flex;flex-wrap:wrap;gap:2px 14px}
+#risk-progress .rp-meta span,#risk-progress .rp-date time{white-space:nowrap}
+#risk-progress .rp-lamps{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(160px,100%),1fr));gap:6px;margin:10px 0}
+#risk-progress .rp-lamps>div{display:grid;padding:10px 12px;background:var(--bg);border-radius:8px}
+#risk-progress .rp-lamps small{color:var(--ink-2);font-size:12px}
+#risk-progress .rp-grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:12px;margin-top:12px}
+#risk-progress .rp-item{grid-column:span 2;min-width:0;padding:13px 15px;border:1px solid var(--line);border-radius:9px}
+#risk-progress .rp-item:is(:first-child,:nth-child(2)){grid-column:span 3}
+#risk-progress .rp-item p{margin:6px 0 0}
+#risk-progress .rp-line{display:flex;justify-content:space-between;align-items:baseline;gap:3px 8px;flex-wrap:wrap}
+@media(max-width:840px){
+  #risk-progress .rp-grid{display:flex;flex-direction:column;gap:8px}
+  #risk-progress .rp-lamps{display:flex;flex-direction:column;gap:4px}
+  #risk-progress .rp-lamps>div{grid-template-columns:minmax(80px,1fr) 1fr 1.5fr;align-items:center}
+  #risk-progress .rp-lamps small{text-align:right}
+}
+@media(max-width:600px){
+  #risk-progress:not(:empty){padding-inline:15px;margin-top:12px}
+  #risk-progress summary{display:grid;grid-template-columns:minmax(0,1fr) 14px;gap:3px 8px}
+  #risk-progress summary>span{grid-column:1;margin:0;gap:2px 14px;font-size:12.5px}
+  #risk-progress summary::after{grid-column:2;grid-row:1/3}
+  #risk-progress .rp-item{padding:10px 12px}
+  #risk-progress .rp-lamps>div{grid-template-columns:1fr auto;gap:0 6px;padding:7px 10px;font-size:13px}
+  #risk-progress .rp-lamps small{grid-column:2}
+  #risk-progress .rp-lamps strong{grid-row:1/3}
+}
+/* Personal comparison and closing-price monitor */
+.mon-grid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.45fr);gap:14px;margin-top:14px}
+.mon-grid>.card{border-radius:13px;min-width:0;padding:18px 22px;font-variant-numeric:tabular-nums}
+.mon-grid h2{font:700 18px/1.45 var(--f-body)}
+.mon-top,.mon-bar,.mon-bar>div,.mon-pills,.mon-clocks,.mon-lead{display:flex;align-items:center;flex-wrap:wrap;gap:6px}
+.mon-top{justify-content:space-between;gap:8px}
+.mon-grid button,.mon-grid select{color:var(--ink);background:var(--surface);border:1px solid var(--line);font:500 13px/1.5 var(--f-body);border-radius:8px;min-height:38px;cursor:pointer;padding:6px 10px}
+.mon-grid button:not(:disabled):hover,.mon-grid select:hover{border-color:var(--brass)}
+.mon-grid button:disabled{opacity:.45;cursor:default}
+.mon-grid button[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:var(--surface)}
+.mon-grid button.mon-mark,.mon-grid button.mon-jump{color:var(--brass);background:var(--brass-tint);border-color:transparent}
+.mon-clocks{gap:6px 14px;margin:10px 0;color:var(--ink-2);font-size:13px}
+.mon-clocks b{font-weight:600;color:var(--ink)}
+.mon-visit dl{margin:12px 0}
+.mon-visit dl>div{display:grid;grid-template-columns:auto 1fr;align-items:baseline;gap:10px;border-block-start:1px solid var(--grid);padding:10px 0}
+.mon-visit dt{font-weight:600;color:var(--ink)}
+.mon-visit dd{margin:0;text-align:right;color:var(--ink-2);font-size:14px}
+.mon-from{color:var(--brass);font-weight:600;font-size:13px;margin:13px 0 7px}
+.mon-stable,.mon-lead{background:var(--surface-2);padding:10px 12px;border-radius:8px;font-size:14px}
+.mon-lead{gap:2px 12px;margin:10px 0}
+.mon-lead span{color:var(--ink-2);font-size:13px}
+.mon-grid .mon-hint,.mon-source,.mon-key{margin-top:10px;color:var(--ink-2);font-size:13px}
+.mon-key{font-size:12px;margin-top:4px}
+.mon-bar{margin-block:12px}
+.mon-bar select{background:var(--surface-2);max-width:100%;padding:5px}
+.mon-tape{display:flex;gap:3px}
+.mon-tape span{position:relative;flex:1;height:38px;min-width:0;background:var(--surface-2);color:var(--ink-2);border-radius:3px}
+.mon-tape span.divided{background:var(--brass-wash);color:var(--brass)}
+.mon-tape span.selected{background:var(--ink);color:var(--surface)}
+.mon-tape i{position:absolute;left:23%;right:23%;background:currentColor}
+.mon-tape span:after{content:'';position:absolute;top:50%;left:0;right:0;height:1px;background:currentColor;opacity:.2}
+.mon-grid table{width:100%;border-collapse:collapse;margin-top:8px;font-size:14px}
+.mon-grid td,.mon-grid th{padding:6px 0;border-block-end:1px solid var(--grid);text-align:right}
+.mon-grid th:first-child{text-align:left}
+.mon-grid table small{margin-left:8px;font-weight:400}
+.mon-grid thead th,.mon-grid table small{color:var(--ink-2);font-size:12px;font-weight:500}
+.mon-grid td{font:500 13px/1.5 var(--f-mono)}
+.mon-up{color:var(--pos)}
+.mon-dn{color:var(--neg)}
+.mon-source summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px;padding:6px 0}
+.mon-source p{margin-top:6px}
+@media(max-width:900px){.mon-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}}
+@media(max-width:560px){
+  .mon-grid>.card{padding:15px}.mon-grid h2{font-size:16px}
+  .mon-grid button{min-height:40px;padding:6px 9px}
+  .mon-grid table small{display:none}.mon-tape{gap:2px}
+  .mon-grid thead th{font-size:11px}.mon-grid tbody th{font-size:13px}
+  .mon-visit dl>div{display:flex;flex-wrap:wrap;gap:3px 9px;justify-content:space-between}
+  .mon-visit dd{text-align:left;font-size:13px}
+  .mon-grid .mon-hint,.mon-source,.mon-from,.mon-clocks{font-size:12px}
+  .mon-lead{font-size:13px}
+}
+@media(max-width:374px){.mon-grid>.card{padding:12px}.mon-bar,.mon-bar>div,.mon-pills{gap:4px}.mon-grid button{padding:6px 7px}.mon-grid td{font-size:12px}}
+@media(max-width:480px){
+  .mon-bar{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+  .mon-bar>div{grid-column:1/-1;display:grid;grid-template-columns:42px minmax(0,1fr) 42px}
+  .mon-bar select{width:100%;min-width:0;min-height:40px;padding-inline:10px;text-align:center}
+}
+.mon-recent{margin-top:16px;border-block:1px solid var(--line);padding:12px 0;font-size:13px}
+.mon-recent>div{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;align-items:center;margin-top:4px;color:var(--ink-2)}
+.mon-recent button{border:none;padding:4px 0;color:var(--brass);font-weight:600}
+.mon-recent button:hover{text-decoration:underline}
 </style>
 </head>
 <body>
@@ -1368,6 +1467,11 @@ details.tt[open] summary::before{content:"▾"}
         <div class="v-meta" id="v-meta"></div>
       </article>
       <aside id="decision-risk" aria-label="风险档与解除条件"></aside>
+    </div>
+    <div id="risk-progress"></div>
+    <div class="mon-grid" id="monitor">
+      <article class="card" id="visit-changes"></article>
+      <article class="card" id="market-divergence"></article>
     </div>
     <div class="decision-more card">
       <details id="decision-next">
@@ -1686,7 +1790,301 @@ details.tt[open] summary::before{content:"▾"}
       "dir": "down"
     }
   ],
+  "marketDivergence": {
+    "source": "Yahoo Finance · Nasdaq · Cboe",
+    "asof": "2026-12-18",
+    "symbols": [
+      "^GSPC",
+      "SMH",
+      "CRWV",
+      "ORCL"
+    ],
+    "rows": [
+      [
+        "2026-11-05",
+        7353.73,
+        447.73,
+        43.66,
+        115.16
+      ],
+      [
+        "2026-11-06",
+        7376.86,
+        463.96,
+        46.4,
+        116.1
+      ],
+      [
+        "2026-11-09",
+        7549.93994140625,
+        487.4100036621094,
+        48.97999954223633,
+        119.79000091552734
+      ],
+      [
+        "2026-11-10",
+        7520.93017578125,
+        483.6300048828125,
+        48.72999954223633,
+        117.9800033569336
+      ],
+      [
+        "2026-11-11",
+        7619.38,
+        506.96,
+        60.77,
+        128.4
+      ],
+      [
+        "2026-11-12",
+        7592.3999,
+        501.73,
+        56.6,
+        127.14
+      ],
+      [
+        "2026-11-13",
+        7561.6699,
+        486.75,
+        53.13,
+        125.37
+      ],
+      [
+        "2026-11-16",
+        7416.5898,
+        461.9,
+        49.88,
+        119.05
+      ],
+      [
+        "2026-11-17",
+        7340.5298,
+        460.1,
+        49.89,
+        115.06
+      ],
+      [
+        "2026-11-18",
+        7323.6299,
+        459.54,
+        47.83,
+        113.89
+      ],
+      [
+        "2026-11-19",
+        7175.8301,
+        447.48,
+        44.91,
+        110.51
+      ],
+      [
+        "2026-11-20",
+        6910.39,
+        400.06,
+        39.51,
+        101.17
+      ],
+      [
+        "2026-11-23",
+        7237.17,
+        460.18,
+        48.33,
+        113.77
+      ],
+      [
+        "2026-11-24",
+        7201.09,
+        426.75,
+        42.605,
+        109.5
+      ],
+      [
+        "2026-11-25",
+        7182.78,
+        422.46,
+        42.57,
+        103.88
+      ],
+      [
+        "2026-11-27",
+        7297.49,
+        440.06,
+        44.15,
+        107.13
+      ],
+      [
+        "2026-11-30",
+        7344.73,
+        449.22,
+        47.96,
+        110.44
+      ],
+      [
+        "2026-12-01",
+        7404.2,
+        467.13,
+        51.03,
+        109.23
+      ],
+      [
+        "2026-12-02",
+        7401.26,
+        455.42,
+        52.11,
+        107.19
+      ],
+      [
+        "2026-12-03",
+        7405.98,
+        469.17,
+        54.62,
+        107.69
+      ],
+      [
+        "2026-12-04",
+        7297.07,
+        440.79,
+        47.94,
+        97.52
+      ],
+      [
+        "2026-12-07",
+        7222.54,
+        423.32,
+        45.23,
+        94.8
+      ],
+      [
+        "2026-12-08",
+        7257.08,
+        422.91,
+        44.87,
+        97.18
+      ],
+      [
+        "2026-12-09",
+        7258.07,
+        435.76,
+        46.94,
+        99.35
+      ],
+      [
+        "2026-12-10",
+        7046.57,
+        413.49,
+        43.93,
+        96.76
+      ],
+      [
+        "2026-12-11",
+        7066.17,
+        427.03,
+        40.75,
+        97.18
+      ],
+      [
+        "2026-12-14",
+        6984.58,
+        414.88,
+        39.55,
+        98.6
+      ],
+      [
+        "2026-12-15",
+        6893.46,
+        409.58,
+        41.24,
+        108.32
+      ],
+      [
+        "2026-12-16",
+        6974.08,
+        432.29,
+        47.16,
+        112.42
+      ],
+      [
+        "2026-12-17",
+        7196.6,
+        468.28,
+        51.61,
+        120.01
+      ],
+      [
+        "2026-12-18",
+        7301.33,
+        470.61,
+        55.51,
+        120.46
+      ]
+    ],
+    "providers": [
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "CNNN",
+      "CNNN",
+      "CNNN",
+      "CNNN",
+      "CNNN",
+      "CNNN",
+      "CNNN",
+      "YNNN",
+      "YNNN",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY",
+      "YYYY"
+    ]
+  },
   "signals": {
+    "riskProgress": {
+      "marketDate": "2026-12-18",
+      "evaluatedAt": "2026-12-21T16:33:00.844613+08:00",
+      "reviewedAt": "2026-12-21T16:32:49+08:00",
+      "dates": {
+        "legacy": {
+          "triggeredOn": "2026-11-05",
+          "loweredOn": null,
+          "confirmedOn": []
+        },
+        "own": {
+          "triggeredOn": "2026-11-05",
+          "loweredOn": null,
+          "confirmedOn": []
+        },
+        "market": {
+          "triggeredOn": "2026-11-05",
+          "loweredOn": null,
+          "confirmedOn": []
+        },
+        "theme_structure": {
+          "triggeredOn": "2026-12-04",
+          "loweredOn": "2026-12-18",
+          "confirmedOn": []
+        },
+        "multi_lamp_pressure": {
+          "triggeredOn": "2026-11-06",
+          "loweredOn": null,
+          "confirmedOn": []
+        }
+      }
+    },
     "head": "五灯按实际源日与原有效票复核",
     "sub": "当前有效且确认红③、有效绿无。价格下限1档，进一步解除累计0/2，独立三灯下限2档、解除0/2。实际复检2026-12-21T16:32:49+08:00在原操作期限2026-12-21T17:00:00+08:00前完成。17日和18日的价格改善已在19日早轮计入。现行2档、旧规0档。分数与风险档均非胜率。",
     "diagnosis": {
@@ -42362,6 +42760,322 @@ details.tt[open] summary::before{content:"▾"}
     document.addEventListener('visibilitychange', function(){ if (!document.hidden) queue(); });
     if (document.fonts && document.fonts.ready) document.fonts.ready.then(queue);
   })();
+
+  /* risk progress start */
+  function renderRiskProgress(data, container){
+    if (!container) return;
+    container.replaceChildren();
+    const signals = data?.signals || {}, dr = signals.derisk || {}, control = dr.control;
+    const rows = control?.reasons, review = data?.mainline?.review, p = signals.riskProgress;
+    if (!Array.isArray(rows) || !rows.length || !p) return;
+    const count = control.downgrade?.required_periods, date = control.market_date;
+    const day = d => typeof d === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(d) && d <= date &&
+      Number.isFinite(Date.parse(d)) && new Date(d).toISOString().slice(0,10) === d;
+    const ready = day(date) && review?.review_complete === true && !review.has_new_ledger_evidence &&
+      p.marketDate === date && p.evaluatedAt === control.evaluated_at && p.reviewedAt === review.asof &&
+      p.reviewedAt === control.evidence_asof && Date.parse(p.reviewedAt) <= Date.parse(p.evaluatedAt) &&
+      Number.isInteger(count) && count > 0;
+    if (!ready) {
+      container.appendChild(h('p',{class:'rp-notice'},'风险解除进度待复检，沿用原风险档。'));
+      return;
+    }
+    const titles = {multi_lamp_pressure:'三灯约束',theme_structure:'价格约束'};
+    const states = {active:'压力仍在',held_pending_review:'缓解待核',release_pending:'等待确认',
+      released:'本期已降档', inactive:'未触发'};
+    const items = rows.filter(r=>r && typeof r.id==='string' && Number.isInteger(r.tier)).map(r=>{
+      const d = p.dates?.[r.id], periods = d?.confirmedOn;
+      const valid = d && (d.triggeredOn===null || day(d.triggeredOn)) && (d.loweredOn===null || day(d.loweredOn))
+        && Array.isArray(periods) && periods.length <= count && periods.every((v,i)=>day(v) &&
+          (!i || v>periods[i-1]) && (!d.triggeredOn || v>d.triggeredOn) && (!d.loweredOn || v>d.loweredOn));
+      const lowered = valid && d.loweredOn && (!d.triggeredOn || d.loweredOn>d.triggeredOn) ? d.loweredOn : '';
+      const title = titles[r.id] || r.label;
+      const progress = !valid ? '期数待核' : r.tier>0 ? periods.length+'/'+count+' 期' : '无待降档位';
+      const summary = lowered===date ? lowered.slice(5).replace('-','/')+' 已降至 '+r.tier+' 档' : progress;
+      const dates = [];
+      if (valid && d.triggeredOn) dates.push('触发 '+d.triggeredOn);
+      if (lowered) dates.push('降档 '+lowered);
+      if (valid) periods.forEach(d=>dates.push('已确认 '+d));
+      return {r,title,progress,summary,dates,lowered,focus:!!titles[r.id]};
+    });
+    if (!items.length) return;
+    items.sort((a,b)=>b.r.tier-a.r.tier || Number(b.focus)-Number(a.focus));
+    const headline = items.filter(i=>i.focus || i.r.tier>0).slice(0,2);
+    const lamps = signals.tally?.lamps || {};
+    const labels = {red:'红',green:'绿',grey:'灰',amber:'黄'};
+    const lights = (Array.isArray(signals.checks) ? signals.checks : []).filter(Boolean).map(light=>{
+      const t = lamps[light.n] || {};
+      const raw = labels[t.raw], confirmed = labels[t.confirmed];
+      const votes = Number.isFinite(t.valid) ? '有效票 '+t.valid : '票数待核';
+      const state = !raw || !confirmed || !Number.isFinite(t.valid) ? '读数待核' :
+        t.thin === true ? '有效票不足' : t.raw!==t.confirmed ? '确认待核' : '两色一致';
+      return h('div',null,h('strong',null,light.name),h('span',null,'本期'+(raw||'待核')+' · 确认'+(confirmed||'待核')),
+        h('small',null,votes+' · '+state));
+    });
+    const view = riskControlView(dr);
+    container.appendChild(h('details',null,
+      h('summary',null,h('strong',null,'风险解除进度'),h('span',null,headline.map(i=>
+        h('span',null,i.title+' ',h('b',null,i.summary))))),
+      h('div',{class:'rp-body'},
+        h('p',{class:'rp-date'},h('span',null,control.market==='US'?'美股完成日 ':'完成交易日 ',date),
+          view.nextReview ? h('span',null,'复检期限 ',h('time',null,view.nextReview.replace(' 北京时间','')),view.nextReview.includes('北京时间')?' 北京时间':'') : null),
+        lights.length ? h('div',{class:'rp-lamps'},lights) : null,
+        h('p',{class:'rp-guidance'},'每项约束单独确认。同一收盘日不重复累计，逐档降低后重新计期。缺数不作缓解。'),
+        h('div',{class:'rp-grid'},items.map(i=>h('section',{class:'rp-item'},
+          h('div',{class:'rp-line'},h('strong',null,i.title+' · '+i.r.tier+' 档'),h('b',null,i.progress)),
+          h('p',{class:'rp-meta'},[states[i.r.status] || '状态待核',...i.dates].map(x=>h('span',null,x))),
+          h('p',null,i.r.reason || '依据待核'),
+          i.r.tier>0 ? h('p',null,h('strong',null,'解除条件　'),i.r.release_condition || '待核') : null
+        ))))));
+  }
+  /* risk progress end */
+  /* monitor: models */
+  function monitorDay(v) {
+    return typeof v === 'string' && /^\d{4}-\d\d-\d\d$/.test(v) && Number.isFinite(Date.parse(v)) &&
+      new Date(v).toISOString().slice(0,10) === v;
+  }
+  function compareSessions(data, period) {
+    const m=data?.marketDivergence, rows=m?.rows;
+    if (![1,5].includes(period) || !Array.isArray(rows) || rows.length<=period ||
+        m.symbols?.join?.(',')!=='^GSPC,SMH,CRWV,ORCL' || !monitorDay(m.asof) ||
+        m.asof!==data.signals?.derisk?.control?.market_date || m.asof!==rows[rows.length-1]?.[0] ||
+        !Array.isArray(m.providers) || m.providers.length!==rows.length ||
+        !rows.every((row,i)=>Array.isArray(row) && row.length===5 && monitorDay(row[0]) &&
+          (!i || rows[i-1][0]<row[0]) && /^[YNC-]{4}$/.test(m.providers[i]))) return [];
+    const quote=(i,k)=>m.providers[i][k-1]!=='-' && Number.isFinite(rows[i][k]) && rows[i][k]>0 ? rows[i][k] : null;
+    return rows.slice(period).map((row,j)=>{
+      const end=j+period;
+      const values=[1,2,3,4].map(k=>{
+        const a=quote(j,k), b=quote(end,k);
+        return a!==null && b!==null ? (b/a-1)*100 : null;
+      });
+      // Only opposite signs constitute price divergence. A missing or flat leg is never a vote.
+      const pairs=[[0,1],[1,2],[1,3],[2,3]];
+      const splits=pairs.filter(([a,b])=>values[a]!==null && values[b]!==null && values[a]*values[b]<0);
+      return {from:rows[j][0],to:row[0],values,splits,complete:values.every(Number.isFinite),
+        sources:[m.providers[j],m.providers[end]]};
+    });
+  }
+  function monitorSnapshot(signals,stamp,asia,stance,score) {
+    const dr=signals?.derisk, c=dr?.control, tally=signals?.tally?.lamps;
+    if (!Number.isFinite(Date.parse(stamp)) || !monitorDay(c?.market_date) || !Number.isInteger(dr?.tier) ||
+        !Array.isArray(c.reasons) || !tally || typeof stance!=='string' || !stance) return null;
+    const lights=['①','②','③','④','⑤'].map(k=>{
+      const l=tally[k];
+      return [l?.raw,l?.confirmed,Number.isFinite(l?.valid)?l.valid:null];
+    });
+    if (!lights.every(l=>l.slice(0,2).every(v=>['red','green','grey','amber'].includes(v)))) return null;
+    const floors=['theme_structure','multi_lamp_pressure','legacy','market','own'].map(id=>{
+      const r=c.reasons.find(v=>v?.id===id);
+      return Number.isInteger(r?.tier)?r.tier:null;
+    });
+    return {stamp,theme:dr.theme,us:c.market_date,asia:monitorDay(asia)?asia:null,tier:dr.tier,stance,
+      score:Number.isFinite(score)?score:null,lights,floors,clear:c.downgrade?.clear_periods??null,required:c.downgrade?.required_periods??null};
+  }
+  function monitorCompare(before,now) {
+    const moves=[];
+    const diff=(label,a,b,unit='')=>{
+      if (a!==b && (a!=null || b!=null)) moves.push([label,(a==null?'待核':a+unit)+' → '+(b==null?'待核':b+unit)]);
+    };
+    diff('整体风险',before.tier,now.tier,' 档');
+    diff('研究立场',before.stance,now.stance);
+    ['价格约束','三灯约束','原规则约束','共同市场压力','主题自身压力'].forEach((k,i)=>diff(k,before.floors[i],now.floors[i],' 档'));
+    const periods=x=>Number.isInteger(x.clear)&&Number.isInteger(x.required)?x.clear+'/'+x.required:null;
+    diff('整体改善确认',periods(before),periods(now));
+    const label={red:'红',amber:'黄',green:'绿',grey:'灰'};
+    now.lights.forEach((l,i)=>{
+      const old=before.lights[i], parts=[];
+      if(old[0]!==l[0]) parts.push('本期'+label[old[0]]+' → '+label[l[0]]);
+      if(old[1]!==l[1]) parts.push('确认'+label[old[1]]+' → '+label[l[1]]);
+      else if(old[0]!==l[0]) parts.push('确认仍'+label[l[1]]);
+      if(old[2]!==l[2]) parts.push('有效票 '+(old[2]??'待核')+' → '+(l[2]??'待核'));
+      if(parts.length) moves.push([['踩踏','融资','利率','系统流动性','基本面'][i],parts.join('，')]);
+    });
+    if (before.score!==null && now.score!==null) diff('账本支持分',before.score,now.score);
+    return moves;
+  }
+  function monitorSaved(raw) {
+    if (!raw) return null;
+    try {
+      const x=JSON.parse(raw), number=v=>v===null || Number.isFinite(v);
+      return typeof x.stamp==='string' && Number.isFinite(Date.parse(x.stamp)) && monitorDay(x.us) &&
+        (x.asia===null || monitorDay(x.asia)) && typeof x.theme==='string' && Number.isInteger(x.tier) &&
+        typeof x.stance==='string' && x.stance.length<=80 && number(x.score) && number(x.clear) && number(x.required) &&
+        Array.isArray(x.floors) && x.floors.length===5 && x.floors.every(number) &&
+        Array.isArray(x.lights) && x.lights.length===5 && x.lights.every(l=>Array.isArray(l) && l.length===3 &&
+          l.slice(0,2).every(c=>['red','green','grey','amber'].includes(c)) && number(l[2])) ? x : null;
+    } catch(e) { return null; }
+  }
+  /* monitor: presentation */
+  function showVisits(data,box,openDay) {
+    const key='stillpoint:public-view:v1', review=data.mainline?.review;
+    const history=data.source_history, prev=Array.isArray(history)?history[history.length-1]:null;
+    const entry=data.timeline?.entries?.slice(-1)[0];
+    const bound=prev?.batch_slot && prev.batch_slot===entry?.batch_slot && entry.snap===review?.asof &&
+      prev.current_US_completed_date===data.signals?.derisk?.control?.market_date;
+    const current=monitorSnapshot(data.signals,review?.asof,bound?prev.current_Asia_completed_date:null,
+      data.verdict?.stance,data.mainline?.score);
+    const prior=bound && prev.prior_five_lamp_public_state?.derisk?.control?.market_date===prev.prior_US_completed_date ?
+      monitorSnapshot(prev.prior_five_lamp_public_state,prev.prior_verdict?.brief?.asof,prev.prior_Asia_completed_date,prev.prior_verdict?.stance,null):null;
+    const title=h('h2',null,'自上次查看以来');
+    const hint=t=>h('p',{class:'mon-hint'},t);
+    if (!current || !review?.review_complete || review.has_new_ledger_evidence || !monitorSaved(JSON.stringify(current))) {
+      box.replaceChildren(title,hint('本批复检或读数待核，保留原查看进度。')); return;
+    }
+    const stamp=x=>new Intl.DateTimeFormat('sv-SE',{timeZone:'Asia/Shanghai',year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).format(new Date(x.stamp));
+    function draw(marked) {
+      let raw=null, saved=null, notice='', blocked=false;
+      try {
+        raw=localStorage.getItem(key);
+        saved=monitorSaved(raw);
+        if (!saved) {
+          if (localStorage.getItem(key)!==raw) return draw(false);
+          localStorage.setItem(key,JSON.stringify(current));
+          notice=raw?'本机旧记录不可读，已从本批重新开始。':'首次查看，已在本机记到本批。';
+        }
+      } catch(e) { blocked=true;notice='本机存储不可用，无法记录跨批变化。'; }
+      if(saved && (Date.parse(saved.stamp)>Date.parse(current.stamp) || saved.us>current.us || saved.theme!==current.theme)){
+        box.replaceChildren(title,hint('本机记录较新或主题不同，未覆盖。请刷新核对。')); return;
+      }
+      const fresh=saved && (Date.parse(saved.stamp)<Date.parse(current.stamp) || monitorCompare(saved,current).length || saved.asia!==current.asia);
+      const from=fresh?saved:prior;
+      if (!fresh && !notice) notice=marked?'本机已记到本批。':'本机已看过本批，暂无更新。';
+      const body=h('div',{class:'mon-visit','aria-live':'polite'});
+      const action=h('button',{type:'button',class:'mon-mark'},'记到本批');
+      box.replaceChildren(h('div',{class:'mon-top'},title,fresh&&!blocked?action:null),body);
+      if(notice) body.appendChild(hint(notice));
+      if(from && from.theme===current.theme && (fresh || Date.parse(from.stamp)<Date.parse(current.stamp))){
+        const changes=monitorCompare(from,current);
+        body.appendChild(h('p',{class:'mon-from'},(fresh?'上次记到　':'上轮对照　')+stamp(from)+' 北京时间'));
+        const market=(name,a,b)=>h('span',null,name+' ',h('b',null,!a||!b?'待核':a===b?b.slice(5)+' 同日':a.slice(5)+' → '+b.slice(5)));
+        body.appendChild(h('div',{class:'mon-clocks'},market('美股',from.us,current.us),market('亚洲',from.asia,current.asia)));
+        const list=h('dl',null,changes.map(([label,text])=>h('div',null,h('dt',null,label),h('dd',null,text))));
+        if(changes.length) body.appendChild(list);
+        else body.appendChild(hint('两批的立场、风险档、五灯和有效票没有变化。'));
+        if(!changes.some(([k])=>k==='整体风险')) body.appendChild(h('p',{class:'mon-stable'},'整体风险维持 '+current.tier+' 档'+(from.us===current.us?'，同一美股收盘不增期。':'。')));
+      }
+      if(openDay && from && from.theme===current.theme){
+        const prices=compareSessions(data,1);
+        const start=prices.findIndex(x=>x.from===from.us);
+        const same=from.us===current.us;
+        const inRange=same?prices:(start<0?[]:prices.slice(start));
+        const markedDays=inRange.filter(x=>x.splits.length);
+        const latest=markedDays[markedDays.length-1];
+        if(inRange.length){
+          const heading=same?'最近一次单日背离':inRange.length+' 个新收盘日 · '+markedDays.length+' 日出现背离';
+          const card=h('div',{class:'mon-recent'},h('strong',null,heading));
+          if(latest){
+            const pair=latest.splits.find(x=>x[0]===2) || latest.splits[0];
+            const value=k=>['标普','SMH','CRWV','ORCL'][k]+' '+(latest.values[k]>0?'+':'−')+Math.abs(latest.values[k]).toFixed(2)+'%';
+            const link=h('button',{type:'button'},'回看 '+latest.to.slice(5).replace('-','/')+' ↗');
+            link.onclick=()=>openDay(latest.to);
+            card.append(h('div',null,h('span',null,pair.map(value).join('，')),link));
+          }else if(same)card.appendChild(hint('已核价格未见反向涨跌。'));
+          if(inRange.some(x=>!x.complete))card.appendChild(hint('部分收盘价缺失，只统计有证据的背离。'));
+          body.appendChild(card);
+        }
+      }
+      body.appendChild(hint('本机独立记录。跨批差异保留至点按「记到本批」。复核台的新闻另行标记。'));
+      action.onclick=()=>{
+        try {
+          if(localStorage.getItem(key)!==raw){draw(false);return;}
+          localStorage.setItem(key,JSON.stringify(current));
+          draw(true);
+          title.setAttribute('tabindex','-1');title.focus({preventScroll:true});
+        } catch(e) { action.disabled=true;body.appendChild(hint('本机未能保存，原查看进度保留。')); }
+      };
+    }
+    draw(false);
+    window.addEventListener('storage',e=>{if(e.key===key && e.newValue) draw(false);});
+  }
+  function showDivergence(data,box) {
+    const windows={1:compareSessions(data,1),5:compareSessions(data,5)};
+    const names=['标普 500','SMH','CRWV','ORCL'];
+    const labels=['美国宽基','半导体','CoreWeave','Oracle'];
+    const title=h('h2',null,'市场背离监测');
+    if(!windows[1].length) {
+      box.replaceChildren(title,h('p',{class:'mon-hint'},'同期常规收盘序列待核，暂停比较。'));return;
+    }
+    const controls=h('div',{class:'mon-pills'}), picker=h('select',{'aria-label':'选择美股收盘日'});
+    const tape=h('div',{class:'mon-tape','aria-hidden':'true'});
+    const result=h('div',{'aria-live':'polite'});
+    let period=1, selected=windows[1][windows[1].length-1].to;
+    const earlier=h('button',{type:'button','aria-label':'前一交易日'},'←');
+    const later=h('button',{type:'button','aria-label':'后一交易日'},'→');
+    const back=h('button',{type:'button'},'最新');
+    const pickSplit=h('button',{type:'button',class:'mon-jump'},'上个背离日');
+    const pct=v=>(v>0?'+':v<0?'−':'')+Math.abs(v).toFixed(2);
+    for(const n of [1,5]){
+      const b=h('button',{type:'button'},n===1?'单日':'近 5 日');
+      b.disabled=!windows[n].length;
+      b.onclick=()=>{period=n;draw();};
+      controls.appendChild(b);
+    }
+    box.replaceChildren(h('div',{class:'mon-top'},title,controls),
+      h('div',{class:'mon-bar'},h('div',null,earlier,picker,later),back,pickSplit),tape,result);
+    function draw(){
+      const all=windows[period];
+      let i=all.findIndex(s=>s.to===selected);
+      if(i<0) return;
+      const row=all[i],v=row.values;
+      selected=row.to;
+      const jump=all.slice(0,i).reverse().find(s=>s.splits.length);
+      const move=s=>{selected=s.to;draw();};
+      controls.lastElementChild.disabled=!windows[5].some(s=>s.to===selected);
+      Array.from(controls.children).forEach((c,j)=>c.setAttribute('aria-pressed',String((j?5:1)===period)));
+      picker.replaceChildren(...all.map(s=>h('option',{value:s.to},s.to+(s.splits.length?' · 分化':''))));
+      picker.value=selected;
+      picker.onchange=()=>{selected=picker.value;draw();};
+      earlier.disabled=i===0;later.disabled=back.disabled=i===all.length-1;
+      earlier.onclick=()=>move(all[i-1]);later.onclick=()=>move(all[i+1]);
+      back.onclick=()=>move(all[all.length-1]);
+      pickSplit.disabled=!jump;pickSplit.onclick=()=>move(jump);
+      const visible=all.slice(Math.max(0,i-29),i+1);
+      const max=visible.reduce((a,s)=>Math.max(a,Math.abs(s.values[1]??0)),0);
+      tape.replaceChildren(...visible.map(s=>{
+        const val=s.values[1],height=val===null?0:Math.max(1,Math.abs(val)*16/(max||1));
+        return h('span',{class:(s.splits.length?'divided ':'')+(s.to===selected?'selected':''),
+          title:s.to+' · SMH '+(val===null?'待核':pct(val)+'%')},h('i',{style:'height:'+height+'px;'+(val<0?'top':'bottom')+':50%'}));
+      }));
+      const pairs=row.splits.map(([a,b])=>names[a]+' / '+names[b]);
+      let desc=row.complete?'四项未见反向涨跌':'部分收盘缺失，缺项不作比较';
+      if(pairs.length){
+        const reporting=row.splits.some(([a,b])=>a===2&&b===3);
+        desc=reporting?'CRWV 与 ORCL 走势相反':row.splits[0][0]===0?'芯片与标普走势相反':'芯片与融资敏感股走势相反';
+      }
+      const fields=[1,2,3].filter(k=>v[0]!==null&&v[k]!==null);
+      const gaps=fields.map(k=>({k,gap:v[k]-v[0]})).sort((a,b)=>Math.abs(b.gap)-Math.abs(a.gap));
+      const main=gaps[0];
+      const relative=main && main.gap ? names[main.k]+(main.gap>0?' 跑赢':' 跑输')+'标普 '+Math.abs(main.gap).toFixed(2)+' 个百分点。':'';
+      const lead=h('div',{class:'mon-lead'},h('strong',null,desc),h('span',null,relative));
+      const dates=h('p',{class:'mon-hint'},(later.disabled?'最新':'历史回放')+' · '+row.from+' 至 '+row.to+' 美东收盘');
+      const table=h('table',{'aria-label':'收盘涨跌与相对标普的差值'},
+        h('thead',null,h('tr',null,['标的','涨跌幅','相对标普（百分点）'].map(k=>h('th',{scope:'col'},k)))),
+        h('tbody',null,v.map((val,k)=>h('tr',null,
+          h('th',{scope:'row'},names[k],h('small',null,labels[k])),
+          h('td',{class:val>0?'mon-up':val<0?'mon-dn':''},val===null?'待核':pct(val)+'%'),
+          h('td',null,!k?'基准':val===null||v[0]===null?'待核':pct(val-v[0]))))));
+      const src={Y:'Yahoo Finance',C:'Cboe',N:'Nasdaq','-':'待核'};
+      const mapping=row.sources.map((codes,j)=>h('p',null,(j?row.to:row.from)+'　'+
+        Array.from(new Set(codes)).map(c=>names.filter((_,k)=>codes[k]===c).join('、')+' · '+src[c]).join(' / ')));
+      result.replaceChildren(h('p',{class:'mon-key'},'柱形为 SMH 涨跌，金色标出背离，末柱为所选日。'),
+        lead,dates,table,h('details',{class:'mon-source'},
+          h('summary',null,'背离口径与来源'),
+          h('p',null,'仅比较标普与 SMH、SMH 与两只融资敏感股、两股彼此。区间涨跌方向相反才标记，平盘和缺项跳过。'),
+          h('p',null,pairs.length?'本段背离　'+pairs.join('，'):'本段无已核反向组合。'),
+          h('p',null,'沿用各日未复权常规收盘，标普按点、其余按美元。五日使用五个实际交易日间隔，按原精度计算。仅供复核，不参与点灯或调档。'),mapping));
+    }
+    draw();
+    return day=>{
+      period=1;selected=day;draw();
+      picker.focus({preventScroll:true});
+      box.scrollIntoView({block:'start'});
+    };
+  }
+  /* monitor: end */
+
+  renderRiskProgress(D, $('risk-progress'));
+  const openMonitorDay = showDivergence(D, $('market-divergence'));
+  showVisits(D, $('visit-changes'),openMonitorDay);
 
   /* one shared tooltip: values lead, labels follow */
   var tip = h('div', {class: 'tip', role: 'tooltip', hidden: ''});

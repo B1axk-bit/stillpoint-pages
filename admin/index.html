@@ -251,6 +251,25 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .desk-head h2{font:700 clamp(22px,3.4vw,29px)/1.4 var(--f-display);text-wrap:balance}
 .desk-search{width:min(100%,340px);font-size:13px;color:var(--ink-2)}
 .desk-search input{flex:1;min-width:0;height:42px;padding:6px 12px;border-radius:9px}
+#news-visit:not(:empty){margin:12px 0;padding:12px 14px;color:var(--ink-2);font-size:13px;overflow-wrap:anywhere;background:var(--surface);border:1px solid var(--line);border-inline-start:3px solid var(--brass);border-radius:9px}
+.visit-actions,.visit-counts{display:flex;align-items:center;flex-wrap:wrap;gap:5px 10px}
+.visit-counts{gap:0 10px}
+@media(min-width:760px){
+  #news-visit:not(:empty){display:grid;grid-template-columns:minmax(0,1fr) auto;column-gap:12px}
+  .visit-actions{grid-area:1/2/3/3;align-self:start}
+  #news-visit p,.visit-title{grid-column:1}
+  .visit-more{grid-column:1/-1}
+}
+.visit-title strong{font-size:15px;color:var(--ink)}
+#news-visit p{margin:5px 0}
+.visit-actions{margin-top:9px}
+.visit-more summary{cursor:pointer;color:var(--brass);width:fit-content;min-height:34px;display:flex;align-items:center}
+.visit-more summary::after{content:" ＋"}
+.visit-more[open] summary::after{content:" －"}
+@media(max-width:500px){#news-visit:not(:empty){font-size:12px;padding:9px 10px}.visit-actions{margin-top:6px}}
+.visit-actions button.b{min-height:42px}
+.visit-actions [data-visit=filter]{border-color:var(--brass);color:var(--brass)}
+.visit-actions [aria-pressed=true]{background:var(--brass-tint);font-weight:700}
 .desk-total{margin:6px 0 14px;color:var(--ink-2);font-size:14px}
 #review-overview button{appearance:none;cursor:pointer;font:inherit;color:inherit;text-align:left;border:1px solid var(--line);border-radius:9px;background:var(--surface);padding:9px 12px;display:flex;align-items:center;gap:8px;min-height:42px}
 #review-overview button:hover,.cand:hover,.event:hover,.case-card:hover{border-color:var(--brass)}
@@ -454,6 +473,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
       <h2 id="desk-title">复核台</h2>
       <label class="desk-search"><span>检索</span><input type="search" id="review-search" placeholder="标题、来源、日期、缺口或 ID" autocomplete="off" aria-controls="review-overview groups"></label>
     </div>
+    <div id="news-visit" role="status"></div>
     <div id="review-overview"></div>
     <div id="groups" tabindex="-1"></div>
     <details class="desk-info"><summary>如何复核与计分</summary>
@@ -985,6 +1005,100 @@ function editorHTML(s) {
     <label class="f" style="margin-top:8px">备注（为什么改）<textarea data-f="note"></textarea></label>`;
 }
 
+// Only successful private loads may establish a checkpoint. Keep the full
+// review model for linked records, editing and the global counters.
+const NEWS_SEEN = "stillpoint.desk.news.v1";
+let newsVisit = null;
+function saveVisit(visit) {
+  if (visit.source!==DATA.candidates || localStorage.getItem(visit.key)!==visit.before) throw new Error("baseline changed");
+  const raw=JSON.stringify({at:Date.now(),salt:visit.salt,keys:visit.keys,edition:visit.edition});
+  localStorage.setItem(visit.key,raw);
+  if (localStorage.getItem(visit.key)!==raw) throw new Error("storage unavailable");
+}
+async function compareVisit(data) {
+  const key=NEWS_SEEN+"."+await ghTextSHA256(GH.repo+"#"+GH.branch);
+  const before=localStorage.getItem(key);
+  const base=before===null ? null : JSON.parse(before);
+  const edition=data.candidatesGenerated;
+  const stamp=/^\d{4}-\d\d-\d\d \d\d:\d\d(:\d\d)?$/;
+  const valid=s=>typeof s==="string" && stamp.test(s) &&
+    timingStamp(s.replace(" ","T")+(s.length===16?":00":"")+"+08:00")!==null;
+  if(!valid(edition) || (before!==null && (!base || !Number.isSafeInteger(base.at) ||
+      !Number.isFinite(new Date(base.at+28800000).getTime()) || base.at<0 || !valid(base.edition) || edition<base.edition ||
+      !/^[a-f0-9]{32}$/.test(base.salt) || !Array.isArray(base.keys) || !base.keys.length ||
+      !base.keys.every(k=>typeof k==="string" && /^[a-f0-9]{32}$/.test(k)))))
+    throw new Error("invalid checkpoint or older edition");
+  const ids=data.candidates.filter(c=>c.origin!=="lamp").map(c=>c.id);
+  if (!ids.length || ids.some(id=>typeof id!=="string" || !id.trim()) || new Set(ids).size!==ids.length)
+    throw new Error("incomplete candidates");
+  const salt=base?.salt || [...crypto.getRandomValues(new Uint8Array(16))].map(v=>v.toString(16).padStart(2,"0")).join("");
+  const keys=new Set(base?.keys), added=new Set();
+  // Keep only salted digests. Include previous checkpoints so a row leaving
+  // and later re-entering the export cannot masquerade as a new report.
+  for(let i=0;i<ids.length;i+=128) {
+    const batch=ids.slice(i,i+128);
+    const hashes=await Promise.all(batch.map(id=>ghTextSHA256(salt+"|"+id)));
+    hashes.forEach((hash,j)=>{
+      const key=hash.slice(0,32);
+      if(base && !keys.has(key))added.add(batch[j]);
+      keys.add(key);
+    });
+  }
+  if (localStorage.getItem(key)!==before) throw new Error("baseline changed");
+  return {added,at:base?.at,before,keys:[...keys],salt,edition,from:base?.edition,key,source:data.candidates};
+}
+async function loadVisit() {
+  const data=DATA;
+  try {
+    if (ghComputation.status==="failed") throw new Error("unverified load");
+    const visit=await compareVisit(data);
+    if (data!==DATA || !canWrite) return;
+    if (visit.before===null) saveVisit(visit);
+    newsVisit=visit;
+  } catch (_) {
+    if (data!==DATA) return;
+    newsVisit={error:"无法比对上次查看记录，请检查本机存储和候选版本。本次保留全部分组。"};
+  }
+  const filtered=desk.fresh;
+  if (!newsVisit.added?.size) {
+    desk.fresh=false;
+    if(backToReview)backToReview.fresh=false;
+  }
+  if (filtered) renderReview();
+  else renderVisit(reviewModel(DATA.candidates,decisions,synced));
+}
+function newGroups(model,ids) {
+  return Object.fromEntries(Object.entries(model.groups).map(([k,list])=>[k,list.filter(c=>ids.has(c.id))]));
+}
+function renderVisit(model) {
+  const panel=$("#news-visit"), v=newsVisit;
+  if(!v)return;
+  if(v.error){panel.textContent=v.error; return;}
+  if(v.at==null){panel.textContent="自上次查看以来 · 首次已记到 "+v.edition+" 批次。本机仅存编号摘要与时间。";return;}
+  const time=new Date(v.at+28800000).toISOString().slice(0,16).replace("T"," ");
+  const g=newGroups(model,v.added);
+  const directions=["订单实证","融资压力"].map(label=>{
+    const items=g.score.filter(c=>c.suggest.cluster===label);
+    if(!items.length)return "";
+    const counts=["支持","失效"].map(k=>items.filter(c=>c.suggest.toward===k).length);
+    const other=items.length-counts[0]-counts[1];
+    return label+" 支持 "+counts[0]+" / 反证 "+counts[1]+(other?" / 其他 "+other:"");
+  }).filter(Boolean).join("　");
+  const count=v.added.size;
+  const rest=count-g.score.length-g.verify.length-g.memory.length-g.repeat.length-g.clue.length;
+  const open=panel.querySelector?.(".visit-more")?.open;
+  panel.innerHTML=`<div class="visit-title"><strong>自上次查看以来 · 新增 ${count} 条新闻</strong></div>
+    ${count?`<p class="visit-counts"><span>可能改分 ${g.score.length}</span><span>待核实 ${g.verify.length}</span><span>仅记忆 ${g.memory.length}</span><span>重复 ${g.repeat.length}</span><span>不计分 ${g.clue.length}</span>${rest?"<span>其余 "+rest+"</span>":""}</p>
+    ${directions?`<p>改分建议中，${directions}</p>`:""}
+    <div class="visit-actions">
+      <button type="button" class="b" data-visit="filter" aria-pressed="${!!desk.fresh}" aria-controls="review-overview groups">${desk.fresh?"返回全部":"只看新增"}</button>
+      <button type="button" class="b" data-visit="mark">记到本批</button>
+    </div>`:""}
+    <details class="visit-more" ${open?"open":""}><summary>比较批次与标记说明</summary>
+      <p>上次标记 ${esc(time)}（北京时间）<br>上次批次 ${esc(v.from)}<br>本批生成 ${esc(v.edition)}</p>
+      <p>按本浏览器的新闻编号摘要比对，不包含灯。新增提示保留到点「记到本批」，不会确认或驳回任何记录。</p>
+    </details>`;
+}
 function deskOverview(model, rows, active) {
   const n = key => rows[key].length;
   const independent = rows.score.filter(c=>c.suggest.class==="新独立").length;
@@ -996,7 +1110,7 @@ function deskOverview(model, rows, active) {
   const outside = ["history","own"].filter(k=>model.groups[k].length);
   return `<p class="desk-total" role="status">${desk.query
     ? `搜索命中未决 ${pending} / ${model.pending} 条，其中待确认 ${confirmed} 条。<button class="related" type="button" data-reset-search>清除搜索</button>`
-    : `本期 ${model.byID.size} 条，未决 ${pending} 条，其中待确认 ${confirmed} 条。`}</p>
+    : `${desk.fresh?"新增 "+newsVisit.added.size:"本期 "+model.byID.size} 条，未决 ${pending} 条，其中待确认 ${confirmed} 条。`}</p>
     <div class="priorities">
       ${button("score",`新独立 ${independent} · 幅度 ${n("score")-independent}`)}
       ${button("memory","影响衰减时间")}
@@ -1104,7 +1218,9 @@ function restoreEdits(focused) {
 }
 let backToReview = null;
 function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
-  const {groups} = model;
+  renderVisit(model);
+  const groups = desk.fresh ? newGroups(model,newsVisit.added) : model.groups;
+  const scoped = desk.fresh ? {...model,groups,pending:REVIEW_QUEUE.reduce((n,k)=>n+groups[k].length,0)} : model;
   const rows = desk.query ? Object.fromEntries(Object.entries(groups).map(([key,items])=>
     [key,items.filter(c=>reviewMatches(c,desk.query))])) : groups;
   const active = desk.group || Object.keys(rows).find(k=>rows[k].length) || "score";
@@ -1118,10 +1234,10 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
   const page = list.slice(desk.page*PAGE_SIZE,(desk.page+1)*PAGE_SIZE);
   const times = DATA.candidates.map(c => c.prepared_at).filter(Boolean).sort();
   $("#prepared-info").textContent = times.length ? `研究预填 ${times.at(-1)} · ${times.length} 条已整理，日期与行情快照分开。` : "当前为标题预填，核实后再确认。";
-  $("#desk-title").textContent = desk.query ? "搜索复核记录" : rows.score.length ? `先看可能改分的 ${rows.score.length} 条` : "复核台";
-  $("#review-overview").innerHTML = deskOverview(model,rows,active);
+  $("#desk-title").textContent = desk.fresh ? "仅看新增新闻" : desk.query ? "搜索复核记录" : rows.score.length ? `先看可能改分的 ${rows.score.length} 条` : "复核台";
+  $("#review-overview").innerHTML = deskOverview(scoped,rows,active);
   const bulk = active==="other" ? "noise" : active;
-  const count = desk.query ? 0 : bulkReviewItems(model,bulk).length;
+  const count = desk.query || desk.fresh ? 0 : bulkReviewItems(model,bulk).length;
   const pager = last ? `<div class="desk-pages">
     <button class="b" data-page="${desk.page-1}" ${desk.page===0?"disabled":""}>上一页</button>
     <span>${desk.page+1} / ${last+1}</span>
@@ -1159,7 +1275,7 @@ function showRelated(id) {
   const items = model.groups[group];
   const index = group==="repeat" ? reviewEvents(items).findIndex(f=>f.some(c=>c.id===id)) : items.findIndex(c=>c.id===id);
   $("#review-search").value = "";
-  Object.assign(desk,{group,query:"",gap:"all",page:Math.floor(index/PAGE_SIZE)});
+  Object.assign(desk,{group,fresh:false,query:"",gap:"all",page:Math.floor(index/PAGE_SIZE)});
   renderReview(model);
   const card = [...document.querySelectorAll("#groups .cand")].find(el=>el.dataset.id===id);
   if (card) {
@@ -1225,10 +1341,25 @@ document.addEventListener("click", e => {
   }
   const b = e.target.closest("button");
   if (!b) return;
+  if (b.dataset.visit && newsVisit?.added?.size) {
+    backToReview=null;
+    if(b.dataset.visit==="mark"){
+      try {
+        saveVisit(newsVisit);
+        newsVisit={added:new Set(),at:Date.now(),from:newsVisit.edition,edition:newsVisit.edition};
+      } catch (_) {
+        newsVisit={error:"查看进度未写入，可能已在其他窗口更新。请重新连接后比对。"};
+      }
+    }
+    Object.assign(desk,{fresh:b.dataset.visit==="filter" && !desk.fresh,group:"",page:0,gap:"all"});
+    renderReview();
+    $("#news-visit [data-visit=filter]")?.focus({preventScroll:true});
+    return;
+  }
   if (b.dataset.back && backToReview) {
-    const {group,page,query,event,id,gap} = backToReview;
+    const {group,page,query,event,id,gap,fresh} = backToReview;
     backToReview = null;
-    Object.assign(desk,{group,page,query,gap}); $("#review-search").value = query;
+    Object.assign(desk,{group,page,query,gap,fresh}); $("#review-search").value = query;
     renderReview();
     const previous = [...document.querySelectorAll("#groups .event")].find(el=>el.dataset.event===event);
     const card = [...document.querySelectorAll("#groups .cand")].find(el=>el.dataset.id===id);
@@ -1282,7 +1413,7 @@ document.addEventListener("click", e => {
     return;
   }
   if (b.dataset.bulk) {
-    if (desk.query || !canWrite) return;
+    if (desk.query || desk.fresh || !canWrite) return;
     const key = b.dataset.bulk;
     const todo = bulkReviewItems(reviewModel(DATA.candidates,decisions,synced),key);
     const action = key==="noise" ? "confirm" : "reject";
@@ -1678,6 +1809,7 @@ async function ghLoad(remember) {
     loadTiming();
     ghWatchComputation(true);
     if (remember) lsSet(GH.key, ghToken);
+    loadVisit();
   } catch (e) {
     ghToken = "";
     canWrite = false;
@@ -1913,6 +2045,7 @@ function ghApplyCalculatedData(L, C, reviewed, candidatesSha) {
     synced:ghParseReviewed(reviewed), sourceHealth:L.source_health || null};
   synced = new Set(DATA.synced);
   ghRefreshView(); renderLamps(); renderLedger();
+  loadVisit();
 }
 function ghClearComputeTimer() {
   if (ghComputeTimer !== null && typeof clearTimeout === 'function') clearTimeout(ghComputeTimer);
