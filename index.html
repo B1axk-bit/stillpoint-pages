@@ -664,8 +664,10 @@ details.tt[open] summary::before{content:"▾"}
 .cf-legend .in{background:var(--pos)} .cf-legend .out{background:var(--neg)}
 .cf-note{font-size:12px;color:var(--ink-2);line-height:1.55;margin:0}
 .cf-status{font-size:12px;color:var(--brass);line-height:1.5;margin:0}
+#cn-gauges .gg .src .fr{margin-bottom:4px}
 .capital-flow details .src{margin-top:8px;overflow-wrap:anywhere}
-@media (max-width:700px){.cf-chart text{font-size:19px}}
+@media (max-width:700px){.cf-chart text{font-size:19px}.cf-details summary{min-height:44px;align-content:center}}
+@media (max-width:380px){.cf-stat{padding:9px 7px}.cf-stat b{font-size:clamp(16px,5.4vw,19px);white-space:nowrap}}
 
 /* macro */
 .macro-top{display:grid;grid-template-columns:minmax(0,1.35fr) minmax(0,1fr);gap:14px;margin-bottom:14px}
@@ -3713,7 +3715,7 @@ details.tt[open] summary::before{content:"▾"}
           "label": "设备"
         }
       ],
-      "verdict": "22日13:53，设备样本北方华创跌3.25%、中微公司跌0.91%，光模块样本中际旭创跌8.25%、新易盛跌8.74%。21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
+      "verdict": "22日13:53，设备样本北方华创跌3.25%、中微公司跌0.91%，光模块样本中际旭创跌8.25%、新易盛跌8.74%。21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
       "viz": {
         "type": "bars",
         "title": "A股设备、制造与光模块：两个完成日（%）",
@@ -4030,12 +4032,12 @@ details.tt[open] summary::before{content:"▾"}
   },
   "ashare": {
     "title": "22日盘中宽度与21日完整资金流",
-    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
+    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
     "breadth": {
       "date": "2026-12-22",
       "up": 1281,
       "down": 3875,
-      "note": "22日13:54，沪深两市另有136只持平，不含北交所。21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。"
+      "note": "22日13:54，沪深两市另有136只持平，不含北交所。21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。"
     },
     "pairs": [
       {
@@ -4061,7 +4063,7 @@ details.tt[open] summary::before{content:"▾"}
           }
         ],
         "note": "只比较两个完整交易日的成交额，22日盘中数据另列。",
-        "src": "独立公共沪深指数成交口径；同日资金毛额另核。"
+        "src": "沪深指数成交额与主力订单分开统计。21日收盘买卖额已与当日净额核对。"
       },
       {
         "title": "沪深 300ETF（华泰柏瑞）成交（亿元） · 历史观察",
@@ -4116,7 +4118,7 @@ details.tt[open] summary::before{content:"▾"}
       "scope_id": "eastmoney_sh_sz",
       "scope": "东方财富“沪深两市”口径（上证与深证成指市场接口合并）；未验证北交所覆盖，不等同万得全A。",
       "unit": "亿元",
-      "retrieved_at": "2026-12-22T13:54:52+08:00",
+      "retrieved_at": "2026-12-22T14:28:30+08:00",
       "value": 216.9195136,
       "date": "2026-12-21",
       "history": [
@@ -4349,10 +4351,10 @@ details.tt[open] summary::before{content:"▾"}
       "sum20_yi": -1176.06690304,
       "sum5_count": 5,
       "sum20_count": 20,
-      "note": "主力按超大单和大单估算，无法据此识别买方或新增入市资金。21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
+      "note": "22日 14:28 复查，东财历史连接中断，实时接口返回 502。此前盘中买卖额与成交额不符，未计入收盘统计。",
       "errors": [
-        "本次历史接口断连，沿用上次合格记录",
-        "盘中订单分类或双边成交额不能核对"
+        "历史接口两次断连",
+        "实时接口两次返回 502"
       ],
       "ok": true,
       "carried": true,
@@ -4471,7 +4473,29 @@ details.tt[open] summary::before{content:"▾"}
         "post_close": true
       },
       "last_successful_retrieved_at": "2026-12-22T10:19:55+08:00",
-      "attempted_at": "2026-12-22T13:54:52+08:00"
+      "attempted_at": "2026-12-22T14:28:30+08:00",
+      "completedGross": {
+        "date": "2026-12-21",
+        "unit": "亿元",
+        "inflow_yi": 4526.82162176,
+        "outflow_yi": 4309.90210816,
+        "net_yi": 216.9195136,
+        "turnover_yi": 13598.8731964677,
+        "observed_at": "2026-12-21T16:02:12+08:00",
+        "identities": [
+          {
+            "code": "000001",
+            "name": "上证指数",
+            "observed_at": "2026-12-21T16:01:57+08:00"
+          },
+          {
+            "code": "399001",
+            "name": "深证成指",
+            "observed_at": "2026-12-21T16:02:12+08:00"
+          }
+        ],
+        "post_close": true
+      }
     }
   },
   "macro": {
@@ -4816,7 +4840,7 @@ details.tt[open] summary::before{content:"▾"}
   },
   "china": {
     "head": "亚洲盘中观察与完整日资金流",
-    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。 韩国外资22日13:53净卖出11,700亿韩元。21日收盘净卖出4,762亿韩元，连续12个交易日净卖出。盘中不增天数。",
+    "sub": "12月22日盘中，上证指数13:53:15报3,606.25点（−0.50%），恒生指数13:53:27报22,297.25点（+0.37%），恒生科技13:53:26跌1.61%。均为北京时间，收盘对比仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。 韩国外资22日13:53净卖出11,700亿韩元。21日收盘净卖出4,762亿韩元，连续12个交易日净卖出。盘中不增天数。",
     "factorsTitle": "两因素：A 股 = f(全球无风险利率, 楼市复苏)",
     "factorsNote": "先看人民币强弱选参照利率，再看利率和楼市有没有变。",
     "gauges": [
@@ -4944,9 +4968,18 @@ details.tt[open] summary::before{content:"▾"}
         ],
         "state": "watch",
         "stateLabel": "沿用21日库存",
-        "note": "21日16:25:27平台在售120,221套。本次读取发生跨域跳转，未取得新库存。",
-        "src": "北京链家平台库存 · 2026-12-21T16:25:27+08:00",
-        "cur": 12.0221
+        "note": "21日 16:25:27，北京链家在售 120,221 套。22日 14:28 复查时需验证码，暂沿用上次库存。",
+        "src": "北京链家 · 在售库存，不代表新增挂牌或成交量",
+        "cur": 12.0221,
+        "sourceCheck": {
+          "checkedAt": "2026-12-22T14:28:32+08:00",
+          "observedAt": "2026-12-21T16:25:27+08:00",
+          "status": "carried",
+          "value": 120221,
+          "unit": "套",
+          "sourceUrl": "https://bj.lianjia.com/ershoufang/",
+          "errorCode": "captcha_required"
+        }
       }
     ],
     "switches": {
@@ -4984,7 +5017,7 @@ details.tt[open] summary::before{content:"▾"}
         "中际旭创 -1.42%",
         "新易盛 -1.01%"
       ],
-      "check": "22日13:53沪深300报3,957.58点，跌0.75%。13:54沪深1,281家上涨、3,875家下跌，上午分别为1,826家和3,211家。韩国外资13:53净卖出11,700亿韩元，上午为5,670亿。台湾加权13:30收跌2.16%。亚洲共同收盘窗仍截至21日。 21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
+      "check": "22日13:53沪深300报3,957.58点，跌0.75%。13:54沪深1,281家上涨、3,875家下跌，上午分别为1,826家和3,211家。韩国外资13:53净卖出11,700亿韩元，上午为5,670亿。台湾加权13:30收跌2.16%。亚洲共同收盘窗仍截至21日。 21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
       "foot": "出清机制继续作为竞争解释：短暂缓解可能被后续外部冲击打断。价格、期权波动与真实申赎融资分别验证，既有灯规则保持。"
     },
     "phase": {
@@ -5209,8 +5242,8 @@ details.tt[open] summary::before{content:"▾"}
         },
         {
           "name": "双创完整日承接",
-          "fact": "21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
-          "state": "盘中毛额缺口，净额沿用21日"
+          "fact": "21日沪深主力净流入 216.92 亿元，近五日净流出 423.96 亿元。22日盘中数据未计入。",
+          "state": "21日收盘已核，22日盘中待核"
         }
       ],
       "rescue": "救援看量：10/15 易方达沪深 300ETF 全天超 190 亿元，10/16 华泰柏瑞沪深 300ETF 尾盘 20 分钟 125 亿元；股票 ETF 9/28 以来连续 9 天净流入，累计 1,408.5 亿元（截至 10/15）。 以上为原日期的历史记录，本次未取得新增救援流量。",
@@ -7289,7 +7322,7 @@ details.tt[open] summary::before{content:"▾"}
         "d": "2026-12-21T16:25:27+08:00",
         "age": 1,
         "old": true,
-        "sourceLabel": "本轮跳转未取得库存，保留21日实际读数"
+        "sourceLabel": "链家要求验证码，保留21日核实的库存"
       }
     ]
   },
@@ -14462,9 +14495,9 @@ details.tt[open] summary::before{content:"▾"}
         "id": "beijing_listings",
         "name": "北京挂牌量",
         "status": "carried",
-        "label": "平台库存沿用21日",
+        "label": "链家要求验证码，沿用21日库存",
         "date": "2026-12-21T16:25:27+08:00",
-        "detail": "21日16:25:27平台在售120,221套。本次读取发生跨域跳转，未取得新库存。",
+        "detail": "21日 16:25:27，北京链家在售 120,221 套。22日 14:28 复查时需验证码，暂沿用上次库存。",
         "source_url": "https://bj.lianjia.com/ershoufang/"
       },
       {
@@ -14644,9 +14677,9 @@ details.tt[open] summary::before{content:"▾"}
         "id": "ashare_capital_flow",
         "name": "沪深主力资金流",
         "date": "2026-12-21",
-        "status": "partial",
-        "label": "21日完整净额已核，22日盘中毛额未核平",
-        "detail": "21日主力订单估算净流入216.92亿元，近五日净流出423.96亿元。本次历史接口断连，沿用上次记录，另取同源历史核对了20日净额。22日盘中买卖额未能核平，未计入完整日。",
+        "status": "carried",
+        "label": "沿用21日收盘，22日盘中待核",
+        "detail": "21日收盘，主力流入 4,526.82 亿元，流出 4,309.90 亿元，净流入 216.92 亿元。22日 14:28 复查，东财历史连接中断，实时接口返回 502。此前盘中买卖额与成交额不符，未计入收盘统计。",
         "source_url": "https://data.eastmoney.com/zjlx/dpzjlx.html"
       },
       {
@@ -54094,9 +54127,33 @@ details.tt[open] summary::before{content:"▾"}
     if (value !== null && c && c.date === date && c.unit === '亿元' &&
         finite(c.inflow_yi) && c.inflow_yi >= 0 && finite(c.outflow_yi) && c.outflow_yi >= 0 && finite(c.net_yi) &&
         Math.abs(c.net_yi - value) <= 0.01 && Math.abs(c.inflow_yi - c.outflow_yi - c.net_yi) <= 0.02) current = c;
+    // The archive can back only this completed day. A failed intraday
+    // request never becomes a new quote, nor a point in today's history.
+    var usedClose = false;
+    if (c == null && f.completedGross && value !== null) {
+      var g = f.completedGross, ids = g.identities, last = rows[rows.length-1];
+      var closeTime = function(t){
+        return typeof t === 'string' && t.slice(0,10) === date &&
+          /T(1[5-9]|2[0-3]):[0-5]\d:[0-5]\d\+08:00$/.test(t) && Date.parse(t) <= Date.parse(f.retrieved_at);
+      };
+      var near = function(x,y){ return Math.abs(x-y) <= Math.max(0.0001,Math.max(Math.abs(x),Math.abs(y))*1e-6); };
+      if (f.source_url === 'https://data.eastmoney.com/zjlx/dpzjlx.html' &&
+          f.source_kind === 'eastmoney_market_capital_flow' && f.feed_kind === f.source_kind &&
+          last && last.date === date && last.main_net_yi === value &&
+          g.date === date && g.unit === '亿元' && g.post_close === true && closeTime(g.observed_at) &&
+          Array.isArray(ids) && ids.length === 2 && ids.every(function(i){return i && closeTime(i.observed_at);}) &&
+          ids.some(function(i){return i.code === '000001' && i.name === '上证指数';}) &&
+          ids.some(function(i){return i.code === '399001' && i.name === '深证成指';}) &&
+          Math.max.apply(null,ids.map(function(i){return Date.parse(i.observed_at);})) === Date.parse(g.observed_at) &&
+          finite(g.turnover_yi) && finite(g.net_yi) && finite(g.inflow_yi) && finite(g.outflow_yi) &&
+          Math.min(g.inflow_yi,g.outflow_yi) >= 0 && Math.max(g.inflow_yi,g.outflow_yi) <= g.turnover_yi &&
+          near(g.net_yi,value) && near(g.inflow_yi-g.outflow_yi,g.net_yi)) {
+        current = g; usedClose = true;
+      }
+    }
     var provisional = Array.isArray(f.provisional) ? f.provisional.length > 0 :
       (f.provisional && typeof f.provisional === 'object' ? Object.keys(f.provisional).length > 0 : !!f.provisional);
-    return {date:date, value:value, current:current, rows:rows,
+    return {date:date, value:value, current:current, usedClose:usedClose, rows:rows,
       sum5:qualified && f.history_complete !== false && rows.length >= 5 && finite(f.sum5_yi) ? f.sum5_yi : null,
       status:qualified ? f.status : 'failed', provisional:provisional, historyComplete:f.history_complete !== false,
       retrieved_at:f.retrieved_at || '', scope:f.scope || '', note:f.note || ''};
@@ -54109,11 +54166,12 @@ details.tt[open] summary::before{content:"▾"}
     box.appendChild(h('div', {class:'cf-head'}, h('h4', null, '每日主力资金净流向'), h('span', {class:'cf-asof'}, asof)));
     function tone(v){ return v === null || v === 0 ? 'cf-flat' : (v > 0 ? 'cf-pos' : 'cf-neg'); }
     function amount(v, signed){ return v === null ? '—' : (signed ? sgn(v, 2) : num(v, 2)); }
+    var prefix = m.date ? m.date.slice(5).replace('-', '/') + ' ' : '当日';
     var stats = h('div', {class:'cf-stats'});
     [
-      ['当日主力流入', m.current ? m.current.inflow_yi : null, false, 'cf-pos'],
-      ['当日主力流出', m.current ? m.current.outflow_yi : null, false, 'cf-neg'],
-      ['当日主力净额', m.value, true, tone(m.value)],
+      [prefix + '主力流入', m.current ? m.current.inflow_yi : null, false, 'cf-pos'],
+      [prefix + '主力流出', m.current ? m.current.outflow_yi : null, false, 'cf-neg'],
+      [prefix + '主力净额', m.value, true, tone(m.value)],
       ['近5个交易日净额', m.sum5, true, tone(m.sum5)]
     ].forEach(function(x){
       stats.appendChild(h('div', {class:'cf-stat'}, h('span', null, x[0]), h('b', {class:x[1] === null || x[1] === 0 ? 'cf-flat' : x[3]}, amount(x[1], x[2]))));
@@ -54143,7 +54201,7 @@ details.tt[open] summary::before{content:"▾"}
           height:v === 0 ? 1.5 : Math.max(height, 1.5), rx:1.4, class:'cf-bar', fill:v > 0 ? 'var(--pos)' : (v < 0 ? 'var(--neg)' : 'var(--muted)'),
           tabindex:'0', 'aria-label':desc, 'data-tip':sgn(v, 2) + '亿元|' + r.date + '|主力资金净额'});
         rect.appendChild(sv('title', {}, desc)); svg.appendChild(rect);
-        if (i === 0 || i === m.rows.length - 1 || i % 5 === 0) {
+        if (i === 0 || i === m.rows.length - 1 || (i % 5 === 0 && (m.rows.length - 1 - i)*step >= 67)) {
           var parts = r.date.split('-');
           svg.appendChild(sv('text', {x:x, y:216, 'text-anchor':i === 0 ? 'start' : (i === m.rows.length - 1 ? 'end' : 'middle')}, (+parts[1]) + '/' + (+parts[2])));
         }
@@ -54151,7 +54209,13 @@ details.tt[open] summary::before{content:"▾"}
       box.appendChild(svg);
       box.appendChild(h('div', {class:'cf-legend'}, h('span', null, h('i', {class:'in'}), '净流入'), h('span', null, h('i', {class:'out'}), '净流出'), h('span', null, m.historyComplete ? '近' + m.rows.length + '个完整交易日' : m.rows.length + '条已核记录（历史有缺口）')));
     } else box.appendChild(h('p', {class:'cf-status'}, '本次没有合格的每日资金流序列，缺值保留为空。'));
-    if (m.status === 'carried') box.appendChild(h('p', {class:'cf-status'}, '本次读取未完成，保留上述实际交易日的数据。'));
+    if (m.usedClose) {
+      var checked = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\+08:00$/.test(m.retrieved_at)
+        ? m.retrieved_at.slice(5,10).replace('-', '/') + ' ' + m.retrieved_at.slice(11,16) : '本次';
+      box.appendChild(h('p', {class:'cf-status'}, prefix + '收盘买卖额已与同日净额核对。' +
+        (m.status === 'carried' ? checked + ' 复查未取得新读数。' : '')));
+    }
+    else if (m.status === 'carried') box.appendChild(h('p', {class:'cf-status'}, '本次读取未完成，保留上述实际交易日的数据。'));
     else if (m.provisional) box.appendChild(h('p', {class:'cf-status'}, '今日盘中或待核数据未纳入完整日序列。'));
     else if (m.value !== null && !m.current) box.appendChild(h('p', {class:'cf-status'}, '日净额可读；未取得同日合格流入、流出毛额。'));
     box.appendChild(h('p', {class:'cf-note'}, '主力＝超大单＋大单；反映订单结构，不等同新增资金入市。'));
@@ -54163,10 +54227,10 @@ details.tt[open] summary::before{content:"▾"}
           return h('td', null, i === 0 ? v : amount(typeof v === 'number' && Number.isFinite(v) ? v : null, true));
         }));
       })))));
-    details.appendChild(h('p', {class:'src'}, (m.scope || '东财沪深两市口径，未验证北交所覆盖。') + ' 历史接口仅有每日净额，不倒填往日流入、流出毛额。'));
+    details.appendChild(h('p', {class:'src'}, (m.scope || '东财沪深两市口径，未验证北交所覆盖。') + ' 历史接口仅提供净额。流入、流出只取同一交易日核实的两市收盘记录。'));
     if (m.note) details.appendChild(h('p', {class:'src'}, m.note));
-    if (m.retrieved_at) details.appendChild(h('p', {class:'src'}, '读取：' + m.retrieved_at));
-    if (m.current && m.current.observed_at) details.appendChild(h('p', {class:'src'}, '毛额来源更新：' + m.current.observed_at));
+    if (m.retrieved_at) details.appendChild(h('p', {class:'src'}, (m.status === 'carried' ? '本次检查 ' : '读取 ') + m.retrieved_at));
+    if (m.current && m.current.observed_at) details.appendChild(h('p', {class:'src'}, '买卖额报价 ' + m.current.observed_at));
     box.appendChild(details);
     box.appendChild(h('p', {class:'src'}, h('a', {href:'https://data.eastmoney.com/zjlx/dpzjlx.html', target:'_blank', rel:'noopener noreferrer'}, '东财沪深两市 · 软件统计 ↗')));
     return box;
@@ -54899,7 +54963,7 @@ details.tt[open] summary::before{content:"▾"}
       tr.appendChild(h('i', {class: 'gg-ghost', style: 'left:' + p + '%', tabindex: '0', 'data-tip': fmt(gh.v) + g.unit + '|' + gh.l}));
       lab(p, gh.l, 'gh');
     });
-    if (g.cur != null) tr.appendChild(h('i', {class: 'gg-mark', style: 'left:' + P(g.cur) + '%', tabindex: '0', 'data-tip': g.curLabel + g.unit + '|现在 · ' + g.asof}));
+    if (g.cur != null) tr.appendChild(h('i', {class: 'gg-mark', style: 'left:' + P(g.cur) + '%', tabindex: '0', 'data-tip': g.curLabel + g.unit + (g.sourceCheck && g.sourceCheck.status === 'carried' ? '|上次核实 · ' : '|现在 · ') + g.asof}));
     card.appendChild(zl);
     card.appendChild(tr);
     card.appendChild(ticksRow(g.ticks, g.min, g.max, fmt));
@@ -55767,13 +55831,18 @@ details.tt[open] summary::before{content:"▾"}
         var lab = (x.sourceLabel || '手填') + ' · ' + (x.k === 'none' ? '没标日期' : '截至 ' + x.d) + (x.old && x.k === 'day' ? ' · 旧了 ' + x.age + ' 个交易日' : '');
         var why = x.k === 'none' ? '这项没写读数日期，用之前先核对' : (x.k === 'month' ? '月度数据，下个月的读数出来前都算新' :
           (x.old ? '比快照日 ' + F.asof + ' 早 ' + x.age + ' 个交易日' : '和快照日 ' + F.asof + ' 相差 ' + x.age + ' 个交易日以内'));
+        var inventory = x.q === '#cn-gauges > .gg' && D.china?.gauges?.[x.i]?.sourceCheck;
+        if (inventory && inventory.observedAt === x.d) {
+          lab = (x.old ? '上次核实 ' : '平台快照 ') + x.d.slice(5,10).replace('-', '/') + ' ' + x.d.slice(11,16);
+          why = x.sourceLabel + ' · 北京时间 ' + x.d.slice(0,19).replace('T',' ');
+        }
         into.insertBefore(h('span', {class: 'fr' + (x.old ? ' old' : ''), tabindex: '0', 'data-tip': lab + '|' + x.n + '|' + why + '；' + (x.sourceLabel ? '来源与口径见数据更新状态' : '快照里没有这项，是手动填的')}), into.firstChild).textContent = lab;
-        if (x.old) stale.push({x: x, id: card.id});
+        if (x.old) stale.push({x: x, id: card.id, stamp:inventory ? x.d.slice(0,16).replace('T',' ') : x.d});
       });
       var sum = h('p', {class: 'fr-sum'});
       if (stale.length){
         add(sum, [h('span', {class: 'fr old'}, '补充读数 ' + F.items.length + ' 项，' + stale.length + ' 项保留旧日期')]);
-        stale.forEach(function(s){ sum.appendChild(h('a', {href: '#' + s.id, 'data-go': s.id}, s.x.n, h('em', null, s.x.k === 'none' ? '没标日期' : s.x.d))); });
+        stale.forEach(function(s){ sum.appendChild(h('a', {href: '#' + s.id, 'data-go': s.id}, s.x.n, h('em', null, s.x.k === 'none' ? '没标日期' : s.stamp))); });
       } else {
         add(sum, [h('span', {class: 'fr'}, '补充读数 ' + F.items.length + ' 项'), '日期与口径逐项列示']);
       }
@@ -56050,7 +56119,7 @@ details.tt[open] summary::before{content:"▾"}
       ['fund','ETF 资金',hasFlow?date(flow.date)+' · 沪深订单估算 '+net+' 亿元'+
         (flow.status==='carried'?'（旧日）':flow.status==='partial'?'（部分）':''):'沪深订单净额待核',
         '订单净额无法确认 ETF 实际申赎'],
-      ['cash','内需与回款',hasStock?date(day)+' · 北京挂牌 '+inventory.cur.toFixed(2)+' 万套':'北京二手房挂牌量待核',
+      ['cash','内需与回款',hasStock?date(day)+' · 北京挂牌 '+inventory.cur.toFixed(2)+' 万套'+(inventory.sourceCheck?.status==='carried'?'（旧日）':''):'北京二手房挂牌量待核',
         '另核成交、收入和实际回款'],
       ['views','观点回看','1 / 5 / 20 个交易日','区分事前判断与历史回看']
     ];

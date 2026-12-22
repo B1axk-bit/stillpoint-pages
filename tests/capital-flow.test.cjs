@@ -84,3 +84,31 @@ test('known gaps cannot be filled by an earlier day to manufacture a five-day to
   assert.equal(api.model(f).sum5,null);
   assert.match(text(api.render(f)),/已核记录（历史有缺口）/);
 });
+
+function archived(){
+  const at='2026-11-02T16:02:12+08:00';
+  const completedGross={date:days.at(-1),observed_at:at,post_close:true,unit:'亿元',
+    inflow_yi:12,outflow_yi:12,net_yi:0,turnover_yi:100,
+    identities:[{code:'000001',name:'上证指数',observed_at:at},{code:'399001',name:'深证成指',observed_at:at}]};
+  return make({status:'carried',current:null,retrieved_at:'2026-11-03T14:28:30+08:00',
+    source_url:'https://data.eastmoney.com/zjlx/dpzjlx.html',source_kind:'eastmoney_market_capital_flow',
+    feed_kind:'eastmoney_market_capital_flow',completedGross});
+}
+test('verified closing gross stays labeled with its own date on a later failed check',()=>{
+  const f=archived(),before=JSON.stringify(f),view=api.render(f);
+  assert.equal(api.model(f).usedClose,true);
+  assert.match(text(view),/11\/02 主力流入 12\.00/);
+  assert.match(text(view),/本次检查 2026-11-03/);
+  assert.equal(walk(view).filter(x=>x.attrs.class==='cf-bar').length,5);
+  assert.equal(JSON.stringify(f),before);
+});
+test('no archived gross without the same net, unit, market identities, source and post-close clocks',()=>{
+  for(const breakIt of [
+    f=>f.source_kind='unknown',f=>f.history.pop(),f=>f.value=1,f=>f.completedGross.unit='万元',
+    f=>f.completedGross.date='2026-11-03',f=>f.completedGross.post_close=false,
+    f=>f.completedGross.identities.pop(),f=>f.completedGross.identities[1].code='000001',
+    f=>f.completedGross.identities[0].observed_at='2026-11-02T14:59:59+08:00',
+    f=>f.completedGross.inflow_yi+=0.001,f=>f.completedGross.outflow_yi=-12,
+    f=>f.retrieved_at='2026-11-02T16:00:00+08:00',f=>f.completedGross.observed_at='2026-11-02T16:02:13+08:00'
+  ]){const f=archived();breakIt(f);assert.equal(api.model(f).current,null,String(breakIt));}
+});

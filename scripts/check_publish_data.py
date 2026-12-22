@@ -2,6 +2,8 @@
 """Read-only consistency gate before publishing public Stillpoint data."""
 import argparse
 import datetime as dt
+from email.utils import parsedate_to_datetime
+import hashlib
 import json
 import math
 from pathlib import Path
@@ -34,7 +36,172 @@ def flow_number(value):
         return None
 
 
-def validate_capital_flow(public, source, now=None):
+BJ = dt.timezone(dt.timedelta(hours=8))
+LIANJIA = 'https://bj.lianjia.com/ershoufang/'
+FLOW_URL = 'https://data.eastmoney.com/zjlx/dpzjlx.html'
+
+
+def _bjt(stamp):
+    value = dt.datetime.fromisoformat(stamp.replace('Z', '+00:00'))
+    if value.utcoffset() is None:
+        raise ValueError('时点缺少时区')
+    return value.astimezone(BJ)
+
+
+def _snapshot_rows(root, stamp, key, cutoff):
+    """Read immutable rows from the source day, including checks crossing midnight."""
+    for day in (stamp.date(), stamp.date() - dt.timedelta(days=1)):
+        for path in Path(root, 'snapshots').glob(f'extra_{day:%Y%m%d}_????.json'):
+            try:
+                start = dt.datetime.strptime(path.stem, 'extra_%Y%m%d_%H%M').replace(tzinfo=BJ)
+                snap = json.loads(path.read_bytes())
+                if start <= cutoff and snap['retrieved_at'] == start.strftime('%Y-%m-%d %H:%M'):
+                    yield snap['feeds'][key]
+            except (OSError, ValueError, TypeError, KeyError):
+                continue
+
+
+def validate_inventory(page, feed, now=None, *, data_root=None):
+    """Inventory is a live count. An unsuccessful check has its own, later clock."""
+    china = page.get('china') or {}
+    gauges = china.get('gauges', []) if isinstance(china, dict) else []
+    if not isinstance(gauges, list):
+        return ['北京挂牌量：仪表结构错误']
+    marked = [g for g in gauges if isinstance(g, dict) and 'sourceCheck' in g]
+    if not marked:
+        return []  # Historical editions predate the explicit inventory receipt.
+    try:
+        gauge, = marked
+        check = gauge['sourceCheck']
+        clock = now or dt.datetime.now(BJ)
+        carried = feed['ok'] is False
+        success = feed['last_verified'] if carried else feed
+        response = success['source_response']
+        value, observed = success['value'], success['observed_at']
+        read, checked = _bjt(observed), _bjt(feed['retrieved_at'])
+        served = parsedate_to_datetime(response['server_date'])
+        if not (success['ok'] is True and success['status'] == 'ok' and success['partial'] is False
+                and not any(success.get(k) for k in ('carried', 'stale', 'error'))
+                and success['feed_kind'] == 'beijing_lianjia_live_inventory'
+                and success['source_kind'] == success['provenance'] == 'platform_live_inventory'
+                and success['source'] == '北京链家当前二手房在售总数'
+                and success['scope'] == '北京链家站当前在售二手房' and success['unit'] == '套'
+                and type(value) is int and 1000 <= value <= 1_000_000
+                and success['date_basis'] == 'retrieval_time_live_inventory'
+                and success['observation_date'] is None
+                and success['date'] == success['snapshot_date'] == read.date().isoformat()
+                and feed['source_url'] == success['source_url'] == response['url'] == response['final_url'] == LIANJIA
+                and response['http_status'] == 200 and re.fullmatch('[0-9a-f]{64}', response['sha256'])
+                and observed == success['retrieved_at'] == response['retrieved_at']
+                and served.utcoffset() is not None and served.astimezone(BJ).date() == read.date()
+                and 0 <= (read - served).total_seconds() <= 12 and read <= checked <= clock):
+            return ['北京挂牌量：原件身份、平台库存口径、单位或实际读取时点不合格']
+        error = feed.get('error_code')
+        if carried and not (feed['status'] == 'failed' and read < checked
+                            and feed.get('value') is None and feed.get('date') is None
+                            and error in ('captcha_required', 'login_required', 'unexpected_redirect',
+                                          'http_error', 'transport_error', 'invalid_response', 'inventory_unverified')):
+            return ['北京挂牌量：失败原因或上次有效库存的时点不符']
+        if carried and data_root is not None and success not in _snapshot_rows(data_root, read, 'beijing_listings', read):
+            return ['北京挂牌量：上次有效值未匹配带日期的原快照']
+        status = 'carried' if carried else 'available'
+        if not (check == dict(checkedAt=feed['retrieved_at'], observedAt=observed, status=status,
+                              value=value, unit='套', sourceUrl=LIANJIA, errorCode=error if carried else None)
+                and type(check['value']) is int and gauges[2] is gauge and '北京二手房挂牌量' in gauge['name']
+                and gauge['asof'] == observed and gauge['unit'] == '万套'
+                and type(gauge['cur']) in (float, int) and gauge['cur'] == value / 10000
+                and gauge['curLabel'] == f'{value / 10000:.4f}'):
+            return ['北京挂牌量：页面读数、检查时间、套数换算或来源状态不符']
+        health, = (r for r in page['dataHealth']['items'] if r.get('id') == 'beijing_listings')
+        fresh, = (r for r in page['fresh']['items'] if r.get('n') == '北京二手房挂牌量')
+        if not (health['date'] == fresh['d'] == observed and health['status'] == status
+                and health['source_url'] == LIANJIA and fresh['old'] is carried
+                and fresh['q'] == '#cn-gauges > .gg' and fresh['i'] == 2
+                and fresh['k'] == 'day' and type(fresh['age']) is int
+                and 0 <= fresh['age'] <= (checked.date() - read.date()).days):
+            return ['北京挂牌量：来源明细或时效标记与实际库存日期不一致']
+    except (KeyError, AttributeError, IndexError, TypeError, ValueError, OverflowError):
+        return ['北京挂牌量：缺少唯一、完整的合格读数与检查回执']
+    return []
+
+
+def _complete_quote(quote, feed, clock):
+    """Only the two named exchange quotes after their close can back a daily gross."""
+    try:
+        def money(k):
+            v = quote[k]
+            if type(v) not in (float, int) or not math.isfinite(v):
+                raise ValueError('金额无效')
+            return v
+
+        incoming, outgoing, net = money('inflow_yi'), money('outflow_yi'), money('net_yi')
+        markets = quote['identities']
+        stamps = [_bjt(m['observed_at']) for m in markets]
+        return (feed['source_url'] == FLOW_URL and feed['scope_id'] == FLOW_SCOPE
+                and feed['source_kind'] == feed['feed_kind'] == FLOW_KIND
+                and quote['unit'] == feed['unit'] == '亿元' and quote['date'] == feed['date']
+                and quote['post_close'] is True and len(markets) == 2
+                and {(m['code'], m['name']) for m in markets} == {('000001', '上证指数'), ('399001', '深证成指')}
+                and all(t.date().isoformat() == feed['date'] and t.time() >= dt.time(15) for t in stamps)
+                and max(stamps) == _bjt(quote['observed_at']) <= _bjt(feed['retrieved_at']) <= clock
+                and 0 <= min(incoming, outgoing) <= max(incoming, outgoing) <= money('turnover_yi')
+                and math.isclose(incoming - outgoing, net, rel_tol=1e-6, abs_tol=0.0001)
+                and math.isclose(net, feed['value'], rel_tol=1e-6, abs_tol=0.0001))
+    except (KeyError, TypeError, ValueError, OverflowError, AttributeError):
+        return False
+
+
+def _supplement_flow(path):
+    """Bind a maintained replay to the approved projection and its native-source checks."""
+    raw = path.read_bytes()
+    feed = json.loads(raw)
+    provenance = json.loads((path.parent / 'public-flow-provenance-qualification.json').read_bytes())
+    receipt = provenance['supplement_receipt']
+    replay = (path.parent / 'flow-current-proposed-qualification.json').read_bytes()
+    proof = json.loads(replay)
+    evidence = (path.parent / 'public-native-flow-breadth-qualification.json').read_bytes()
+    native = json.loads(evidence)
+    if (receipt['selected_field'] == proof['selected_feed_only'] == 'ashare_capital_flow'
+            and receipt['replay_qualification'] == proof and proof['original_gate_issues'] == []
+            and receipt['replay_proof_sha256'] == hashlib.sha256(replay).hexdigest()
+            and proof['proposal_sha256'] == hashlib.sha256(raw).hexdigest()
+            and proof['native_proof_sha256'] == hashlib.sha256(evidence).hexdigest()
+            and provenance['qualified_supplement_gross_current'] == native['current_gross'] == feed['current']
+            and provenance['last_qualified_gross_actual_clock'] == feed['current']['observed_at']
+            and native['current_gross_native_qualified'] is True and native['history_current_native_qualified'] is True
+            and native['history'] == feed['history']
+            and all(feed['source_responses'][key][k] == native['actual_native_reads']['flow-' + key][k]
+                    for key in ('history', 'current') for k in ('sha256', 'url', 'http_status', 'retrieved_at'))):
+        return feed
+    raise ValueError('补充毛额与核验原件不匹配')
+
+
+def _archived_gross(root, quote, clock):
+    """Do not accept the page's own last_qualified_current as independent evidence."""
+    if root is None:
+        return False
+    def candidates():
+        stamp = _bjt(quote['observed_at'])
+        yield from _snapshot_rows(root, stamp, 'ashare_capital_flow', clock)
+        for path in Path(root, 'analysis/evidence').glob(f'{stamp.date()}-*/flow-current-proposed-feed.json'):
+            try:
+                yield _supplement_flow(path)
+            except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+                continue
+
+    for feed in candidates():
+        try:
+            if (feed['current'] == quote and feed['ok'] is True and feed['status'] in ('ok', 'partial')
+                    and feed['history'][-1]['date'] == feed['date']
+                    and feed['history'][-1]['main_net_yi'] == feed['value']
+                    and _complete_quote(quote, feed, clock)):
+                return True
+        except (OSError, ValueError, KeyError, IndexError, TypeError, AttributeError):
+            continue
+    return False
+
+
+def validate_capital_flow(public, source, now=None, *, data_root=None):
     """Check the optional public flow projection without changing investment rules."""
     issues = []
     zone = dt.timezone(dt.timedelta(hours=8))
@@ -234,6 +401,21 @@ def validate_capital_flow(public, source, now=None):
                 fail('页面当日买卖' + key + '与来源不一致')
         for key in ('inflow_yi', 'outflow_yi', 'net_yi'):
             same_amount(a.get(key), b.get(key), '页面当日' + key)
+    if 'completedGross' in public:
+        gross = public['completedGross']
+        if any(public.get(key) != source.get(key) for key in
+               ('attempted_at', 'last_successful_retrieved_at', 'provisional', 'carried')):
+            fail('最近成功时间、尝试时点或盘中状态不一致')
+        if public.get('retrieved_at') != source.get('retrieved_at'):
+            fail('页面与正式来源的读取时间不一致')
+        if b is not None and _complete_quote(b, source, clock):
+            if gross != b or not _complete_quote(gross, public, clock):
+                fail('未保留本次合格收盘毛额及两市原始时点')
+        elif gross is not None:
+            if (gross != public.get('last_qualified_current') or not _complete_quote(gross, source, clock)
+                    or not _complete_quote(gross, public, clock)
+                    or not _archived_gross(data_root, gross, _bjt(source['retrieved_at']))):
+                fail('历史毛额缺少同源、同日、两市收盘且净额相符的已核原件')
     return issues
 
 
@@ -735,7 +917,7 @@ def validate_watch_breadth(page, extra):
     return []
 
 
-def validate(page, latest, snapshot, extra, production=True):
+def validate(page, latest, snapshot, extra, production=True, *, data_root=None):
     issues = []
     theme = next((x for x in latest.get('themes', []) if x.get('theme') == page.get('mainline', {}).get('theme')), None)
     if not theme:
@@ -775,8 +957,21 @@ def validate(page, latest, snapshot, extra, production=True):
     issues.extend(validate_politics_review(mainline.get('politics_review'), theme.get('politics_review')))
     feeds = extra.get('feeds', {})
     ashare = page.get('ashare') or {}
+    if extra.get('collection_scope') == 'market-pair-only':
+        # Partial refreshes cannot silently fall back to the pre-receipt schema.
+        try:
+            if 'sourceCheck' not in page['china']['gauges'][2]:
+                issues.append('北京挂牌量：缺少本次库存核验回执')
+            if 'completedGross' not in ashare['capitalFlow']:
+                issues.append('沪深资金流：未标明合格收盘毛额或空值')
+            item, = (x for x in page['dataHealth']['items'] if x.get('id') == 'ashare_capital_flow')
+            if any(item.get(k) != feeds['ashare_capital_flow'][k] for k in ('date', 'status', 'source_url')):
+                issues.append('沪深资金流：来源明细未保留实际日期、状态与出处')
+        except (KeyError, TypeError, IndexError, ValueError, AttributeError):
+            issues.append('定向复核缺少两项来源或唯一对应的页面记录')
+    issues.extend(validate_inventory(page, feeds.get('beijing_listings'), data_root=data_root))
     issues.extend(validate_capital_flow(ashare.get('capitalFlow') if isinstance(ashare, dict) else None,
-                                       feeds.get('ashare_capital_flow')))
+                                       feeds.get('ashare_capital_flow'), data_root=data_root))
     # Representative companies are a separately dated Yahoo batch. The public
     # CRWV card uses that batch, not necessarily the earlier standalone quote.
     crwv = feeds.get('names', {}).get('names', {}).get('CRWV') or feeds.get('crwv', {})
@@ -851,7 +1046,8 @@ def main():
     name = latest['snapshot']
     if Path(name).name != name or not name.endswith('.json'):
         raise SystemExit('快照路径不合规')
-    issues = validate(json.loads(matches[0]), latest, read(root / 'snapshots' / name), read(root / 'snapshots/extra_latest.json'), not args.allow_preview)
+    issues = validate(json.loads(matches[0]), latest, read(root / 'snapshots' / name),
+                      read(root / 'snapshots/extra_latest.json'), not args.allow_preview, data_root=root)
     candidate = json.loads(matches[0])
     if not issues and 'marketVix' in candidate:
         issues.extend(verify_vix_source(candidate, root))

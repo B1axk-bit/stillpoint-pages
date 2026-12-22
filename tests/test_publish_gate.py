@@ -1,7 +1,10 @@
 import copy
 import datetime as dt
+import hashlib
 import importlib.util
+import json
 from pathlib import Path
+import tempfile
 import unittest
 
 spec = importlib.util.spec_from_file_location('gate', Path(__file__).resolve().parents[1] / 'scripts/check_publish_data.py')
@@ -245,6 +248,195 @@ class PublishGate(unittest.TestCase):
     def test_capital_flow_full_public_projection_passes(self):
         self.install_flow()
         self.assertEqual(self.errors(), [])
+
+    def install_daily_gross(self):
+        source, public = self.install_flow()
+        source.update(ok=True, source_url=gate.FLOW_URL)
+        quote = source['current']
+        quote.update(turnover_yi=80, post_close=True, identities=[
+            dict(code='000001', name='上证指数', observed_at=source['date'] + 'T15:59:57+08:00'),
+            dict(code='399001', name='深证成指', observed_at=quote['observed_at'])])
+        public.update(copy.deepcopy(source), completedGross=copy.deepcopy(quote))
+        return source, public
+
+    def test_daily_gross_keeps_both_exchange_clocks_and_source_values(self):
+        source, public = self.install_daily_gross()
+        self.assertEqual(self.errors(), [])
+        for changes in (dict(inflow_yi=30, outflow_yi=21), dict(unit='元'), dict(post_close=False),
+                        dict(date='2026-10-08'), dict(identities=None), dict(turnover_yi=79)):
+            with self.subTest(changes=changes):
+                public['completedGross'] = dict(source['current'], **changes)
+                self.assertTrue(self.errors())
+        public['completedGross'] = None
+        self.assertTrue(self.errors())
+
+    def test_daily_gross_rejects_bad_exchange_identity_and_intraday_even_if_feed_matches(self):
+        for changes in (dict(code='399001', name='深证成指'), dict(name='其他指数'),
+                        dict(observed_at='2026-10-09T14:59:59+08:00'),
+                        dict(observed_at='2026-10-09T16:00:01+08:00'),
+                        dict(observed_at='2026-10-09T15:59:57')):
+            with self.subTest(changes=changes):
+                source, public = self.install_daily_gross()
+                source['current']['identities'][0].update(changes)
+                public['current'] = public['completedGross'] = copy.deepcopy(source['current'])
+                self.assertTrue(self.errors())
+
+    def test_daily_gross_cannot_be_self_certified_by_an_old_page(self):
+        source, public = self.install_daily_gross()
+        archive = copy.deepcopy(source)
+        for item in (source, public):
+            item.update(status='partial', current=None)
+        public['last_qualified_current'] = copy.deepcopy(public['completedGross'])
+        self.assertTrue(self.errors())
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp, 'snapshots')
+            folder.mkdir()
+            path = folder / 'extra_20261009_1601.json'
+            row = dict(retrieved_at='2026-10-09 16:01', feeds=dict(ashare_capital_flow=archive))
+            path.write_text(json.dumps(row))
+            self.assertEqual(gate.validate_capital_flow(public, source, data_root=tmp), [])
+            archive['current']['turnover_yi'] += 1
+            path.write_text(json.dumps(row))
+            self.assertTrue(gate.validate_capital_flow(public, source, data_root=tmp))
+        public['completedGross'] = None
+        self.assertEqual(self.errors(), [])
+
+    def test_daily_gross_replay_must_match_the_signed_off_feed_and_source_checks(self):
+        source, public = self.install_daily_gross()
+        feed = copy.deepcopy(source)
+        for item in (source, public):
+            item.update(status='partial', current=None)
+        public['last_qualified_current'] = copy.deepcopy(public['completedGross'])
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp, 'analysis/evidence', feed['date'] + '-afternoon-review')
+            folder.mkdir(parents=True)
+
+            def save(name, data):
+                raw = json.dumps(data).encode()
+                (folder / name).write_bytes(raw)
+                return hashlib.sha256(raw).hexdigest()
+
+            feed['source_responses'] = {k: dict(url=gate.FLOW_URL, http_status=200,
+                                               retrieved_at=feed['retrieved_at'], sha256='a' * 64)
+                                        for k in ('current', 'history')}
+            native = dict(current_gross=feed['current'], history=feed['history'], current_gross_native_qualified=True,
+                          history_current_native_qualified=True,
+                          actual_native_reads={'flow-' + k: v for k, v in feed['source_responses'].items()})
+            proof = dict(selected_feed_only='ashare_capital_flow', original_gate_issues=[],
+                         proposal_sha256=save('flow-current-proposed-feed.json', feed),
+                         native_proof_sha256=save('public-native-flow-breadth-qualification.json', native))
+            receipt = dict(selected_field='ashare_capital_flow', replay_qualification=proof,
+                           replay_proof_sha256=save('flow-current-proposed-qualification.json', proof))
+            provenance = dict(supplement_receipt=receipt, qualified_supplement_gross_current=feed['current'],
+                              last_qualified_gross_actual_clock=feed['current']['observed_at'])
+            save('public-flow-provenance-qualification.json', provenance)
+            self.assertEqual(gate.validate_capital_flow(public, source, data_root=tmp), [])
+            save('public-flow-provenance-qualification.json', dict(provenance, last_qualified_gross_actual_clock=None))
+            self.assertTrue(gate.validate_capital_flow(public, source, data_root=tmp))
+            save('public-flow-provenance-qualification.json', provenance)
+            save('flow-current-proposed-feed.json', dict(feed, source='substituted'))
+            self.assertTrue(gate.validate_capital_flow(public, source, data_root=tmp))
+
+    def install_inventory(self, carried=False):
+        observed = '2026-10-09T16:00:00+08:00'
+        checked = '2026-10-12T13:00:00+08:00' if carried else observed
+        status = 'carried' if carried else 'available'
+        source = dict(ok=True, status='ok', partial=False, value=110005, unit='套',
+                      feed_kind='beijing_lianjia_live_inventory', source_kind='platform_live_inventory',
+                      source='北京链家当前二手房在售总数', source_url=gate.LIANJIA, provenance='platform_live_inventory',
+                      scope='北京链家站当前在售二手房', date_basis='retrieval_time_live_inventory',
+                      date=observed[:10], snapshot_date=observed[:10], observation_date=None,
+                      observed_at=observed, retrieved_at=observed,
+                      source_response=dict(url=gate.LIANJIA, final_url=gate.LIANJIA, http_status=200,
+                                           retrieved_at=observed, server_date='Fri, 09 Oct 2026 07:59:59 GMT',
+                                           sha256='a' * 64))
+        feed = dict(ok=False, status='failed', error_code='captcha_required', retrieved_at=checked,
+                    source_url=gate.LIANJIA, last_verified=source) if carried else source
+        self.extra['feeds']['beijing_listings'] = feed
+        check = dict(checkedAt=checked, observedAt=observed, status=status, value=110005,
+                     unit='套', sourceUrl=gate.LIANJIA, errorCode=feed.get('error_code'))
+        gauge = dict(name='北京二手房挂牌量', cur=11.0005, curLabel='11.0005', unit='万套',
+                     asof=observed, sourceCheck=check)
+        self.page['china'] = dict(gauges=[{}, {}, gauge])
+        self.page['fresh'] = dict(items=[dict(n=gauge['name'], q='#cn-gauges > .gg', i=2, d=observed,
+                                             k='day', old=carried, age=int(carried))])
+        self.page['dataHealth'] = dict(items=[dict(id='beijing_listings', status=status,
+                                                  date=observed, source_url=gate.LIANJIA)])
+        return feed, gauge
+
+    def test_targeted_collection_cannot_drop_new_receipts_or_change_source_status(self):
+        for case in ('inventory', 'gross', 'status', 'attempt', 'provisional'):
+            with self.subTest(case=case):
+                self.extra['collection_scope'] = 'market-pair-only'
+                _, gauge = self.install_inventory(True)
+                source, flow = self.install_daily_gross()
+                item = dict(id='ashare_capital_flow', date=source['date'], status=source['status'],
+                            source_url=source['source_url'])
+                self.page['dataHealth']['items'].append(item)
+                self.assertEqual(self.errors(), [])
+                if case == 'inventory':
+                    del gauge['sourceCheck']
+                elif case == 'gross':
+                    del flow['completedGross']
+                elif case == 'status':
+                    item['status'] = 'failed'
+                elif case == 'attempt':
+                    flow['attempted_at'] = '2026-10-12T16:12:00+08:00'
+                else:
+                    flow['provisional'] = [dict(date='2026-10-12')]
+                self.assertTrue(self.errors())
+
+    def test_inventory_success_and_captcha_keep_their_respective_clocks(self):
+        self.install_inventory()
+        self.assertEqual(self.errors(), [])
+        feed, gauge = self.install_inventory(True)
+        self.assertEqual(self.errors(), [])
+        gauge['asof'] = feed['retrieved_at']
+        self.assertTrue(self.errors())
+        del gauge['sourceCheck']  # The pre-receipt format stays readable.
+        self.assertEqual(self.errors(), [])
+
+    def test_inventory_failed_attempt_must_not_become_a_new_observation(self):
+        for key, value in (('observedAt', '2026-10-12T13:00:00+08:00'), ('checkedAt', None),
+                           ('status', 'available'), ('errorCode', 'transport_error'), ('unit', '万套')):
+            with self.subTest(field=key):
+                feed, gauge = self.install_inventory(True)
+                gauge['sourceCheck'][key] = value
+                self.assertTrue(self.errors())
+        feed, gauge = self.install_inventory(True)
+        del feed['last_verified']
+        self.assertTrue(self.errors())
+
+    def test_inventory_rejects_modified_values_identity_and_stale_http_receipts(self):
+        for level, changes in (('gauge', dict(cur=110005)), ('gauge', dict(curLabel='11.0006')),
+                               ('source', dict(value=110005.0)), ('source', dict(scope='其他地区')),
+                               ('source', dict(observation_date='2026-10-09')), ('source', dict(status='failed')),
+                               ('response', dict(final_url='https://example.org/')),
+                               ('response', dict(server_date='Fri, 09 Oct 2026 07:59:00 GMT')),
+                               ('response', dict(http_status=403)), ('response', dict(sha256='invalid'))):
+            with self.subTest(level=level, changes=changes):
+                feed, gauge = self.install_inventory()
+                dict(gauge=gauge, source=feed, response=feed['source_response'])[level].update(changes)
+                self.assertTrue(self.errors())
+
+    def test_inventory_freshness_and_health_use_original_observation(self):
+        for key, changes in (('fresh', dict(old=False)), ('fresh', dict(d='2026-10-12')),
+                             ('dataHealth', dict(date='2026-10-12')), ('dataHealth', dict(status='available'))):
+            with self.subTest(changes=changes):
+                self.install_inventory(True)
+                self.page[key]['items'][0].update(changes)
+                self.assertTrue(self.errors())
+
+    def test_inventory_original_must_match_immutable_archive_when_publishing(self):
+        feed, gauge = self.install_inventory(True)
+        with tempfile.TemporaryDirectory() as tmp:
+            folder = Path(tmp, 'snapshots')
+            folder.mkdir()
+            row = dict(retrieved_at='2026-10-09 15:56', feeds=dict(beijing_listings=feed['last_verified']))
+            (folder / 'extra_20261009_1556.json').write_text(json.dumps(row))
+            self.assertEqual(gate.validate_inventory(self.page, feed, data_root=tmp), [])
+            feed['last_verified']['source_response']['sha256'] = '0' * 64
+            self.assertTrue(gate.validate_inventory(self.page, feed, data_root=tmp))
 
     def test_capital_flow_available_source_cannot_be_omitted(self):
         self.extra['feeds']['ashare_capital_flow'] = self.flow()
