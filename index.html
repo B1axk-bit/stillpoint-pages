@@ -1388,6 +1388,42 @@ details.tt[open] summary::before{content:"▾"}
 .mon-dn{color:var(--neg)}
 .mon-source summary{cursor:pointer;color:var(--brass);font-weight:600;min-height:32px;padding:6px 0}
 .mon-source p{margin-top:6px}
+.liquidity-watch{padding:11px 13px;margin-top:12px;border-radius:8px;background:var(--surface-2);font-size:13px;line-height:1.65}
+.liquidity-watch header,.liquidity-legs,.research-top,.research-link strong{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 12px}
+.liquidity-watch a,.research-link .research-arrow{color:var(--brass);text-underline-offset:3px}
+.liquidity-watch a{font-size:12px}
+.liquidity-legs{justify-content:flex-start;gap:3px 18px;margin:5px 0 1px}
+.liquidity-legs b{font-weight:600;white-space:nowrap}
+.liquidity-watch p,.research-top span,.research-link small{color:var(--ink-2);font-size:12px}
+.liquidity-watch .liquidity-note{margin-top:5px}
+.research-watch{margin-bottom:20px;border-radius:12px;font-variant-numeric:tabular-nums}
+.research-top{padding:12px 16px 10px;border-bottom:1px solid var(--line)}
+.research-top h3{font-size:15px}
+.research-list{display:grid;grid-template-columns:repeat(5,minmax(0,1fr))}
+.research-link{display:flex;min-width:0;flex-direction:column;gap:4px;padding:14px 16px 16px;text-decoration:none;font-size:13px;line-height:1.55;overflow-wrap:anywhere}
+.research-link+.research-link{border-inline-start:1px solid var(--grid)}
+.research-link strong{font-size:14px;margin-bottom:3px}
+.research-link>span,.research-link>small{text-wrap:pretty}
+.research-link:hover,.research-link:focus-visible{background:var(--brass-tint);border-radius:7px}
+.research-link:focus-visible{outline-offset:-2px}
+.research-link:hover strong,.research-link:focus-visible strong{color:var(--brass)}
+@media(max-width:1000px){
+  .research-list{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .research-link:nth-child(odd){border-inline-start:none}
+  .research-link:nth-child(n+3){border-block-start:1px solid var(--grid)}
+  .research-link:last-child{grid-column:1/-1}
+}
+@media(max-width:560px){
+  .liquidity-watch{padding:10px;font-size:12px}
+  .liquidity-legs{gap:2px 12px}
+  .research-top,.research-link{padding:12px}
+  .research-link strong{font-size:13px;gap:2px}
+  .research-link{font-size:12px}
+}
+@media(max-width:374px){
+  .research-list{grid-template-columns:minmax(0,1fr)}
+  .research-link+.research-link{border-inline-start:none;border-block-start:1px solid var(--grid)}
+}
 @media(max-width:900px){.mon-grid{grid-template-columns:minmax(0,1fr);gap:12px;margin-top:12px}}
 @media(max-width:560px){
   .mon-grid>.card{padding:15px}.mon-grid h2{font-size:16px}
@@ -1688,6 +1724,7 @@ details.tt[open] summary::before{content:"▾"}
 
   <section class="mod" id="china">
     <header class="mod-h"><span class="tag">09 · China 中国视角 · 沧海一土狗</span><h2 id="cn-h"></h2><p class="sub" id="cn-sub"></p></header>
+    <nav class="card research-watch" id="research-watch" aria-label="五项研究观察"></nav>
     <div class="cn-ft"><b id="cn-ft"></b><span id="cn-fn"></span></div>
     <div class="cn-row cn-g" id="cn-gauges"></div>
     <div class="cn-row cn-2"><div class="panel card" id="cn-sw"></div><div class="panel card" id="cn-ph"></div></div>
@@ -2247,6 +2284,146 @@ details.tt[open] summary::before{content:"▾"}
       "YYY",
       "YYY"
     ]
+  },
+  "marketVix": {
+    "url": "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv",
+    "sha256": "f54fe722794a70702b1bce883bdf1abf827fb88d4123acf2cf8f7ed06408f586",
+    "asof": "2026-12-21",
+    "rows": [
+      [
+        "2026-11-05",
+        28.18
+      ],
+      [
+        "2026-11-06",
+        25.64
+      ],
+      [
+        "2026-11-09",
+        19.92
+      ],
+      [
+        "2026-11-10",
+        19.46
+      ],
+      [
+        "2026-11-11",
+        17.49
+      ],
+      [
+        "2026-11-12",
+        18.7
+      ],
+      [
+        "2026-11-13",
+        19.3
+      ],
+      [
+        "2026-11-16",
+        22.91
+      ],
+      [
+        "2026-11-17",
+        25.46
+      ],
+      [
+        "2026-11-18",
+        24.56
+      ],
+      [
+        "2026-11-19",
+        28.44
+      ],
+      [
+        "2026-11-20",
+        35.89
+      ],
+      [
+        "2026-11-23",
+        26.62
+      ],
+      [
+        "2026-11-24",
+        26.36
+      ],
+      [
+        "2026-11-25",
+        28.29
+      ],
+      [
+        "2026-11-27",
+        23.76
+      ],
+      [
+        "2026-11-30",
+        21.85
+      ],
+      [
+        "2026-12-01",
+        19.08
+      ],
+      [
+        "2026-12-02",
+        18.21
+      ],
+      [
+        "2026-12-03",
+        18.46
+      ],
+      [
+        "2026-12-04",
+        21.67
+      ],
+      [
+        "2026-12-07",
+        23.26
+      ],
+      [
+        "2026-12-08",
+        21.83
+      ],
+      [
+        "2026-12-09",
+        20.73
+      ],
+      [
+        "2026-12-10",
+        26.23
+      ],
+      [
+        "2026-12-11",
+        23.25
+      ],
+      [
+        "2026-12-14",
+        24.61
+      ],
+      [
+        "2026-12-15",
+        25.4
+      ],
+      [
+        "2026-12-16",
+        23.77
+      ],
+      [
+        "2026-12-17",
+        20.38
+      ],
+      [
+        "2026-12-18",
+        17.39
+      ],
+      [
+        "2026-12-21",
+        17.0
+      ]
+    ],
+    "supplemental": {
+      "date": "2026-12-21",
+      "url": "https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?range=1mo&interval=1d&includePrePost=false",
+      "sha256": "2eb2040496aa73c8552354bf7f2ff6cd100f301b5c2180e7004698b287ad520c"
+    }
   },
   "marketDivergence": {
     "source": "Yahoo Finance · Nasdaq · Cboe",
@@ -3860,6 +4037,7 @@ details.tt[open] summary::before{content:"▾"}
     "title": "22日盘中宽度与21日完整资金流",
     "sub": "12月22日盘中，上证指数10:17:36报3,619.99点（−0.12%），恒生指数10:17:43报22,282.34点（+0.30%），恒生科技10:17:44跌0.90%。均为北京时间，收盘图表仍截至21日。 22日盘中毛额未能核对，未计入完整日。21日主力订单净流入216.92亿元，近五日净流出423.96亿元。",
     "breadth": {
+      "date": "2026-12-22",
       "up": 1826,
       "down": 3211,
       "note": "22日10:18沪深盘中快照，另有255只持平。22日盘中毛额未能核对，未计入完整日。21日主力订单净流入216.92亿元，近五日净流出423.96亿元。"
@@ -49588,6 +49766,74 @@ details.tt[open] summary::before{content:"▾"}
         sources:[m.providers[j],m.providers[end]]};
     });
   }
+  /* liquidity watch model */
+  const VIX_HISTORY='https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv';
+  const VIX_SUPPLEMENT='https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?range=1mo&interval=1d&includePrePost=false';
+  function liquidityWatch(data,period,day) {
+    const row=compareSessions(data,period).find(s=>s.to===day);
+    if(!row) return null;
+    const m=data.marketDivergence, vol=data.marketVix, start=m.rows.findIndex(r=>r[0]===row.from);
+    const sessions=m.rows.slice(start,start+period+1);
+    if (sessions.some(r=>[0,6].includes(new Date(r[0]).getUTCDay()))) return null;
+    // No interpolation. A gap invalidates only the affected leg of the selected span.
+    const complete=k=>sessions.every((r,i)=>m.providers[start+i][k]!=='-' &&
+      Number.isFinite(r[k+1]) && r[k+1]>0);
+    const sp=complete(0)?row.values[0]:null;
+    const legs=['SMH','CRWV','ORCL'].map((name,i)=>{
+      const change=complete(i+1)?row.values[i+1]:null;
+      return {name,lag:change===null || sp===null?null:change<sp,down:change===null?null:change<0};
+    });
+    const extra=vol?.supplemental;
+    const qualified=extra===undefined||(extra?.url===VIX_SUPPLEMENT&&extra.date===m.asof&&
+      typeof extra.sha256==='string'&&/^[0-9a-f]{64}$/.test(extra.sha256));
+    const aligned=qualified&&vol?.url===VIX_HISTORY && typeof vol.sha256==='string' &&
+      /^[0-9a-f]{64}$/.test(vol.sha256) && vol.asof===m.asof &&
+      Array.isArray(vol.rows) && vol.rows.length===m.rows.length &&
+      vol.rows.every((r,i)=>Array.isArray(r) && r.length===2 && r[0]===m.rows[i][0]);
+    const path=aligned?vol.rows.slice(start,start+period+1):[];
+    const ok=path.length===period+1 && path.every(r=>Number.isFinite(r[1]) && r[1]>0);
+    const first=ok?path[0][1]:null, last=ok?path[period][1]:null;
+    const fell=ok?last<first:null, rose=sp===null?null:sp>0;
+    return {from:row.from,to:row.to,period,first,last,fell,sp,rose,legs,
+      supplement:ok&&extra?.date===row.to,
+      gap:!ok || sp===null || legs.some(x=>x.down===null)};
+  }
+  function researchWatch(data) {
+    const snap=data?.timeline?.entries?.at(-1), prior=data?.source_history?.at(-1);
+    const asof=data?.mainline?.review?.asof, cutoff=asof?.slice(0,10);
+    const asia=prior?.current_Asia_completed_date;
+    const breadth=data?.ashare?.breadth;
+    const known=(v)=>Number.isSafeInteger(v) && v>=0;
+    const during=monitorDay(breadth?.date) && breadth.date>asia && breadth.date===cutoff;
+    const hasBreadth=monitorDay(asia) && (breadth?.date===asia||during) && monitorDay(cutoff) && asia<=cutoff &&
+      prior.batch_slot && prior.batch_slot===snap?.batch_slot && snap.snap===asof &&
+      known(breadth?.up) && known(breadth?.down) && breadth.up+breadth.down>0;
+    const f=data?.ashare?.capitalFlow, flow=capitalFlowModel(f);
+    const hasFlow=f?.source_kind==='eastmoney_market_capital_flow' &&
+      flow.value!==null && monitorDay(cutoff) && flow.date<=cutoff;
+    const gauges=data?.china?.gauges;
+    const inventory=Array.isArray(gauges)?gauges.find(g=>g?.name?.includes('北京二手房挂牌量')):null;
+    const day=inventory?.asof?.slice(0,10);
+    const hasStock=monitorDay(day) && monitorDay(cutoff) && day<=cutoff &&
+      inventory.unit==='万套' && Number.isFinite(inventory.cur) && inventory.cur>0;
+    const latest=liquidityWatch(data,1,data?.marketDivergence?.asof);
+    const date=d=>d.slice(5).replace('-','/');
+    const count=n=>n.toLocaleString('zh-CN');
+    const net=hasFlow?(flow.value>0?'+':'')+flow.value.toFixed(2):'';
+    return [
+      ['gap','修复背离',latest&&!latest.gap?date(latest.to)+' 美股 · 跑输标普 '+latest.legs.filter(x=>x.lag).length+'/3':'美股同日数据待核',
+        latest&&!latest.gap?'VIX '+(latest.fell?'回落':latest.last>latest.first?'上升':'持平')+' · 绝对下跌 '+latest.legs.filter(x=>x.down).length+'/3':'核对 VIX 与标普走势'],
+      ['stage','A 股阶段',hasBreadth?date(breadth.date)+(during?' 盘中':'')+' · '+count(breadth.up)+' 涨 / '+count(breadth.down)+' 跌':'A 股涨跌家数待核',
+        '结合隐含波动率和融资压力复核'],
+      ['fund','ETF 资金',hasFlow?date(flow.date)+' · 沪深订单估算 '+net+' 亿元'+
+        (flow.status==='carried'?'（旧日）':flow.status==='partial'?'（部分）':''):'沪深订单净额待核',
+        '订单净额无法确认 ETF 实际申赎'],
+      ['cash','内需与回款',hasStock?date(day)+' · 北京挂牌 '+inventory.cur.toFixed(2)+' 万套':'北京二手房挂牌量待核',
+        '另核成交、收入和实际回款'],
+      ['views','观点回看','1 / 5 / 20 个交易日','区分事前判断与历史回看']
+    ];
+  }
+  /* liquidity watch model end */
   function monitorSnapshot(signals,stamp,asia,stance,score) {
     const dr=signals?.derisk, c=dr?.control, tally=signals?.tally?.lamps;
     if (!Number.isFinite(Date.parse(stamp)) || !monitorDay(c?.market_date) || !Number.isInteger(dr?.tier) ||
@@ -49720,6 +49966,43 @@ details.tt[open] summary::before{content:"▾"}
     draw(false);
     window.addEventListener('storage',e=>{if(e.key===key && e.newValue) draw(false);});
   }
+  /* liquidity watch view */
+  function showLiquidity(w) {
+    const section=h('section',{id:'liquidity-watch',class:'liquidity-watch','aria-label':'波动与市场修复观察',
+      'data-period':w?.period,'data-day':w?.to});
+    if(!w) {
+      section.appendChild(h('p',null,'缺少对应收盘日，暂停修复比较。'));
+      return section;
+    }
+    const names=key=>{
+      const missing=w.legs.filter(x=>x[key]===null);
+      const known=w.legs.filter(x=>x[key]).map(x=>x.name);
+      return (known.join('、') || (missing.length?'':'无'))+
+        (missing.length?(known.length?'，':'')+missing.map(x=>x.name).join('、')+' 待核':'');
+    };
+    const vol=w.fell===null?'VIX 待核':'VIX '+(w.fell?'回落':w.last>w.first?'上升':'持平')+
+      ' '+w.first.toFixed(2)+' → '+w.last.toFixed(2);
+    const broad=w.rose===null?'标普待核':w.sp===0?'标普持平':
+      '标普'+(w.rose?'上涨 ':'下跌 ')+Math.abs(w.sp).toFixed(2)+'%';
+    section.appendChild(h('header',null,h('strong',null,'修复观察 · '+(w.period===1?'单日':'近 5 日')),
+      h('a',{href:VIX_HISTORY,target:'_blank',rel:'noopener noreferrer'},'Cboe 日线 ↗')));
+    section.appendChild(h('div',{class:'liquidity-legs'},h('b',null,vol),h('b',null,broad)));
+    section.appendChild(h('p',null,'跑输标普　'+names('lag')));
+    section.appendChild(h('p',null,'绝对下跌　'+names('down')));
+    if(w.supplement) section.appendChild(h('p',{class:'liquidity-note'},'Cboe 日线尚未更新至 '+w.to+'，该日采用 ',
+      h('a',{href:VIX_SUPPLEMENT,target:'_blank',rel:'noopener noreferrer'},'Yahoo Finance 收盘价 ↗'),'。'));
+    if(w.gap) section.appendChild(h('p',{class:'liquidity-note'},'区间有缺口，相关项保留待核，不换日期或补零。'));
+    return section;
+  }
+  function showResearchWatch(data,box) {
+    box.replaceChildren(h('div',{class:'research-top'},h('h3',null,'五项研究观察'),
+      h('span',null,'按各自观测日列示 · 点击进入复核台，需登录')),
+      h('div',{class:'research-list'},researchWatch(data).map(([id,title,reading,note])=>
+        h('a',{class:'research-link',href:'./admin/#'+id},
+          h('strong',null,title,h('span',{class:'research-arrow','aria-hidden':'true'},'↗')),
+          h('span',null,reading),h('small',null,note)))));
+  }
+  /* liquidity watch view end */
   function showDivergence(data,box,onDay) {
     const windows={1:compareSessions(data,1),5:compareSessions(data,5)};
     const names=['标普 500','SMH','CRWV','ORCL'];
@@ -49791,8 +50074,9 @@ details.tt[open] summary::before{content:"▾"}
       const mapping=row.sources.map((codes,j)=>h('p',null,(j?row.to:row.from)+'　'+
         Array.from(new Set(codes)).map(c=>names.filter((_,k)=>codes[k]===c).join('、')+' · '+src[c]).join(' / ')));
       result.replaceChildren(h('p',{class:'mon-key'},'柱形为 SMH 涨跌，金色标出背离，末柱为所选日。'),
-        lead,dates,table,h('details',{class:'mon-source'},
+        lead,dates,table,showLiquidity(liquidityWatch(data,period,selected)),h('details',{class:'mon-source'},
           h('summary',null,'背离口径与来源'),
+          h('p',null,'修复观察按同一组美股交易日比较。Cboe VIX 和标普 500 的收盘时刻可能不同。跑输指涨跌幅低于标普，绝对下跌指自身收跌。区间内缺数时该项待核。价格变化不能识别资金主体。'),
           h('p',null,'仅比较标普与 SMH、SMH 与两只融资敏感股、两股彼此。区间涨跌方向相反才标记，平盘和缺项跳过。'),
           h('p',null,pairs.length?'本段背离　'+pairs.join('，'):'本段无已核反向组合。'),
           h('p',null,'沿用各日未复权常规收盘，标普按点、其余按美元。五日使用五个实际交易日间隔，按原精度计算。仅供复核，不参与点灯或调档。'),mapping));
@@ -50094,6 +50378,7 @@ details.tt[open] summary::before{content:"▾"}
   }
   /* low tracker UI end */
 
+  showResearchWatch(D,$('research-watch'));
   showChain(D,$('supply-chain'));
   const followClose=showLows(D,$('low-tracker'),day=>openMonitorDay?.(day,false));
   const openMonitorDay = showDivergence(D, $('market-divergence'), followClose);

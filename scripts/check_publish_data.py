@@ -566,6 +566,175 @@ def validate_supply_chain(chain, page):
     return []
 
 
+VIX_SOURCE = "https://cdn.cboe.com/api/global/us_indices/daily_prices/VIX_History.csv"
+
+
+# Only a completed final date in this batch may use the supplementary feed.
+VIX_SUPPLEMENT_URL = 'https://query2.finance.yahoo.com/v8/finance/chart/%5EVIX?range=1mo&interval=1d&includePrePost=false'
+
+
+def project_vix(native, divergence):
+    """Project only common US regular sessions, never extra vol-only dates."""
+    import csv
+    import hashlib
+    import io
+    lookup = {}
+    for row in csv.DictReader(io.StringIO(native.decode("utf-8-sig"))):
+        day = dt.datetime.strptime(row["DATE"], "%m/%d/%Y").date().isoformat()
+        if day in lookup:
+            raise ValueError("duplicate Cboe day")
+        lookup[day] = float(row["CLOSE"])
+    return {"url": VIX_SOURCE, "sha256": hashlib.sha256(native).hexdigest(),
+            "asof": divergence["asof"],
+            "rows": [[r[0], lookup.get(r[0])] for r in divergence["rows"]]}
+
+
+def validate_vix(page):
+    data, prices = page.get('marketVix'), page.get('marketDivergence') or {}
+    if (not isinstance(data, dict) or set(data) - {'supplemental'} != {'url','sha256','asof','rows'}
+            or data['url'] != VIX_SOURCE or not isinstance(data['sha256'], str)
+            or not re.fullmatch('[0-9a-f]{64}', data['sha256'])
+            or data['asof'] != prices.get('asof') or not isinstance(data['rows'],list)
+            or not data['rows'] or len(data['rows']) != len(prices.get('rows',[]))):
+        return ['美股波动率来源或日期范围不匹配']
+    if 'supplemental' in data:
+        add = data['supplemental']
+        if (not isinstance(add, dict) or set(add) != {'date', 'url', 'sha256'}
+                or add['date'] != data['asof']
+                or add['url'] != VIX_SUPPLEMENT_URL or not isinstance(add['sha256'], str)
+                or not re.fullmatch('[0-9a-f]{64}', add['sha256'])):
+            return ['波动率补充来源不符合已核日期或来源范围']
+    for obs, price in zip(data['rows'],prices['rows']):
+        if (not isinstance(obs,list) or len(obs)!=2 or not price or obs[0]!=price[0]
+                or obs[1] is not None and (type(obs[1]) not in (float,int)
+                or not math.isfinite(obs[1]) or obs[1]<=0)):
+            return ['美股波动率与对应收盘日不匹配或读数无效']
+    if 'supplemental' in data and (data['rows'][-1][0] != data['asof']
+                                   or data['rows'][-1][1] is None):
+        return ['波动率补充报价未与末日对齐']
+    return []
+
+
+def _check_native(receipt, f, raw, root, url, strict=True):
+    import hashlib
+    valid_urls = (url, url.replace('cdn.', 'cdn-api.')) if url == VIX_SOURCE else (url,)
+    path = str(f.relative_to(root))
+    if (receipt.get('requested_url') != url or receipt.get('url') not in valid_urls
+            or receipt.get('http_status') != 200 or receipt.get('evidence_file') != path
+            or receipt.get('evidence_path', path) != path
+            or receipt.get('sha256') != hashlib.sha256(raw).hexdigest()
+            or (strict or 'bytes' in receipt) and receipt.get('bytes') != len(raw)):
+        raise ValueError('波动率原件与来源回执不符')
+
+
+def project_vix_file(path, divergence, root):
+    """Bind both files to a single evidence directory before projecting any values."""
+    root, f = Path(root).resolve(), Path(path).resolve()
+    parts = f.relative_to(root).parts
+    if (len(parts) != 5 or parts[:2] != ('analysis', 'evidence')
+            or parts[-2:] != ('native-public', 'cboe-vix-history.native')):
+        raise ValueError('波动率原件路径不符')
+    native = f.read_bytes()
+    info = project_vix(native, divergence)
+    batch = f.parent.parent
+    report = batch / 'vix-source-calendar-qualification.json'
+    need_extra = info['rows'][-1] == [info['asof'], None]
+    markets_file = batch / 'markets.json'
+    if report.is_file():
+        receipt = json.loads(report.read_bytes())['official_Cboe_current_native_source_response']
+        _check_native(receipt, f, native, root, VIX_SOURCE, strict=False)
+    else:
+        markets = json.loads(markets_file.read_bytes())
+        receipt = markets['official_vix']['official_Cboe_CSV_current']['source']
+        _check_native(receipt, f, native, root, VIX_SOURCE)
+    if need_extra and markets_file.is_file():
+        try:
+            markets = json.loads(markets_file.read_bytes())
+            _supplement_vix(info, f, native, root, markets)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError):
+            # The Cboe series remains qualified. No substitute when the other proof fails.
+            pass
+    return info
+
+
+def _supplement_vix(info, f, native, root, markets):
+    import hashlib
+    from zoneinfo import ZoneInfo
+    ny = ZoneInfo('America/New_York')
+    quote = markets['official_vix']
+    official = quote['official_Cboe_CSV_current']
+    _check_native(official['source'], f, native, root, VIX_SOURCE)
+    if quote != markets['VIX_current_and_completed']['current_completed']:
+        raise ValueError('波动率完成日记录不一致')
+    day = info['asof']
+    # Only a missing final day may be supplied. Require the prior close on both tapes.
+    import csv
+    import io
+    latest = max(dt.datetime.strptime(r['DATE'], '%m/%d/%Y').date()
+                 for r in csv.DictReader(io.StringIO(native.decode('utf-8-sig'))))
+    if (markets['market_date'] != day or quote['date_et'] != day or official['available'] is not False
+            or latest.isoformat() >= day or info['rows'][-1] != [day, None]
+            or latest.strftime('%m/%d/%Y') != official['latest_official_date']
+            or latest.isoformat() != markets['previous_market_date']
+            or len(info['rows']) < 2
+            or info['rows'][-2] != [latest.isoformat(), quote['prior']]):
+        raise ValueError('波动率补充窗口或前收盘不符')
+    yahoo = f.parent / 'yahoo-US-VIX.native'
+    raw = yahoo.read_bytes()
+    _check_native(quote['source'], yahoo, raw, root, VIX_SUPPLEMENT_URL)
+    chart = json.loads(raw)['chart']
+    result, = chart['result']
+    meta = result['meta']
+    period = meta['currentTradingPeriod']['regular']
+    closes = result['indicators']['quote'][0]['close']
+    stamp = dt.datetime.fromtimestamp(meta['regularMarketTime'], ny)
+    end = dt.datetime.fromtimestamp(period['end'], ny)
+    opened = dt.datetime.fromtimestamp(period['start'], ny)
+    observed = dt.datetime.fromisoformat(quote['asof_et'])
+    value = quote['value']
+    if (chart.get('error') is not None or meta['symbol'] != '^VIX'
+            or meta['instrumentType'] != 'INDEX' or meta['dataGranularity'] != '1d'
+            or observed != stamp or observed.utcoffset() != stamp.utcoffset()
+            or stamp.date().isoformat() != day or stamp.weekday() > 4
+            or not (opened.date() == end.date() == stamp.date() and opened < end <= stamp)
+            or (stamp - end).total_seconds() > 60
+            or result['timestamp'][-1] != period['start'] or len(result['timestamp']) != len(closes)
+            or dt.datetime.fromtimestamp(result['timestamp'][-2], ny).date() != latest
+            or type(value) not in (int, float) or not math.isfinite(value) or value <= 0
+            or len(closes) < 2 or round(closes[-2], 2) != quote['prior']
+            or meta['regularMarketPrice'] != value or closes[-1] != value):
+        raise ValueError('波动率补充报价与原始收盘或时点不符')
+    info['rows'][-1][1] = value
+    info['supplemental'] = {'date': day, 'url': VIX_SUPPLEMENT_URL,
+                            'sha256': hashlib.sha256(raw).hexdigest()}
+
+
+def verify_vix_source(page, root):
+    """Replay from one qualified archive, without joining receipts across batches."""
+    import hashlib
+    if validate_vix(page):
+        return ['波动率公开格式不符合要求']
+    for f in sorted((root/'analysis/evidence').glob('*/native-public/cboe-vix-history.native'),reverse=True):
+        try:
+            if hashlib.sha256(f.read_bytes()).hexdigest() != page['marketVix']['sha256']:
+                continue
+            if project_vix_file(f, page['marketDivergence'], root) == page['marketVix']:
+                return []
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError):
+            continue
+    return ['未能从已核对的波动率原件逐日复算']
+
+
+def validate_watch_breadth(page, extra):
+    b = (page.get('ashare') or {}).get('breadth') or {}
+    if b.get('date') is None:  # UI shows unavailable, never infer a date from other Asian markets.
+        return []
+    raw = (extra.get('feeds') or {}).get('ashare_breadth') or {}
+    if any(b.get(key) != raw.get(key) for key in ('date', 'up', 'down')):
+        return ['涨跌家数或观测日期与同一份沪深原件不一致']
+    return []
+
+
 def validate(page, latest, snapshot, extra, production=True):
     issues = []
     theme = next((x for x in latest.get('themes', []) if x.get('theme') == page.get('mainline', {}).get('theme')), None)
@@ -583,6 +752,11 @@ def validate(page, latest, snapshot, extra, production=True):
     issues.extend(validate_risk_progress(signals, mainline, theme, latest))
     if 'supplyChain' in page:
         issues.extend(validate_supply_chain(page['supplyChain'], page))
+    issues.extend(validate_watch_breadth(page, extra))
+    if 'marketVix' in page:
+        issues.extend(validate_vix(page))
+    elif production and 'marketDivergence' in page:
+        issues.append('背离观察缺少同日波动率序列')
     if 'marketLows' in page:
         issues.extend(validate_market_lows(page['marketLows'], page.get('marketDivergence')))
     if 'marketDivergence' in page:
@@ -652,6 +826,8 @@ def main():
     parser.add_argument('--page', default=str(Path(__file__).resolve().parents[1] / 'index.html'))
     parser.add_argument('--data-root', required=True)
     parser.add_argument('--allow-preview', action='store_true')
+    parser.add_argument('--project-vix', type=Path, metavar='CSV',
+                        help='Print only the checked marketVix field from an archived Cboe response')
     args = parser.parse_args()
     text = Path(args.page).read_text(encoding='utf-8')
     matches = re.findall(r'<script type="application/json" id="page-data">(.*?)</script>', text, re.S)
@@ -659,11 +835,26 @@ def main():
         raise SystemExit('page-data必须恰好一份')
     root = Path(args.data_root)
     read = lambda p: json.loads(p.read_text(encoding='utf-8'))
+    if args.project_vix:
+        prices = json.loads(matches[0])['marketDivergence']
+        try:
+            info = project_vix_file(args.project_vix, prices, root)
+        except (OSError, ValueError, KeyError, TypeError, IndexError, AttributeError, OverflowError) as exc:
+            raise SystemExit('波动率投影原件或回执校验失败') from exc
+        pair = dict(marketDivergence=prices, marketVix=info)
+        issues = validate_vix(pair) or verify_vix_source(pair, root)
+        if issues:
+            raise SystemExit('，'.join(issues))
+        print(json.dumps(info, ensure_ascii=False, allow_nan=False, indent=2))
+        return
     latest = read(root / 'confidence/latest.json')
     name = latest['snapshot']
     if Path(name).name != name or not name.endswith('.json'):
         raise SystemExit('快照路径不合规')
     issues = validate(json.loads(matches[0]), latest, read(root / 'snapshots' / name), read(root / 'snapshots/extra_latest.json'), not args.allow_preview)
+    candidate = json.loads(matches[0])
+    if not issues and 'marketVix' in candidate:
+        issues.extend(verify_vix_source(candidate, root))
     for issue in issues:
         print('未通过：' + issue)
     if issues:
