@@ -172,7 +172,8 @@ test('cash panel distinguishes zero and unknown, preserves observation and publi
 
 test('source and mode filters preserve event grouping, raw ARGUS value and unknown-direction exclusion',async()=>{
   const h=harness();h.hash('views');await h.api.loadWatch();
-  assert.match(h.body.innerHTML,/4 条记录 · 2 组事件/);assert.match(h.body.innerHTML,/事前登记共 1 组/);
+  assert.match(h.body.innerHTML,/前瞻验证 <small>· 1 组事件 · 2 条判断/);
+  assert.match(h.body.innerHTML,/历史回放 <small>· 2 条记录 · 不计入前瞻成绩/);
   assert.match(h.body.innerHTML,/新增&lt;假设&gt;/);
   h.pick('kind','historical');assert.match(h.body.innerHTML,/2 条记录 · 1 组事件/);
   h.pick('source','土狗');assert.match(h.body.innerHTML,/方向未明确，不计命中/);
@@ -194,6 +195,63 @@ test('missing day and incomplete horizon never count as hits, and 1/5/20 filters
   assert.match(h.body.innerHTML,/标的 -1\.00%/);assert.match(h.body.innerHTML,/新增误判/);
   h.pick('window','5');assert.match(h.body.innerHTML,/窗口结果<\/dt><dd>命中/);
   assert.match(h.body.innerHTML,/纠正原判断/);assert.match(h.body.innerHTML,/标的 \+5\.00%/);
+});
+
+function forwardSample(){
+  const doc=fixture(),j=doc.journal,base=j.records[3];
+  j.tracking={latest_close:days[1],calendar_gap:true,due:{}};
+  const records=j.records.map(({source},i)=>{
+    const id='view-'+i;
+    j.tracking.due[id]={1:days[1],5:'2024-04-08',20:null};
+    const unknown=i===2;
+    const next={...base.windows[1],hit:unknown?null:i!==0,gain:unknown?null:i===0?-1:0};
+    j.summary.prospective.by_source[source]={events:1,windows:windows(k=>({
+      complete:k==='1'?1:0,unknown:0,pending:k==='1'?0:1,pairs:k==='1'&&!unknown?1:0,
+      gain:k==='1'?next.gain:null,false_positive:k==='1'&&i===0?1:0,false_negative:0}))};
+    return {...base,id,source,registered_at:'2024-04-01T16:05:06.123456Z',target:'示例标的',benchmark:'示例基准',
+      assessment:unknown?'unknown':i===0?'matched':'not_matched',source_ref:'模拟<img>',increment:'演示推演 '+i,
+      anchor:{...base.anchor,target:300,benchmark:100},session_count:1,
+      windows:windows(k=>k==='1'?next:{...base.windows[20]})};
+  });
+  j.records=[...records,...j.records.slice(0,2)];
+  return doc;
+}
+
+test('one shared forward market path, four assessments and verified dates are distinct from historical records',async()=>{
+  const doc=forwardSample(),h=harness({doc});h.hash('views');await h.api.loadWatch();
+  const page=()=>h.body.innerHTML;
+  assert.equal((page().match(/class="rw-windows"/g)||[]).length,1);
+  assert.match(page(),/前瞻验证 <small>· 1 组事件 · 4 条判断/);
+  assert.equal((page().match(/<article>/g)||[]).length,4);
+  assert.equal((page().match(/登记于 2024-04-02 00:05:06 北京时间/g)||[]).length,4);
+  assert.match(page(),/示例标的能否跑赢示例基准/);
+  assert.match(page(),/监测收盘至 2024-04-02 · 交易日历有缺口/);
+  assert.match(page(),/第 1 个交易日<\/strong><small>2024-04-02<\/small><b>-1.00%/);
+  assert.match(page(),/第 5 个交易日<\/strong><small>2024-04-08<\/small><b>待满窗/);
+  assert.match(page(),/第 20 个交易日<\/strong><small>日历待核<\/small><b>待满窗/);
+  assert.match(page(),/基准 0\.00%<br>相对 -1\.00 个百分点/);
+  assert.match(page(),/模拟&lt;img&gt;/);assert.doesNotMatch(page(),/<img>|undefined|Invalid Date/);
+  assert.match(page(),/不计入前瞻成绩/);
+  h.pick('kind','prospective');assert.doesNotMatch(page(),/TEST-0|TEST-1/);
+  h.pick('window','1');assert.match(page(),/事前样本统计 · 第 1 个交易日/);
+  assert.match(page(),/未触发，标的未跑赢/);assert.match(page(),/方向未明确，不计命中/);
+  assert.match(page(),/土狗<\/th><td>1<\/td><td>1<\/td><td>0<\/td><td>0<\/td><td>1<\/td><td>-1<\/td><td>1<\/td><td>0/);
+  h.pick('source','十分吸引');assert.match(page(),/无可比样本/);
+  assert.doesNotMatch(page(),/演示推演 [013]|<dd>命中<\/dd>/);
+  h.pick('source','全部');h.pick('kind','historical');
+  assert.doesNotMatch(page(),/事前样本统计|rw-windows|演示推演/);
+  assert.deepEqual(h.calls,[['private/research-watch.json',true]]);
+});
+
+test('a different starting price or a missing close cannot inherit another source’s window',async()=>{
+  const doc=forwardSample(),j=doc.journal;
+  j.records[1].anchor.target=299;
+  j.records[2].windows[1]={status:'unknown',missing_dates:[days[1]],hit:null,gain:null};
+  const h=harness({doc});h.hash('views');await h.api.loadWatch();
+  assert.equal((h.body.innerHTML.match(/class="rw-windows"/g)||[]).length,3);
+  h.pick('source','十分吸引');h.pick('window','1');
+  assert.match(h.body.innerHTML,/缺 2024-04-02/);
+  assert.doesNotMatch(h.body.innerHTML,/-1\.00%|<dd>命中<\/dd>/);
 });
 
 test('only credential-free HTTPS source links are actionable, and arbitrary labels are escaped',()=>{

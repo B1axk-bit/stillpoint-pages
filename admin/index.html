@@ -461,6 +461,20 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .rw-line[open] summary::before{content:'－'}
 .rw-line summary span{flex:1}
 .rw-line summary b{max-width:42%;text-align:right}
+.rw-start{display:flex;flex-wrap:wrap;gap:0 14px;font-variant-numeric:tabular-nums}
+.rw-windows,.rw-views{display:grid;gap:12px;margin:12px 0;grid-template-columns:repeat(3,minmax(0,1fr));font-variant-numeric:tabular-nums}
+.rw-windows div,.rw-views article{padding:12px 16px;min-width:0;border:1px solid var(--line);border-radius:7px;background:var(--surface)}
+.rw-windows [aria-current=true]{border-color:var(--brass);background:var(--brass-tint)}
+.rw-windows strong,.rw-windows small{display:block;text-wrap:balance}
+.rw-windows b{font-size:18px}
+.rw-views{grid-template-columns:repeat(2,minmax(0,1fr))}
+.rw-views article{display:flex;flex-direction:column}
+.rw-views article:only-child{grid-column:1/-1}
+.rw-views article>small{margin-top:auto}
+.rw-views header{display:flex;justify-content:space-between;flex-wrap:wrap;gap:4px 12px;align-items:baseline}
+.rw-views strong{font:800 17px var(--f-display)}
+#p-research .rw-views details{padding:8px 0 0;border-top:1px solid var(--grid);border-bottom:0}
+.rw-views summary{min-height:32px}
 .rw-history{max-height:175px;overflow:auto;color:var(--muted);font-size:12px}
 .rw-history span{background:var(--surface);padding:6px 10px;border-radius:5px}
 .rw-scroll{max-width:100%;overflow:auto;border:1px solid var(--line);border-radius:7px;background:var(--surface);margin:8px 0 10px}
@@ -479,6 +493,10 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #app .tab[data-tab=research]{grid-column:1 / -1;background:var(--surface)}
 }
 @media(max-width:740px){
+  .rw-views{grid-template-columns:1fr;gap:8px}
+  .rw-windows{gap:5px}
+  .rw-windows div{padding:9px 4px;text-align:center;font-size:12px}
+  .rw-windows b{font-size:15px}
   #app:not(.locked) .tabs{grid-template-columns:repeat(12,minmax(0,1fr))}
   #app .tabs .tab{grid-column:span 3}
   #app .tabs .tab:nth-child(-n+3){grid-column:span 4}
@@ -2404,38 +2422,101 @@ function watchCash(f){
   return '<div class="rw-lead"><h3>从政策到收入，传导到了哪一步</h3><p>'+esc(f.summary)+'</p></div>'+
     groups.map(([label,keys],i)=>'<h4>0'+(i+1)+'　'+label+'</h4>'+f.rows.filter(r=>keys.includes(r.key)).map(watchSeries).join('')).join('');
 }
+const watchHorizons=['1','5','20'];
+const watchReturn=(v,unit='%')=>Number.isFinite(v)?watchNumber(v,2,true)+unit:'待核';
+const watchTime=t=>t?.length===10?t:new Date(t).toLocaleString('sv-SE',{timeZone:'Asia/Shanghai',hour12:false})+' 北京时间';
+function watchOutcome(r,w){
+  if(r.assessment==='unknown')return '方向未明确，不计命中';
+  if(w.status!=='complete'||typeof w.hit!=='boolean')return '待核';
+  if(r.assessment==='not_matched'){
+    const move={up:'上涨',down:'下跌',outperform:'跑赢',underperform:'跑输'};
+    return '未触发，标的'+(w.hit?'未':'')+move[r.direction];
+  }
+  return w.hit?'命中':'未命中';
+}
+function watchProspects(records,tracking,selected,render){
+  // Compare like-for-like registrations only. Never borrow another source's price path.
+  const groups=new Map();
+  for(const r of records){
+    const due=tracking?.due?.[r.id];
+    const key=JSON.stringify([r.event_group,r.target,r.benchmark,r.direction,r.baseline,r.baseline_assessment,
+      r.anchor.date,r.anchor.target,r.anchor.benchmark,r.session_count,r.gap_dates,watchHorizons.map(k=>{
+        const w=r.windows[k];return [w.status,w.date,due?.[k],w.target_pct,w.benchmark_pct,w.relative_pp,w.missing_dates];
+      })]);
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(r);
+  }
+  return Array.from(groups.values(),(group,i)=>{
+    const r=group[0],a=r.anchor,due=tracking?.due?.[r.id];
+    const question={up:'能否上涨',down:'是否下跌',outperform:'能否跑赢'+r.benchmark,underperform:'是否跑输'+r.benchmark};
+    const title=esc(a.date)+' · '+esc(r.target+question[r.direction])+'？';
+    const windows=watchHorizons.map(k=>{
+      const w=r.windows[k],done=w.status==='complete',day=w.date||due?.[k];
+      const date=day?esc(day):due?'日历待核':'日期待核';
+      const missing=w.missing_dates?.length?'缺 '+esc(w.missing_dates.join('、')):'行情待核';
+      const sub=done?'基准 '+watchReturn(w.benchmark_pct)+'<br>相对 '+watchReturn(w.relative_pp,' 个百分点'):
+        w.status==='pending'?'已跟踪 '+Number(r.session_count)+' / '+k+' 日':missing;
+      return '<div aria-current="'+(selected===k)+'"><strong>第 '+k+' 个交易日</strong><small>'+date+'</small><b>'+
+        (done?watchReturn(w.target_pct):esc(watchLabels[w.status]||'待核'))+'</b><small>'+sub+'</small></div>';
+    }).join('');
+    const content='<p class="rw-start"><span>起点收盘 '+watchNumber(a.target)+'</span><span>对照 '+esc(r.benchmark)+' '+watchNumber(a.benchmark)+'</span></p>'+
+      '<div class="rw-windows" role="group" aria-label="从起点收盘计算的累计表现">'+windows+'</div>'+
+      '<p class="rw-note">原判断 · '+esc(r.baseline)+'</p><div class="rw-views">'+group.map(render).join('')+'</div>';
+    return i===0?'<h4>'+title+'</h4>'+content:'<details><summary>'+title+' · '+group.length+' 条判断</summary>'+content+'</details>';
+  }).join('');
+}
 function watchViews(j,s){
   const list=j.records.filter(r=>(s.source==='全部'||s.source===r.source)&&(s.kind==='全部'||s.kind===r.mode))
     .sort((a,b)=>b.anchor.date.localeCompare(a.anchor.date));
-  const eventCount=new Set(list.map(r=>r.event_group)).size;
+  const forward=list.filter(r=>r.mode==='prospective'),history=list.filter(r=>r.mode==='historical');
+  const eventCount=rows=>new Set(rows.map(r=>r.event_group)).size;
   const labels={matched:'触发',not_matched:'未触发',unknown:'未明确'};
   const name={up:'上涨',down:'下跌',underperform:'跑输基准',outperform:'跑赢基准'};
   const option=['全部','土狗','ARGUS','十分吸引','静观'];
   const controls='<div class="rw-controls">'+watchPicker('source','来源',option.map(v=>[v,v]),s.source)+
     watchPicker('kind','记录方式',[['全部','全部'],['prospective','事前登记'],['historical','历史回放']],s.kind)+
-    watchPicker('window','回看窗口',['1','5','20'].map(n=>[n,n+' 个交易日']),s.window)+'</div>';
+    watchPicker('window','回看窗口',watchHorizons.map(n=>[n,n+' 个交易日']),s.window)+'</div>';
   const totals=j.summary.prospective;
   const stats=Object.entries(totals.by_source).filter(([k])=>s.source==='全部'||k===s.source).map(([k,row])=>{
-    const w=row.windows[s.window];return [k,row.events,w.pairs||'无可比基线',w.pairs?w.gain:'—',w.pairs?w.false_positive:'—',w.pairs?w.false_negative:'—'];
+    const w=row.windows[s.window];return [k,row.events,w.complete??'—',w.pending??'—',w.unknown??'—',
+      w.pairs||'无可比样本',w.pairs?w.gain:'—',w.pairs?w.false_positive:'—',w.pairs?w.false_negative:'—'];
   });
-  const summary='<div class="rw-lead"><h3>'+list.length+' 条记录 · '+eventCount+' 组事件</h3>'+
-    '<p>事前登记共 '+totals.events+' 组。相同冲击归入同组，历史回放不计入前瞻成绩。回看命题由研究者设定，方向未明确时仅展示行情。</p></div>'+
-    '<details><summary>只看事前登记的有效性</summary>'+watchTable(['来源','事件','可比较','净纠错','误报','漏报'],stats)+
-    '<p class="rw-note">净纠错为纠正的错误数减新增错误数。未明确方向或缺少原判断时留空。同源多标的事件单列，不累加独立样本。</p></details>';
-  return controls+summary+list.map(r=>{
-    const w=r.windows[s.window], num=(v,unit)=>Number.isFinite(v)?watchNumber(v,2,true)+unit:'待核';
-    const delta=w.gain==null?'无可比基线或结果':w.gain>0?'纠正原判断':w.gain<0?'新增误判':'方向判断未改善';
-    const status=w.status==='complete'?'标的 '+num(w.target_pct,'%'):watchLabels[w.status]||'待核';
-    const detail=[['原判断',r.baseline],['新增信息',r.increment],['前提',r.premise],['修正条件',r.invalidation],['回看命题',r.target+' '+name[r.direction]+'，对照 '+r.benchmark],['信号',labels[r.baseline_assessment]+' → '+labels[r.assessment]],['窗口结果',r.assessment==='unknown'?'方向未明确，不计命中':w.hit==null?'待核':w.hit?'命中':'未命中']];
-    return '<details class="rw-line"><summary><span>'+esc(r.source)+' · '+esc(r.target)+' <small>'+esc(r.anchor.date)+' · '+(r.mode==='historical'?'历史回放':'事前登记')+' · '+esc(labels[r.assessment])+' · '+esc(r.event_group)+'</small></span><b>'+status+'</b></summary>'+
-      '<p>'+esc(r.source_ref)+' · '+esc(r.published_at)+'</p>'+
-      '<p class="rw-note">起点 '+esc(r.anchor.date)+'　'+esc(r.target)+' '+watchNumber(r.anchor.target)+'　'+esc(r.benchmark)+' '+watchNumber(r.anchor.benchmark)+'</p>'+
+  const tracking=j.tracking;
+  const summary='<div class="rw-lead"><h3>'+(s.kind==='historical'?'历史回放 <small>· '+history.length+' 条记录 · '+eventCount(history)+' 组事件':
+      '前瞻验证 <small>· '+eventCount(forward)+' 组事件 · '+forward.length+' 条判断')+'</small></h3>'+
+    (s.kind==='historical'?'<p>历史记录仅供回放，不计入前瞻成绩。</p>':'<p>各框架的推演由静观事前登记。未触发不等于看空，方向未明确时只跟踪行情。</p>'+
+      (tracking?'<small>沪深300 独立监测'+(tracking.latest_close?'收盘至 '+esc(tracking.latest_close):'收盘待核')+
+        (tracking.calendar_gap?' · 交易日历有缺口，待核后继续':'')+'</small>':''))+'</div>';
+  const scorecard='<details><summary>事前样本统计 · 第 '+esc(s.window)+' 个交易日</summary>'+
+    watchTable(['来源','事件','已完成','待满窗','待核','可比较','净纠错','误报','漏报'],stats)+
+    '<p class="rw-note">只比较原判断和新判断都明确的完整窗口。净纠错为纠正的错误数减新增错误数。未触发时只对照等待的机会成本。同一事件的多个窗口不累加，同源多标的事件不参与配对。</p></details>';
+  const render=r=>{
+    const w=r.windows[s.window],prior=r.mode==='prospective';
+    const delta=w.gain==null?'无可比基线或结果':w.gain>0?'纠正原判断':w.gain<0?'新增误判':'与原判断相同';
+    const status=w.status==='complete'?'标的 '+watchReturn(w.target_pct):esc(watchLabels[w.status]||'待核');
+    const detail=[['前提',r.premise],['修正条件',r.invalidation],['回看命题',r.target+' '+name[r.direction]+'，对照 '+r.benchmark],['信号',labels[r.baseline_assessment]+' → '+labels[r.assessment]],['窗口结果',watchOutcome(r,w)]];
+    if(!prior)detail.unshift(['原判断',r.baseline],['新增信息',r.increment]);
+    const registered=esc(watchTime(r.registered_at));
+    const caption=prior?'<span>第 '+esc(s.window)+' 日 · '+(w.status==='complete'?esc(watchOutcome(r,w)):status)+'</span><small>查看依据</small>':
+      '<span>'+esc(r.source)+' · '+esc(r.target)+' <small>'+esc(r.anchor.date)+' · 历史回放 · '+esc(labels[r.assessment])+' · '+esc(r.event_group)+'</small></span><b>'+status+'</b>';
+    return (prior?'<article><header><strong>'+esc(r.source)+'</strong><span class="chip">'+esc(labels[r.assessment])+'</span></header>'+
+      '<p>'+esc(r.increment)+'</p><small>登记于 '+registered+'</small>':'')+
+      '<details class="rw-line"><summary>'+caption+'</summary>'+
+      '<p>'+esc(r.source_ref)+' · '+esc(watchTime(r.published_at))+'</p>'+
+      (prior?'<p class="rw-note">事件 '+esc(r.event_group)+' · '+status+'</p>':
+        '<p class="rw-note">起点 '+esc(r.anchor.date)+'　'+esc(r.target)+' '+watchNumber(r.anchor.target)+'　'+esc(r.benchmark)+' '+watchNumber(r.anchor.benchmark)+'</p>')+
       '<dl>'+detail.map(([k,t])=>'<dt>'+k+'</dt><dd>'+esc(t)+'</dd>').join('')+'</dl>'+
       '<p>已衔接 '+Number(r.session_count)+' 个收盘日'+(r.gap_dates?.length?' · 缺 '+esc(r.gap_dates.join('、')):'')+' · '+esc(w.date||watchLabels[w.status])+' · '+delta+'</p>'+
-      watchTable(['窗口','标的','基准','相对（百分点）','最低收益','逆向幅度（百分点）'],['1','5','20'].map(k=>{
-        const x=r.windows[k];return [k+' 日',x.status==='complete'?num(x.target_pct,'%'):watchLabels[x.status],num(x.benchmark_pct,'%'),num(x.relative_pp,''),num(x.worst_pct,'%'),num(x.adverse_pp,'')];
-      }))+'<p class="rw-note">最低收益取相对起点的最低收盘收益，含起点。逆向幅度按回看命题方向计算，跑赢或跑输使用相对收益。登记于 '+esc(r.registered_at.slice(0,19).replace('T',' '))+'，收盘依据 '+esc(r.anchor.evidence)+'。</p></details>';
-  }).join('')+(list.length?'':'<p class="rw-note">此范围尚无记录。</p>');
+      watchTable(['窗口','收盘日','标的','基准','相对（百分点）','最低收益','逆向幅度（百分点）'],watchHorizons.map(k=>{
+        const x=r.windows[k];return [k+' 日',x.date||'—',x.status==='complete'?watchReturn(x.target_pct):watchLabels[x.status],
+          watchReturn(x.benchmark_pct),watchReturn(x.relative_pp,''),watchReturn(x.worst_pct),watchReturn(x.adverse_pp,'')];
+      }))+'<p class="rw-note">最低收益取相对起点的最低收盘收益，含起点。逆向幅度按回看命题方向计算，跑赢或跑输使用相对收益。'+
+        (prior?'':'登记于 '+registered+'。')+'收盘依据 '+esc(r.anchor.evidence)+'。</p></details>'+(prior?'</article>':'');
+  };
+  return controls+summary+watchProspects(forward,tracking,s.window,render)+(s.kind==='historical'?'':scorecard)+
+    (history.length&&s.kind==='全部'?'<h4>历史回放 <small>· '+history.length+' 条记录 · 不计入前瞻成绩</small></h4>':'')+
+    history.map(render).join('')+
+    (list.length?'':'<p class="rw-note">此范围尚无记录。</p>');
 }
 // CSI 300 has its own read-only export. A stale date or inconsistent result cannot raise an alert.
 const csiWatch={data:null,busy:false};
@@ -2506,7 +2587,9 @@ function showWatch(){
       '<h4>接下来核什么</h4>'+watchList(f.next_checks)+'<details><summary>缺口（'+f.gaps.length+'）</summary>'+watchList(f.gaps)+'</details>':
     watchMarket(d.market,s);
   $('#rw-body').innerHTML=content;
-  $('#rw-status').textContent='资料截至 '+d.as_of+' · 股票日评至 '+d.market.as_of+(d.latest_close?' · 指数收盘至 '+d.latest_close:'')+' · 独立观察，不改变评分与风险档。';
+  const cutoff=s.mode==='views'&&d.journal.tracking?'研究底稿至 '+d.as_of:
+    '资料截至 '+d.as_of+' · 股票日评至 '+d.market.as_of+(d.latest_close?' · 指数收盘至 '+d.latest_close:'');
+  $('#rw-status').textContent=cutoff+' · 独立观察，不改变评分与风险档。';
 }
 async function loadWatch(force=false){
   if($('#app').classList.contains('locked'))return;
