@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """Read-only consistency gate before publishing public Stillpoint data."""
 import argparse
+import importlib.util
 import base64
 import gzip
 import io
@@ -1049,6 +1050,56 @@ def _breadth_archive(root, raw, first, checked):
     return False
 
 
+def exchange_verifier():
+    # Load only the reviewed, local parser. Never execute files from --data-root.
+    spec = importlib.util.spec_from_file_location('exchange_breadth', Path(__file__).with_name('exchange_breadth.py'))
+    parser = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(parser)
+    return parser
+
+
+def exchange_check(raw, root):
+    """A separate, optional close check. Keep the accepted source and clock intact."""
+    day = raw['date']
+    if (raw['phase'] != 'close' or raw['source_kind'] != BREADTH_KIND
+            or dt.date.fromisoformat(day).isoformat() != day):
+        raise ValueError('独立复核仅供东财已核收盘')
+    proof = Path(root) / 'analysis/evidence' / (day + '-exchange-breadth') / 'receipts.json'
+    if proof.is_symlink() or proof.stat().st_size > 9000000:
+        raise ValueError('独立原件路径或大小不符')
+    packet = json.loads(proof.read_bytes())
+    checked = _bjt(packet['checked'])
+    if (checked.isoformat() != packet['checked'] or checked > dt.datetime.now(BJ)
+            or _bjt(packet['started']) > _bjt(packet['receipts'][0]['at'])
+            or (checked - _bjt(packet['started'])).total_seconds() > 120):
+        raise ValueError('独立复核时点异常')
+    result = exchange_verifier().rebuild(packet['receipts'], day, checked)
+    keys = ('code', 'name', 'up', 'down', 'flat', 'amount_yi')
+    if len(raw['rows']) != 2 or any(a[k] != b[k] for a,b in zip(raw['rows'], result['rows']) for k in keys):
+        raise ValueError('交易所分市复核存在差异')
+    return dict(checkedAt=packet['checked'], excluded=[r['excluded'] for r in result['rows']])
+
+
+def _exchange_projection(raw, checked, edition, failure):
+    parser = exchange_verifier()
+    result = parser.rebuild(raw['receipts'], raw['date'], checked)
+    if json.dumps({k:raw[k] for k in result}, sort_keys=True) != json.dumps(result, sort_keys=True):
+        raise ValueError('收盘复算与原始行情不符')
+    rows = result['rows']
+    source = '沪深交易所 · 独立备用已核'
+    public = dict(date=result['date'], phase='close', observedAt=rows[0]['quote_at'],
+                  checkedAt=raw['retrieved_at'], route='exchanges', source=source, failure=failure, rows=rows,
+                  note='收盘 · 沪深指数口径，不含北交所',
+                  **{k:result[k] for k in ('up','down','flat')})
+    detail = (f"{result['date']} 收盘，涨 {result['up']:,} 家、跌 {result['down']:,} 家、平 {result['flat']:,} 家。"
+              f"{source}，{checked:%m/%d %H:%M} 核对。{failure}。按今收和前收逐股复算，不含北交所、优先股及零成交股票。")
+    health = dict(id=_breadth_id(edition), name='沪深涨跌家数', date=result['date'], label=source+' · 收盘',
+                  status='mirror_verified', detail=detail,
+                  links=[dict(label='上交所股票成交概况', url='https://www.sse.com.cn/market/stockdata/overview/day/'),
+                         dict(label='深交所市场总貌', url='https://www.szse.cn/market/overview/index.html')])
+    return {'breadth': public, 'health': health}
+
+
 def project_breadth(raw, root=None, edition=''):
     """Reconstruct only public fields from one complete route, keeping receipts private."""
     checked = _bjt(raw['retrieved_at'])
@@ -1063,7 +1114,12 @@ def project_breadth(raw, root=None, edition=''):
             for sid in ('1.000001', '0.399106')]
     }
     route, receipts = raw['route'], raw['receipts']
-    if (raw['source_kind'] != BREADTH_KIND or raw['ok'] is not True or raw['status'] != 'ok'
+    kind = BREADTH_KIND
+    if route == 'exchanges':
+        parser = exchange_verifier()
+        kind = parser.KIND
+        routes[route] = list(parser.urls(raw['date']))
+    if (raw['source_kind'] != kind or raw['ok'] is not True or raw['status'] != 'ok'
             or raw['unit'] != '只下跌' or raw['url'] != routes[route][0]
             or raw.get('carried') or checked > dt.datetime.now(BJ) or checked.isoformat() != raw['retrieved_at']
             or [r['url'] for r in receipts] != routes[route]
@@ -1088,7 +1144,9 @@ def project_breadth(raw, root=None, edition=''):
     for attempt in raw['failures']:
         if not re.fullmatch(r'HTTP [1-5][0-9]{2}|网络连接失败|指数身份、时点或字段未通过校验', attempt['error']):
             raise ValueError('备用原因异常')
-        gaps.append(('主源' if not gaps else '移动版') + ' ' + attempt['error'])
+        gaps.append({'list':'主源', 'mobile':'移动版', 'detail':'分市行情'}[attempt['route']] + ' ' + attempt['error'])
+    if route == 'exchanges':
+        return _exchange_projection(raw, checked, edition, '，'.join(gaps))
     data = []
     for receipt in receipts:
         body = receipt['body'].encode()
@@ -1158,12 +1216,14 @@ def project_breadth(raw, root=None, edition=''):
 def validate_watch_breadth(page, extra, data_root=None):
     b = (page.get('ashare') or {}).get('breadth') or {}
     raw = (extra.get('feeds') or {}).get('ashare_breadth') or {}
-    if (raw.get('source_kind') == BREADTH_KIND or 'route' in b or extra.get('collection_scope') == 'breadth-only'):
+    if (raw.get('source_kind') in (BREADTH_KIND, 'exchange_close_breadth') or 'route' in b or extra.get('collection_scope') == 'breadth-only'):
         if (raw.get('ok') is False and all(b.get(k) is None for k in ('date', 'up', 'down', 'flat', 'rows', 'route'))
                 and raw.get('value') is None):
             return []  # Preserve the old observation separately, without making it current.
         try:
             expected = project_breadth(raw, data_root, page.get('edition', {}).get('label', ''))
+            if 'exchangeCheck' in b:
+                expected['breadth']['exchangeCheck'] = exchange_check(raw, data_root)
             health, = (x for x in page['dataHealth']['items'] if x.get('id') == expected['health']['id'])
             last = page['source_history'][-1]['current_Asia_completed_date']
             asof = _bjt(page['mainline']['review']['asof'])
@@ -1175,7 +1235,7 @@ def validate_watch_breadth(page, extra, data_root=None):
                                                         and asof.time() < dt.time(15)))):
                 return ['沪深涨跌平家数、来源或盘中与收盘时段不符']
             return []
-        except (KeyError, IndexError, AttributeError, ValueError, TypeError, OverflowError, OSError):
+        except (KeyError, IndexError, AttributeError, ValueError, TypeError, OverflowError, OSError, RecursionError):
             return ['沪深涨跌家数缺少可复算的同日双市原件或来源说明']
     if b.get('date') is None:
         return []

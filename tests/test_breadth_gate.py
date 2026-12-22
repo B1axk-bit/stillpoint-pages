@@ -151,5 +151,46 @@ class PublicationTests(unittest.TestCase):
                 self.assertEqual(bool(gate.validate_watch_breadth(self.page, self.extra, path)), day != DAY)
 
 
+    def test_no_unverified_exchange_badge(self):
+        self.page['ashare']['breadth']['exchangeCheck'] = dict(checkedAt=stamp('17:00'),excluded=[0,0])
+        self.assertTrue(gate.validate_watch_breadth(self.page,self.extra))
+        with tempfile.TemporaryDirectory() as td:
+            self.assertTrue(gate.validate_watch_breadth(self.page,self.extra,Path(td)))
+
+    def test_not_an_exchange_receipt(self):
+        parser = gate.exchange_verifier()
+        urls = parser.urls(DAY)
+        self.assertEqual(len(set(urls)),6)
+        self.assertFalse(any('eastmoney' in url for url in urls))
+        raw = self.raw
+        raw.update(route='exchanges',source_kind=parser.KIND,url=urls[0],phase='close')
+        raw['receipts'] = [dict(raw['receipts'][0],url=url) for url in urls]
+        for prior in [['list','mobile'], ['list','mobile','detail']]:
+            raw['failures']=[dict(route=r,error='HTTP 502',at=raw['retrieved_at']) for r in prior]
+            with self.assertRaises(ValueError):
+                gate.project_breadth(raw,edition=EDITION)
+
+    def test_exchange_projection_is_allowlisted(self):
+        from unittest.mock import patch
+        parser = gate.exchange_verifier()
+        urls = parser.urls(DAY)
+        raw = self.raw
+        raw.update(route='exchanges',source_kind=parser.KIND,source=parser.SOURCE,url=urls[0],phase='close')
+        raw['receipts']=[dict(raw['receipts'][0],url=url) for url in urls]
+        raw['failures']=[dict(route=r,error='HTTP 502',at=raw['retrieved_at']) for r in ['list','mobile','detail']]
+        fields={k:v for k,v in raw.items() if k not in ('receipts','failures','ok','status','retrieved_at')}
+        with patch.object(gate,'exchange_verifier',return_value=parser),patch.object(parser,'rebuild',return_value=fields):
+            result=gate.project_breadth(raw,edition=EDITION)
+            self.assertEqual(result['breadth']['route'],'exchanges')
+            self.assertIn('交易所',result['health']['label'])
+            self.assertEqual(result['breadth']['failure'].count('502'),3)
+            self.assertNotIn('eastmoney',json.dumps(result))
+            self.assertNotIn('receipts',json.dumps(result))
+            self.assertNotIn('sha256',json.dumps(result))
+            raw['down']+=1
+            with self.assertRaises(ValueError):
+                gate.project_breadth(raw,edition=EDITION)
+
+
 if __name__ == '__main__':
     unittest.main()

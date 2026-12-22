@@ -4088,7 +4088,14 @@ details.tt[open] summary::before{content:"▾"}
           "observed_at": "2026-12-22 16:11"
         }
       ],
-      "note": "收盘 · 沪深指数口径，不含北交所"
+      "note": "收盘 · 沪深指数口径，不含北交所",
+      "exchangeCheck": {
+        "checkedAt": "2026-12-22T22:42:53.090703+08:00",
+        "excluded": [
+          6,
+          2
+        ]
+      }
     },
     "pairs": [
       {
@@ -61012,11 +61019,25 @@ details.tt[open] summary::before{content:"▾"}
         h('summary', null, b.source + ' · 分市明细'));
       b.rows.forEach(function(r) {
         breakdown.appendChild(h('div', {class:'breadth-row'},
-          h('div', null, h('b',null,r.name + ' ' + r.code), h('span',null,'报价 ' + r.quote_at.slice(11,19))),
+          h('div', null, h('b',null,r.name + ' ' + r.code), h('span',null,(b.route === 'exchanges' ? '收盘 ' : '报价 ') + r.quote_at.slice(11,19))),
           h('div',null,'涨 ' + num(r.up,0) + '　平 ' + num(r.flat,0) + '　跌 ' + num(r.down,0))));
       });
       breakdown.appendChild(h('p',{class:'mini-n'},b.checkedAt.slice(5,10).replace('-','/')+' '+b.checkedAt.slice(11,16)
         + ' 核对。' + (b.failure ? b.failure + '。' : '') + '按上证指数与深证综指统计，不含北交所。'));
+      if (b.phase === 'close') {
+        var exchange = b.route === 'exchanges', check = b.exchangeCheck;
+        var excluded = exchange ? b.rows.map(r => r.excluded) : check && check.excluded;
+        var caption = exchange ? '东财三路均未通过，采用沪深交易所收盘明细。'
+          : '东财三路均不可用时，改用沪深交易所收盘明细。';
+        if (check && !exchange) {
+          caption = '沪深交易所逐股复核一致 · ' + check.checkedAt.slice(5,10).replace('-','/') + ' '
+            + check.checkedAt.slice(11,16) + '。';
+        }
+        breakdown.appendChild(h('div',{class:'breadth-row'},h('b',null,caption),
+          h('p',{class:'mini-n'}, excluded
+            ? '今收对前收，剔除零成交股票（沪 ' + excluded[0] + ' 家、深 ' + excluded[1] + ' 家）及优先股。'
+            : '两市同日且覆盖完整才采用，缺一则待核。')));
+      }
       ab.appendChild(h('div', {class:'mini', id:'ashare-breadth'},
         h('div', {class:'mini-h'}, h('b',null,'沪深涨跌家数'), h('span',null,stamp + ' · ' + num(total,0) + ' 家')),
         h('div',{class:'stack', 'aria-hidden':'true'},groups.filter(g=>g[1]>0).map(g=>
