@@ -309,6 +309,35 @@ def _archived_gross(root, quote, clock):
     return False
 
 
+def _verified_carry(public, source, clock, root):
+    """Only a direct, dated success can back a carried Shanghai/Shenzhen series."""
+    try:
+        read = _bjt(source['last_successful_retrieved_at'])
+        checked = _bjt(source['retrieved_at'])
+        if not (source['source_url'] == FLOW_URL and source['carried'] is True
+                and read <= checked <= clock and source['attempted_at'] == source['retrieved_at']
+                and read >= _bjt(source['date'] + 'T15:00:00+08:00')):
+            return False
+        if any(public.get(k) != source[k] for k in
+               ('last_successful_retrieved_at', 'retrieved_at', 'attempted_at', 'carried', 'current')):
+            return False
+        current = source['current']
+        if current is not None and (not _complete_quote(current, source, clock)
+                                    or _bjt(current['observed_at']) > read):
+            return False
+        if root is None:
+            return True
+        keys = ('source_url', 'source_kind', 'feed_kind', 'scope_id', 'unit', 'date',
+                'value', 'history', 'current', 'history_complete', 'sum5_yi', 'sum20_yi')
+        return any(isinstance(original, dict) and original.get('ok') is True
+                   and original.get('status') in ('ok', 'partial') and original.get('carried') is False
+                   and original.get('retrieved_at') == source['last_successful_retrieved_at']
+                   and all(original.get(k) == source[k] for k in keys)
+                   for original in _snapshot_rows(root, read, 'ashare_capital_flow', read))
+    except (KeyError, ValueError, TypeError, AttributeError, OverflowError):
+        return False
+
+
 def validate_capital_flow(public, source, now=None, *, data_root=None):
     """Check the optional public flow projection without changing investment rules."""
     issues = []
@@ -476,6 +505,8 @@ def validate_capital_flow(public, source, now=None, *, data_root=None):
     if not isinstance(public, dict):
         fail('页面板块结构无效')
         return issues
+    if source.get('status') == 'carried' and not _verified_carry(public, source, clock, data_root):
+        fail('沿用数据未匹配同源、同日、同一读取时点的合格快照')
     if not _backup_fields(public, source, clock, data_root):
         fail('备用身份、时点、两市金额或原始凭证不一致')
     public_history = check_contract(public, '页面')

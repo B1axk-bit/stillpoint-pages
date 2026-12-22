@@ -60278,31 +60278,42 @@ details.tt[open] summary::before{content:"▾"}
       var t = new Date(v + 'T00:00:00Z');
       return Number.isFinite(t.getTime()) && t.toISOString().slice(0, 10) === v;
     }
-    var states = ['ok', 'partial', 'carried', 'failed'];
-    var qualified = f.unit === '亿元' && f.scope_id === 'eastmoney_sh_sz' && states.indexOf(f.status) >= 0 && f.status !== 'failed';
-    var date = day(f.date) ? f.date : null, seen = {};
+    function clock(t){
+      return typeof t === 'string' && day(t.slice(0,10)) &&
+        /^\d{4}-\d{2}-\d{2}T([01]\d|2[0-3]):[0-5]\d:[0-5]\d\+08:00$/.test(t);
+    }
+    function near(x,y){ return Math.abs(x-y) <= Math.max(0.0001,Math.max(Math.abs(x),Math.abs(y))*1e-6); }
+    var carried = f.status === 'carried';
+    var source = f.source_url === 'https://data.eastmoney.com/zjlx/dpzjlx.html' &&
+      f.source_kind === 'eastmoney_market_capital_flow' && f.feed_kind === f.source_kind &&
+      (f.input_unit == null || f.input_unit === '元') && f.unit === '亿元' && f.scope_id === 'eastmoney_sh_sz';
+    var checked = clock(f.retrieved_at) ? f.retrieved_at : '';
+    var success = carried ? f.last_successful_retrieved_at : null;
+    var read = success == null ? checked : success;
+    var qualified = source && day(f.date) && ['ok','partial','carried'].includes(f.status);
+    if (qualified && carried) {
+      // A retry is not a new market observation. Only reuse a dated, intact series.
+      qualified = !!checked && clock(read) && read <= checked && read >= f.date + 'T15:00:00+08:00' &&
+        (f.attempted_at == null || f.attempted_at === checked) &&
+        finite(f.value) && Array.isArray(f.history) && f.history.length > 0 && f.history.length <= 20 &&
+        f.history.every(function(row,i){
+          return row && day(row.date) && finite(row.main_net_yi) && (!i || row.date > f.history[i-1].date);
+        }) && f.history[f.history.length-1].date === f.date && f.history[f.history.length-1].main_net_yi === f.value;
+    }
+    var date = qualified ? f.date : null, seen = {};
     var rows = qualified && date && Array.isArray(f.history) ? f.history.filter(function(r){
       if (!r || !day(r.date) || r.date > date || !finite(r.main_net_yi) || seen[r.date]) return false;
       seen[r.date] = true; return true;
     }).slice().sort(function(a, b){ return a.date.localeCompare(b.date); }).slice(-20) : [];
     var value = qualified && date && finite(f.value) ? f.value : null;
-    var c = f.current, current = null;
-    if (value !== null && c && c.date === date && c.unit === '亿元' &&
-        finite(c.inflow_yi) && c.inflow_yi >= 0 && finite(c.outflow_yi) && c.outflow_yi >= 0 && finite(c.net_yi) &&
-        Math.abs(c.net_yi - value) <= 0.01 && Math.abs(c.inflow_yi - c.outflow_yi - c.net_yi) <= 0.02) current = c;
-    // The archive can back only this completed day. A failed intraday
-    // request never becomes a new quote, nor a point in today's history.
-    var usedClose = false;
-    if (c == null && f.completedGross && value !== null) {
-      var g = f.completedGross, ids = g.identities, last = rows[rows.length-1];
-      var closeTime = function(t){
-        return typeof t === 'string' && t.slice(0,10) === date &&
-          /T(1[5-9]|2[0-3]):[0-5]\d:[0-5]\d\+08:00$/.test(t) && Date.parse(t) <= Date.parse(f.retrieved_at);
-      };
-      var near = function(x,y){ return Math.abs(x-y) <= Math.max(0.0001,Math.max(Math.abs(x),Math.abs(y))*1e-6); };
-      if (f.source_url === 'https://data.eastmoney.com/zjlx/dpzjlx.html' &&
-          f.source_kind === 'eastmoney_market_capital_flow' && f.feed_kind === f.source_kind &&
-          last && last.date === date && last.main_net_yi === value &&
+    // Both carried current and archived gross must pass the same closing checks.
+    function closeTime(t){
+      return clock(t) && t.slice(0,10) === date && t.slice(11,16) >= '15:00' && t <= read;
+    }
+    var current = null, g = f.current == null ? f.completedGross : f.current;
+    if (g && value !== null) {
+      var ids = g.identities, last = rows[rows.length-1];
+      if (last && last.date === date && last.main_net_yi === value &&
           g.date === date && g.unit === '亿元' && g.post_close === true && closeTime(g.observed_at) &&
           Array.isArray(ids) && ids.length === 2 && ids.every(function(i){return i && closeTime(i.observed_at);}) &&
           ids.some(function(i){return i.code === '000001' && i.name === '上证指数';}) &&
@@ -60311,34 +60322,29 @@ details.tt[open] summary::before{content:"▾"}
           finite(g.turnover_yi) && finite(g.net_yi) && finite(g.inflow_yi) && finite(g.outflow_yi) &&
           Math.min(g.inflow_yi,g.outflow_yi) >= 0 && Math.max(g.inflow_yi,g.outflow_yi) <= g.turnover_yi &&
           near(g.net_yi,value) && near(g.inflow_yi-g.outflow_yi,g.net_yi)) {
-        current = g; usedClose = true;
+        current = g;
       }
     }
+    var usedClose = current !== null && f.current == null;
     var provisional = Array.isArray(f.provisional) ? f.provisional.length > 0 :
       (f.provisional && typeof f.provisional === 'object' ? Object.keys(f.provisional).length > 0 : !!f.provisional);
     var route = f.backup, backup = null;
-    if (route && current && !usedClose && f.status === 'ok' && current.post_close === true &&
-        f.source_url === 'https://data.eastmoney.com/zjlx/dpzjlx.html' &&
-        f.source_kind === 'eastmoney_market_capital_flow' && f.feed_kind === f.source_kind &&
+    if (route && current && !usedClose && f.status === 'ok' &&
         route.date === date && route.checkedAt === f.retrieved_at &&
         route.quoteUrl === 'https://emdatah5.eastmoney.com/dc/zjlx/' &&
         ((route.dailyUrl === 'https://emdatah5.eastmoney.com/dc/zjlx/history' && route.overlap === 20) ||
          (route.dailyUrl === f.source_url && route.overlap === null)) &&
         finite(route.shNetYi) && finite(route.szNetYi) &&
-        Math.abs(route.shNetYi + route.szNetYi - value) <= Math.max(0.0001,Math.abs(value)*1e-6) &&
-        Array.isArray(current.identities) && current.identities.length === 2 &&
-        [['000001','上证指数'],['399001','深证成指']].every(function(id){
-          return current.identities.some(function(leg){
-            return leg && leg.code === id[0] && leg.name === id[1] &&
-              typeof leg.observed_at === 'string' && leg.observed_at.slice(0,10) === date &&
-              /T(1[5-9]|2[0-3]):[0-5]\d:[0-5]\d\+08:00$/.test(leg.observed_at) &&
-              Date.parse(leg.observed_at) <= Date.parse(route.checkedAt);
-          });
-        })) backup = route;
+        Math.abs(route.shNetYi + route.szNetYi - value) <= Math.max(0.0001,Math.abs(value)*1e-6)) backup = route;
+    var errors = Array.isArray(f.errors) ? f.errors : [];
+    var primaryDown = source && ['history','current'].every(function(key){
+      return errors.some(function(e){ return typeof e === 'string' && e.startsWith(key+'读取失败'); });
+    });
     return {date:date, value:value, current:current, usedClose:usedClose, rows:rows, backup:backup,
       sum5:qualified && f.history_complete !== false && rows.length >= 5 && finite(f.sum5_yi) ? f.sum5_yi : null,
       status:qualified ? f.status : 'failed', provisional:provisional, historyComplete:f.history_complete !== false,
-      retrieved_at:f.retrieved_at || '', scope:f.scope || '', note:f.note || ''};
+      primaryDown:primaryDown, lastRead:qualified && success || '',
+      retrieved_at:source ? checked : '', scope:qualified ? f.scope : '', note:qualified && !carried ? f.note : ''};
   }
   function renderCapitalFlow(f){
     var m = capitalFlowModel(f), box = h('section', {class:'capital-flow', id:'ashare-capital-flow', 'aria-label':'沪深主力资金净流向'});
@@ -60346,6 +60352,14 @@ details.tt[open] summary::before{content:"▾"}
     if (m.status === 'carried') asof += ' · 沿用旧日';
     else if (m.status === 'partial') asof += ' · 部分可用';
     box.appendChild(h('div', {class:'cf-head'}, h('h4', null, '每日主力资金净流向'), h('span', {class:'cf-asof'}, asof)));
+    if (m.status === 'carried' || m.status === 'failed') {
+      var reason = m.primaryDown ? '东财主站日线与报价均读取失败。' : '';
+      var reading = m.lastRead ? '最近成功读取 '+m.lastRead.slice(0,10)+' '+m.lastRead.slice(11,19)+'（北京时间）。' : '';
+      box.appendChild(h('div',{class:'cf-status cf-outage'},
+        h('strong',null,m.status === 'carried' ? '本次读取未完成，沿用东财 '+m.date+' 已核数据' : '暂无合格记录'),
+        h('p',{class:'cf-note'},reason+'东财移动版与主站同源，独立备用源尚未核实。'),
+        reading ? h('p',{class:'cf-note'},reading) : null));
+    }
     function tone(v){ return v === null || v === 0 ? 'cf-flat' : (v > 0 ? 'cf-pos' : 'cf-neg'); }
     function amount(v, signed){ return v === null ? '—' : (signed ? sgn(v, 2) : num(v, 2)); }
     var prefix = m.date ? m.date.slice(5).replace('-', '/') + ' ' : '当日';
@@ -60365,6 +60379,7 @@ details.tt[open] summary::before{content:"▾"}
       var split = function(label,v){return h('span',null,label+' ',h('b',{class:tone(v)},amount(v,true)));};
       box.appendChild(h('div',{class:'cf-backup'},
         h('strong',null,'已切换至东财移动版 · 收盘已核'),
+        h('small',null,'移动版与东财主站同源，独立备用源尚未核实。'),
         h('div',{class:'cf-sides'},split('沪市净额',source.shNetYi),split('深市净额',source.szNetYi)),
         h('small',null,prefix+'报价 · 沪 '+times('000001')+' / 深 '+times('399001')),
         h('small',null,source.checkedAt.slice(5,10).replace('-', '/')+' '+source.checkedAt.slice(11,16)+' 复核 · ',
@@ -60409,9 +60424,8 @@ details.tt[open] summary::before{content:"▾"}
       box.appendChild(h('p', {class:'cf-status'}, prefix + '收盘买卖额已与同日净额核对。' +
         (m.status === 'carried' ? checked + ' 复查未取得新读数。' : '')));
     }
-    else if (m.status === 'carried') box.appendChild(h('p', {class:'cf-status'}, '本次读取未完成，保留上述实际交易日的数据。'));
-    else if (m.provisional) box.appendChild(h('p', {class:'cf-status'}, '今日盘中或待核数据未纳入完整日序列。'));
-    else if (m.value !== null && !m.current) box.appendChild(h('p', {class:'cf-status'}, '日净额可读；未取得同日合格流入、流出毛额。'));
+    if (m.provisional) box.appendChild(h('p', {class:'cf-status'}, '今日盘中或待核数据未纳入完整日序列。'));
+    if (m.value !== null && !m.current) box.appendChild(h('p', {class:'cf-status'}, '日净额可读，未取得同日合格流入、流出毛额。'));
     box.appendChild(h('p', {class:'cf-note'}, '主力＝超大单＋大单；反映订单结构，不等同新增资金入市。'));
     var details = h('details', {class:'tt cf-details'}, h('summary', null, '每日明细与口径'));
     if (m.rows.length) details.appendChild(h('div', {class:'tt-wrap'}, h('table', null,
@@ -60423,7 +60437,7 @@ details.tt[open] summary::before{content:"▾"}
       })))));
     details.appendChild(h('p', {class:'src'}, (m.scope || '东财沪深两市口径，未验证北交所覆盖。') + ' 历史接口仅提供净额。流入、流出只取同一交易日核实的两市收盘记录。'));
     if (m.note) details.appendChild(h('p', {class:'src'}, m.note));
-    if (m.retrieved_at) details.appendChild(h('p', {class:'src'}, (m.status === 'carried' ? '本次检查 ' : '读取 ') + m.retrieved_at));
+    if (m.retrieved_at) details.appendChild(h('p', {class:'src'}, (m.status === 'carried' || m.status === 'failed' ? '本次检查 ' : '读取 ') + m.retrieved_at));
     if (m.current && m.current.observed_at) details.appendChild(h('p', {class:'src'}, '买卖额报价 ' + m.current.observed_at));
     box.appendChild(details);
     box.appendChild(h('p', {class:'src'}, h('a', {href:'https://data.eastmoney.com/zjlx/dpzjlx.html', target:'_blank', rel:'noopener noreferrer'}, '东财沪深两市 · 软件统计 ↗')));

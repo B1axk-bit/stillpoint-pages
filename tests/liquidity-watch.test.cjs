@@ -123,6 +123,7 @@ test('misdated breadth, failed orders and incomplete inventory are not current p
   for(const i of [1,2,3]) assert.match(cards[i][2],/待核/);
   const f=data();
   f.ashare.capitalFlow.value=0;f.ashare.capitalFlow.status='carried';
+  f.ashare.capitalFlow.history.at(-1).main_net_yi=0;
   assert.match(researchWatch(f)[2][2],/0\.00 亿元（旧日）/);
   f.ashare.capitalFlow.date='2100-10-01';
   assert.match(researchWatch(f)[2][2],/待核/);

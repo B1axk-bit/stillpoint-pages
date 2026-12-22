@@ -523,13 +523,55 @@ class PublishGate(unittest.TestCase):
         public['current'] = dict(date=public['date'], unit='亿元', inflow_yi=0, outflow_yi=0, net_yi=0)
         self.assertTrue(any('补造毛额' in e for e in self.errors()))
 
-    def test_capital_flow_carried_old_day_is_not_relabelled_as_retrieval_day(self):
+    def installed_carry(self):
         source, public = self.install_flow()
         for data in (source, public):
-            data.update(status='carried', retrieved_at='2026-11-02T16:00:00+08:00')
+            data.update(status='carried', carried=True, source_url=gate.FLOW_URL, history_complete=True,
+                        last_successful_retrieved_at=data['retrieved_at'],
+                        retrieved_at='2026-11-02T16:00:00+08:00', attempted_at='2026-11-02T16:00:00+08:00')
+            q = data['current']
+            q.update(turnover_yi=500, post_close=True, identities=[
+                dict(code='000001', name='上证指数', observed_at=q['observed_at']),
+                dict(code='399001', name='深证成指', observed_at=q['observed_at'])])
+        return source, public
+
+    def test_capital_flow_carried_old_day_is_not_relabelled_as_retrieval_day(self):
+        source, public = self.installed_carry()
         self.assertEqual(self.errors(), [])
         public['date'] = '2026-11-02'
         self.assertTrue(any('日期' in e or 'date' in e for e in self.errors()))
+
+    def test_carried_flow_requires_original_clock_and_close_pair(self):
+        for mutation in ('old_clock', 'missing', 'code', 'early', 'provider'):
+            source, public = self.installed_carry()
+            for data in (source, public):
+                if mutation == 'old_clock':
+                    data['last_successful_retrieved_at'] = data['date'] + 'T15:05:00+08:00'
+                elif mutation == 'missing':
+                    del data['last_successful_retrieved_at']
+                elif mutation == 'code':
+                    data['current']['identities'][1]['code'] = '399106'
+                elif mutation == 'early':
+                    data['current']['identities'][1]['observed_at'] = data['date'] + 'T14:59:59+08:00'
+                else:
+                    data['source_url'] = 'https://example.invalid/'
+            self.assertTrue(any('沿用数据' in e for e in self.errors()), mutation)
+
+    def test_carried_flow_binds_dated_archive_not_another_retry(self):
+        source, public = self.installed_carry()
+        original = dict(source, ok=True, status='ok', carried=False,
+                        retrieved_at=source['last_successful_retrieved_at'])
+        with tempfile.TemporaryDirectory() as root:
+            archive = Path(root, 'snapshots', 'extra_20261012_1611.json')
+            archive.parent.mkdir()
+            def issues():
+                return gate.validate_capital_flow(public, source, data_root=root)
+            self.assertTrue(issues())
+            for snap, accepted in ((original, True), (dict(original, status='carried'), False),
+                                   (dict(original, value=999), False), (dict(original, current=None), False)):
+                archive.write_text(json.dumps(dict(retrieved_at='2026-10-12 16:11',
+                                                   feeds=dict(ashare_capital_flow=snap))))
+                self.assertEqual(issues() == [], accepted)
 
     def test_capital_flow_unit_scope_and_provenance_are_not_interchangeable(self):
         for key, value in [('unit', '元'), ('scope_id', 'wind_all_a'),
