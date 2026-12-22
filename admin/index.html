@@ -172,7 +172,7 @@ button.b{appearance:none;font:inherit;font-size:13px;border-radius:6px;padding:5
 button.b:hover{border-color:var(--brass)}
 button.b.pri{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg)}
 button.b.pri:hover{background:var(--brass);border-color:var(--brass)}
-button.b:disabled{opacity:.45;cursor:not-allowed}
+button.b:disabled,button.b[aria-disabled="true"]{opacity:.45;cursor:not-allowed}
 .state{font-size:12px;padding:1px 8px;border-radius:4px;font-weight:500}
 .state.confirm{background:var(--good-wash);color:var(--good)}.state.edit{background:var(--ser-wash);color:var(--ser)}.state.reject{background:var(--surface-2);color:var(--muted)}.state.add{background:var(--ser-wash);color:var(--ser)}
 .state.synced{background:var(--inv-bg);color:var(--inv-fg)}
@@ -470,6 +470,17 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #app:not(.locked) .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
   #app .tab{justify-content:center;gap:4px;padding:10px 2px}
   #app .tab[data-tab=research]{grid-column:1 / -1;background:var(--surface)}
+}
+@media(max-width:740px){
+  #app:not(.locked) .tabs{grid-template-columns:repeat(12,minmax(0,1fr))}
+  #app .tabs .tab{grid-column:span 3}
+  #app .tabs .tab:nth-child(-n+3){grid-column:span 4}
+}
+@media(max-width:379px){
+  #review-context{margin-top:8px}
+  #news-visit:not(:empty){margin:8px 0}
+  .visit-counts{column-gap:6px}
+  .pane{padding-top:8px}
 }
 @media(max-width:600px){
   #rw-nav{display:grid;gap:5px}
@@ -849,6 +860,37 @@ async function loadTiming() {
   if (!$("#app").classList.contains("locked")) renderTiming(DATA.themes[0]);
 }
 
+// Receipt polling can finish between a keyboard jump and the next keystroke.
+// Compare generated markup, not live HTML (which contains open drafts).
+const panelMarkup = new WeakMap();
+function panelFocusKey(el) {
+  // The two pagers have identical destinations. Never match by row position.
+  return JSON.stringify([el.closest("[data-g]")?.dataset.g,
+    el.closest("[data-event]")?.dataset.event, el.closest("[data-id]")?.dataset.id,
+    el.closest("[data-lamp]")?.dataset.lamp, el.tagName, el.getAttribute("href"),
+    !!el.closest(".ghead"), Object.entries(el.dataset)]);
+}
+function paintPanel(panel, html, restore, force = false) {
+  if (!force && panelMarkup.get(panel) === html) return;
+  const current = document.activeElement;
+  const inside = current && current !== panel && panel.contains(current);
+  const key = inside && panelFocusKey(current);
+  panel.innerHTML = html;
+  panelMarkup.set(panel, html);
+  restore?.();
+  // Editor restoration can already have focused the field. Never steal focus
+  // from another panel or guess a replacement action for a removed record.
+  if (!inside || document.activeElement !== document.body) return;
+  const matches = [...panel.querySelectorAll("summary,article[tabindex],button,a[href]")]
+    .filter(el => panelFocusKey(el) === key);
+  if (matches.length === 1 && !matches[0].disabled) matches[0].focus({preventScroll:true});
+  if (document.activeElement === document.body) {
+    const neutral = ["groups","review-overview","news-visit"].includes(panel.id)
+      ? $("#groups") : panel.closest("details")?.querySelector("summary");
+    neutral?.focus({preventScroll:true});
+  }
+}
+
 // ---------- header & summary ----------
 function renderHead(model) {
   renderTiming(DATA.themes[0]);
@@ -860,7 +902,7 @@ function renderHead(model) {
   $("#context-summary").innerHTML = `<b>${esc(t.theme)} · ${esc(t.cell)}</b><span>支持分 ${esc(t.score)}</span>${dr ? `<span>风险 ${esc(dr.tier)} 档</span>` : ""}`;
   $("#review-alert").innerHTML = !reviewDone && (t.alerts.length || research?.has_new_ledger_evidence)
     ? `<div class="alert">主线仍待复检 · 请展开复检与五灯。${t.alerts.map(a=>`<p>${esc(a)}</p>`).join("")}</div>` : "";
-  $("#verdict").innerHTML = `
+  paintPanel($("#verdict"), `
     <div class="tag">主线 · ${md(t.since)} 入格 70 分起算</div>
     <h1>${esc(t.theme)} 停在 ${esc(t.cell)} ${esc(cellName(t.cell))}，<span class="num">${t.score}</span> 分</h1>
     <p class="lede">${esc(t.band)}。${esc(near)}。每一分的来历都在“账本”里，由人归类、按固定表计算。${esc(t.score)}分是证据支持分，不是正确率或预测概率；标题只是候选，核实后再确认。</p>
@@ -872,12 +914,12 @@ function renderHead(model) {
     ${dr ? `<div class="tier"><b>${dr.control ? '风险档' : '减仓档'} ${dr.tier}</b><span><strong>${esc(dr.name)}</strong> · ${esc(dr.action)}</span></div>
       <div class="sub" style="margin-top:6px">${esc(dr.why.join("；"))}</div>
       ${riskControlHTML(dr)}
-      <p class="sub">规则触发的主题风控预案 · 比例效果待验证 · 本页尚无本档个人执行记录。<strong>不得每天对余仓重复减1/3。</strong></p>${executionBoundaryHTML()}` : ""}`;
-  $("#lampstrip").innerHTML = DATA.lamps.map(l => `<button class="lampc c-${l.confirmed}" data-lamp="${esc(l.n)}" title="看这盏灯的每一票">
+      <p class="sub">规则触发的主题风控预案 · 比例效果待验证 · 本页尚无本档个人执行记录。<strong>不得每天对余仓重复减1/3。</strong></p>${executionBoundaryHTML()}` : ""}`);
+  paintPanel($("#lampstrip"), DATA.lamps.map(l => `<button class="lampc c-${l.confirmed}" data-lamp="${esc(l.n)}" title="看这盏灯的每一票">
       <span class="nm"><span class="dot"></span>${l.n} ${esc(l.name)} · ${COLOR[l.confirmed]}</span>
       <span class="v">压力 ${+l.stress.toFixed(2)} · 不压力 ${+l.calm.toFixed(2)}</span>
       <span class="v">一致 ${pct(l.cons)} · 差 ${l.flip ?? "—"} 票翻</span>
-      ${l.raw !== l.confirmed ? `<span class="pend">这期读数${COLOR[l.raw]}，等第二期确认</span>` : ""}</button>`).join("");
+      ${l.raw !== l.confirmed ? `<span class="pend">这期读数${COLOR[l.raw]}，等第二期确认</span>` : ""}</button>`).join(""));
   const pending = model.pending;
   const decided = Object.values(decisions).filter(d => d.action !== "add");
   const changed = decided.filter(d => d.changed).length;
@@ -1095,6 +1137,7 @@ function saveVisit(visit) {
   const raw=JSON.stringify({at:Date.now(),salt:visit.salt,keys:visit.keys,edition:visit.edition});
   localStorage.setItem(visit.key,raw);
   if (localStorage.getItem(visit.key)!==raw) throw new Error("storage unavailable");
+  return raw;
 }
 async function compareVisit(data) {
   const key=NEWS_SEEN+"."+await ghTextSHA256(GH.repo+"#"+GH.branch);
@@ -1132,9 +1175,19 @@ async function loadVisit() {
   const data=DATA;
   try {
     if (ghComputation.status==="failed") throw new Error("unverified load");
+    // An identical first receipt is not a second visit. Keep the compact
+    // first-visit notice unless the batch or the local checkpoint changed.
+    if (newsVisit?.firstMark && data.candidatesSha && data.candidatesSha===newsVisit.sha &&
+        localStorage.getItem(newsVisit.key)===newsVisit.firstMark) {
+      newsVisit.source=data.candidates;
+      return;
+    }
     const visit=await compareVisit(data);
     if (data!==DATA || !canWrite) return;
-    if (visit.before===null) saveVisit(visit);
+    if (visit.before===null) {
+      visit.firstMark=saveVisit(visit);
+      visit.sha=data.candidatesSha;
+    }
     newsVisit=visit;
   } catch (_) {
     if (data!==DATA) return;
@@ -1154,6 +1207,10 @@ function newGroups(model,ids) {
 function renderVisit(model) {
   const panel=$("#news-visit"), v=newsVisit;
   if(!v)return;
+  if(v.error || v.at==null) {
+    panelMarkup.delete(panel);
+    if (panel.contains?.(document.activeElement)) $("#groups").focus({preventScroll:true});
+  }
   if(v.error){panel.textContent=v.error; return;}
   if(v.at==null){panel.textContent="自上次查看以来 · 首次已记到 "+v.edition+" 批次。本机仅存编号摘要与时间。";return;}
   const time=new Date(v.at+28800000).toISOString().slice(0,16).replace("T"," ");
@@ -1168,17 +1225,19 @@ function renderVisit(model) {
   const count=v.added.size;
   const rest=count-g.score.length-g.verify.length-g.memory.length-g.repeat.length-g.clue.length;
   const open=panel.querySelector?.(".visit-more")?.open;
-  panel.innerHTML=`<div class="visit-title"><strong>自上次查看以来 · 新增 ${count} 条新闻</strong></div>
+  paintPanel(panel, `<div class="visit-title"><strong>自上次查看以来 · 新增 ${count} 条新闻</strong></div>
     ${count?`<p class="visit-counts"><span>可能改分 ${g.score.length}</span><span>待核实 ${g.verify.length}</span><span>仅记忆 ${g.memory.length}</span><span>重复 ${g.repeat.length}</span><span>不计分 ${g.clue.length}</span>${rest?"<span>其余 "+rest+"</span>":""}</p>
     ${directions?`<p>改分建议中，${directions}</p>`:""}
     <div class="visit-actions">
       <button type="button" class="b" data-visit="filter" aria-pressed="${!!desk.fresh}" aria-controls="review-overview groups">${desk.fresh?"返回全部":"只看新增"}</button>
       <button type="button" class="b" data-visit="mark">记到本批</button>
     </div>`:""}
-    <details class="visit-more" ${open?"open":""}><summary>比较批次与标记说明</summary>
+    <details class="visit-more"><summary>比较批次与标记说明</summary>
       <p>上次标记 ${esc(time)}（北京时间）<br>上次批次 ${esc(v.from)}<br>本批生成 ${esc(v.edition)}</p>
       <p>按本浏览器的新闻编号摘要比对，不包含灯。新增提示保留到点「记到本批」，不会确认或驳回任何记录。</p>
-    </details>`;
+    </details>`, () => {
+    if (open) panel.querySelector(".visit-more").open=true;
+  });
 }
 function deskOverview(model, rows, active) {
   const n = key => rows[key].length;
@@ -1270,17 +1329,21 @@ function captureEdits() {
     const values = {};
     for (const field of editor.querySelectorAll("[data-f]")) {
       values[field.dataset.f] = field.value;
-      if (field===document.activeElement) focused = {id,key:field.dataset.f,start:field.selectionStart,end:field.selectionEnd};
+      if (field===document.activeElement) focused = {id,key:field.dataset.f,start:field.selectionStart,end:field.selectionEnd,direction:field.selectionDirection};
     }
     if (reviewDrafts.has(id)) reviewDrafts.get(id).values = values;
   }
   return focused;
 }
-function restoreEdits(focused) {
+function pruneDrafts() {
+  const size = reviewDrafts.size;
   for (const [id, draft] of reviewDrafts) {
     const c = DATA.candidates.find(x=>x.id===id);
     if (!c || decisions[id] || synced.has(id) || !canWrite || JSON.stringify(c)!==draft.base) reviewDrafts.delete(id);
   }
+  return size !== reviewDrafts.size;
+}
+function restoreEdits(focused) {
   for (const editor of document.querySelectorAll("#groups .editor")) {
     const id = editor.closest(".cand").dataset.id;
     const draft = reviewDrafts.get(id);
@@ -1290,7 +1353,7 @@ function restoreEdits(focused) {
       field.value = draft.values[field.dataset.f] || "";
       if (focused?.id===id && focused.key===field.dataset.f) {
         field.focus({preventScroll:true});
-        if (focused.start!=null) field.setSelectionRange(focused.start,focused.end);
+        if (focused.start!=null) field.setSelectionRange(focused.start,focused.end,focused.direction);
       }
     }
     editor.querySelector(".score-preview").innerHTML = previewHTML(draft.values);
@@ -1316,7 +1379,7 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
   const times = DATA.candidates.map(c => c.prepared_at).filter(Boolean).sort();
   $("#prepared-info").textContent = times.length ? `研究预填 ${times.at(-1)} · ${times.length} 条已整理，日期与行情快照分开。` : "当前为标题预填，核实后再确认。";
   $("#desk-title").textContent = desk.fresh ? "仅看新增新闻" : desk.query ? "搜索复核记录" : rows.score.length ? `先看可能改分的 ${rows.score.length} 条` : "复核台";
-  $("#review-overview").innerHTML = deskOverview(scoped,rows,active);
+  paintPanel($("#review-overview"), deskOverview(scoped,rows,active));
   const bulk = active==="other" ? "noise" : active;
   const count = desk.query || desk.fresh ? 0 : bulkReviewItems(model,bulk).length;
   const pager = last ? `<div class="desk-pages">
@@ -1326,7 +1389,9 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
   const keyOf = el => el.dataset.id ? "id:"+el.dataset.id : "event:"+el.dataset.event;
   const open = new Set([...document.querySelectorAll("#groups details[open][data-id],#groups details[open][data-event]")].map(keyOf));
   const edits = captureEdits();
-  $("#groups").innerHTML = `<div class="group" data-g="${active}">
+  // Even a non-visible change to a candidate invalidates its open editor.
+  const invalidated = pruneDrafts();
+  paintPanel($("#groups"), `<div class="group" data-g="${active}">
     ${backToReview ? '<button class="related" type="button" data-back="1">← 返回原分组</button>' : ""}
     <div class="ghead">
       <h3>${REVIEW_GROUPS[active].name}<span class="c">${items.length} 条${isEvents ? ` · ${list.length} 组` : ""}</span></h3>
@@ -1338,11 +1403,12 @@ function renderReview(model = reviewModel(DATA.candidates, decisions, synced)) {
     ${pager}
     ${count ? `<details class="desk-info bulk"><summary>整组处理</summary>
       <button class="b" data-bulk="${bulk}" data-count="${count}" ${canWrite ? "" : "disabled"}>${bulk==="noise" ? "确认全部噪声和他题" : "驳回本组全部记录"}（跨页共 ${count} 条）</button></details>` : ""}
-    </div>`;
-  for (const el of document.querySelectorAll("#groups details[data-id],#groups details[data-event]")) {
-    if (open.has(keyOf(el))) el.open=true;
-  }
-  restoreEdits(edits);
+    </div>`, () => {
+    for (const el of document.querySelectorAll("#groups details[data-id],#groups details[data-event]")) {
+      if (open.has(keyOf(el))) el.open=true;
+    }
+    restoreEdits(edits);
+  }, invalidated);
 }
 function focusReview(el) {
   if (!el) return;
@@ -1480,7 +1546,10 @@ document.addEventListener("click", e => {
     focusReview($("#groups"));
     return;
   }
-  if (b.dataset.refreshCompute) { ghCheckComputation(true).catch(() => {}); return; }
+  if (b.dataset.refreshCompute) {
+    if (!ghComputeChecking) ghCheckComputation(true).catch(() => {});
+    return;
+  }
   if (b.dataset.retryCompute) { ghRetryComputation(); return; }
   if (b.dataset.retrySave) {
     const op = ghSaves.get(b.dataset.retrySave);
@@ -1584,7 +1653,7 @@ function parseAttractorReport(text) {
 }
 
 function renderLamps() {
-  $("#lamps").innerHTML = `<div class="note">每盏灯由几张子信号投票：压力、不压力、弃权（没读数、过期、离线太近都弃权）。同一来源在一盏灯里合起来只算一票，所以会出现小数。多数一方占到三分之二以上才亮红或绿，改色要连续两期一致。</div>` +
+  let html = `<div class="note">每盏灯由几张子信号投票：压力、不压力、弃权（没读数、过期、离线太近都弃权）。同一来源在一盏灯里合起来只算一票，所以会出现小数。多数一方占到三分之二以上才亮红或绿，改色要连续两期一致。</div>` +
     DATA.lamps.map(l => `<details class="fold card" data-lamp="${esc(l.n)}"><summary>
       <span class="nm"><span class="dot c-${l.confirmed}"></span> ${l.n} ${esc(l.name)} · ${COLOR[l.confirmed]}</span>
       <span class="sub">压力 ${+l.stress.toFixed(2)} · 不压力 ${+l.calm.toFixed(2)} · 一致度 ${pct(l.cons)} · 差 ${l.flip ?? "—"} 票翻${l.raw !== l.confirmed ? ` · 这期读数${COLOR[l.raw]}，待确认` : ""}${l.watch ? " · WATCH" : ""}</span></summary>
@@ -1596,7 +1665,7 @@ function renderLamps() {
     const pending = (attractor.rows || []).filter(row => row.quality && row.quality.status !== "ok");
     const handling = attractor.handling || {};
     const status = handling.background_count && !handling.unresolved_count ? `采集完成，${handling.background_count}项源站旧观测已隔离为背景` : {ok: "采集完成", review: "采集完成，部分指标待核实", partial: "指标返回不完整", failed: "本次采集失败"}[attractor.status] || "待核实";
-    $("#lamps").innerHTML += `<h2 class="mh">吸引子数据校验</h2><details class="fold card attractor-quality" open><summary><span class="nm">${esc(status)}</span><span class="sub">采集 ${esc(attractor.collected_at || "—")} · 返回 ${esc(attractor.returned_count ?? 0)}/${esc(attractor.expected_count ?? 51)} · 日期及格式检查通过 ${esc(attractor.usable_count ?? 0)} 项</span></summary>
+    html += `<h2 class="mh">吸引子数据校验</h2><details class="fold card attractor-quality" open><summary><span class="nm">${esc(status)}</span><span class="sub">采集 ${esc(attractor.collected_at || "—")} · 返回 ${esc(attractor.returned_count ?? 0)}/${esc(attractor.expected_count ?? 51)} · 日期及格式检查通过 ${esc(attractor.usable_count ?? 0)} 项</span></summary>
       <p class="sub">状态指数按原始观测日期显示，采集时间与观测日期分开。未来日期暂不计票；过期仍按各灯原有时效规则弃权。归一化指数不等于预测正确率，指数幅度与静观的投票一致度、主线分数分别解释。</p>
       ${attractor.error ? `<p class="sub">${esc(attractor.error)}</p>` : ""}
       ${(attractor.missing || []).length ? `<p class="sub">本次缺失：${esc(attractor.missing.join("、"))}</p>` : ""}
@@ -1609,11 +1678,11 @@ function renderLamps() {
       const links = Array.isArray(x.links) && x.links.length ? x.links : [{label: '查看来源', url: x.source_url}];
       return links.filter(a => a && /^https?:\/\//.test(a.url || '')).map(a => `<br><a href="${esc(a.url)}" target="_blank" rel="noopener noreferrer">${esc(a.label || '查看来源')} ↗</a>`).join('');
     };
-    $("#lamps").innerHTML += `<h2 class="mh">数据更新状态</h2><details class="fold card source-health"><summary><span class="nm">来源与处理方式</span><span class="sub">${esc(health.note || "")}</span></summary>${health.items.map(x => `<p><b>${esc(x.name)} · ${esc(x.label)}</b><br><span class="sub">${esc(x.date || '未取得新日期')} · ${esc(x.detail || '')}</span>${sourceLinks(x)}</p>`).join('')}</details>`;
+    html += `<h2 class="mh">数据更新状态</h2><details class="fold card source-health"><summary><span class="nm">来源与处理方式</span><span class="sub">${esc(health.note || "")}</span></summary>${health.items.map(x => `<p><b>${esc(x.name)} · ${esc(x.label)}</b><br><span class="sub">${esc(x.date || '未取得新日期')} · ${esc(x.detail || '')}</span>${sourceLinks(x)}</p>`).join('')}</details>`;
   }
   const cds = Object.values(DATA.cds || {});
   if (cds.length) {
-    $("#lamps").innerHTML += `<h2 class="mh">CDS 公开成交</h2><div class="note">DTCC SEC 免费公开日文件，按实际成交日、币种和到期日显示。直接报告利差才以 bp 进入原融资灯；前端付款与固定票息单列，不换算为利差。单日少量成交不能代表收盘综合报价。</div>` +
+    html += `<h2 class="mh">CDS 公开成交</h2><div class="note">DTCC SEC 免费公开日文件，按实际成交日、币种和到期日显示。直接报告利差才以 bp 进入原融资灯；前端付款与固定票息单列，不换算为利差。单日少量成交不能代表收盘综合报价。</div>` +
       cds.map(feed => {
         const latest = (feed.observations || [])[0];
         return `<details class="fold card cds-source" open><summary><span class="nm">${esc(feed.who)}</span><span class="sub">采集 ${esc(feed.collected_at)} · 日文件至 ${esc(feed.latest_report_date)}</span></summary>
@@ -1624,6 +1693,7 @@ function renderLamps() {
           <p class="sub">${esc(feed.note)}</p></details>`;
       }).join("");
   }
+  paintPanel($("#lamps"), html);
 }
 
 // ---------- ledger ----------
@@ -1923,9 +1993,9 @@ function renderGhSaveStatus() {
   const el = $("#gh-save-status");
   if (STORE !== "github" || !el) return;
   const ops = [...ghSaves.values()], count = state => ops.filter(op => op.state === state).length;
-  el.innerHTML = `<span class="sub">待保存 ${count("pending")} 项 · 保存成功 ${count("saved")} 项 · 保存失败 ${count("failed")} 项</span>` +
+  paintPanel(el, `<span class="sub">待保存 ${count("pending")} 项 · 保存成功 ${count("saved")} 项 · 保存失败 ${count("failed")} 项</span>` +
     (ops.some(op => op.state !== "saved") ? `<div class="sub">未保存的操作仅保留在本页，关闭或刷新前请等待保存成功，失败时点“重试保存”。</div>` : "") +
-    ops.filter(op => op.state === "failed").map(op => `<div class="acts">${ghSaveHTML(op.id)}<span class="sub">${esc(op.label)}：${esc(op.error)}</span><button class="b" data-retry-save="${esc(op.id)}">重试保存</button></div>`).join("");
+    ops.filter(op => op.state === "failed").map(op => `<div class="acts">${ghSaveHTML(op.id)}<span class="sub">${esc(op.label)}：${esc(op.error)}</span><button class="b" data-retry-save="${esc(op.id)}">重试保存</button></div>`).join(""));
 }
 function ghWrite(id, data) {
   ghSaveEpoch++;
@@ -2053,7 +2123,7 @@ function renderGhComputationStatus() {
   const invalid = matching.filter(x => ['invalid','needs_review'].includes(x.status));
   const failed = matching.filter(x => x.status === 'failed');
   let message;
-  if (ghComputation.status === 'checking') message = '正在核对入账、分数与风险档…';
+  if (ghComputation.status === 'checking' && ghComputeChecking) message = '正在核对入账、分数与风险档…';
   else if (ghComputation.error) message = ghComputation.error;
   else if (invalid.length) message = `计算已完成，${invalid.length} 条复核需要补齐或追加订正。`;
   else if (failed.length || r?.status === 'failed') message = '复核已经保存，本次入账或重算失败。';
@@ -2066,15 +2136,23 @@ function renderGhComputationStatus() {
   const researchPending = completed ? DATA.themes.filter(t => t.research_review?.has_new_ledger_evidence).map(t => t.theme) : [];
   const unsaved = [...ghSaves.values()].filter(op=>op.state!=="saved");
   const errors = unsaved.filter(op=>op.state==="failed").length;
+  // WebKit may push the focused input below the viewport when an error
+  // expands the sync panel. Measure only the current synchronous layout change.
+  const active = document.activeElement;
+  const anchor = active?.closest?.("#p-review") && active.getBoundingClientRect();
   $("#sync-summary").textContent = errors ? `保存失败 ${errors} 条，请展开重试。` :
     unsaved.length ? `正在保存 ${unsaved.length} 条，请勿关闭。` : message;
   if (unsaved.length || pending.length || invalid.length || failed.length || ghComputation.error || researchPending.length || ghComputation.status === "paused") $("#review-tools").open = true;
-  el.innerHTML = `<span class="sub">${esc(message)}</span>${stamp ? `<div class="sub">${esc(stamp)}${version ? ' · ' + esc(version) : ''}</div>` : ''}
-    <div class="acts"><button class="b" data-refresh-compute="1" ${ghComputation.status === 'checking' ? 'disabled' : ''}>刷新入账进度</button>
+  paintPanel(el, `<span class="sub">${esc(message)}</span>${stamp ? `<div class="sub">${esc(stamp)}${version ? ' · ' + esc(version) : ''}</div>` : ''}
+    <div class="acts"><button class="b" data-refresh-compute="1" aria-disabled="${ghComputeChecking}">刷新入账进度</button>
     ${(failed.length || r?.status === 'failed' || ghComputation.status === 'paused') ? '<button class="b" data-retry-compute="1">重试入账计算</button>' : ''}</div>
     ${ghComputation.status === 'paused' ? '<p class="sub">尚未取得匹配的完成回执，当前分数保留上次结果。切回页面或刷新进度后会继续核对；已保存记录不会因关闭本页而丢失。</p>' : ''}
     ${researchPending.length ? `<p class="sub">${esc(researchPending.join('、'))}：新证据已入账重算，主线研究待复检；上次研究日期保留。</p>` : ''}
-    ${invalid.map(item => `<p class="sub">${esc(item.error || '请核对原记录，已入账历史不会被静默覆盖。')}</p>`).join('')}`;
+    ${invalid.map(item => `<p class="sub">${esc(item.error || '请核对原记录，已入账历史不会被静默覆盖。')}</p>`).join('')}`);
+  if (anchor && active === document.activeElement && anchor.bottom > 0 && anchor.top < window.innerHeight) {
+    const shift = active.getBoundingClientRect().top - anchor.top;
+    if (Math.abs(shift) > 1) window.scrollBy(0, shift);
+  }
 }
 function ghReceiptError(receipt) {
   if (!receipt || receipt.schema_version !== 1 || !['completed','partial','failed'].includes(receipt.status) ||

@@ -121,3 +121,21 @@ test('failed, empty, duplicate, rolled back and missing storage data never advan
   h.click({group:"verify"});
   assert.match(h.body(),/data-id="sensitive-news-id"/);
 });
+
+test('same-batch polling preserves the first visit notice until storage or candidates change',async()=>{
+  const h=setup();
+  await h.run('DATA={candidates:[{id:"first"}],candidatesSha:"a",candidatesGenerated:"2026-12-21 06:31"};loadVisit()');
+  const before=[...h.store.values()][0];
+  await h.run('DATA={...DATA,candidates:[{id:"first"}]};loadVisit()');
+  assert.equal(h.run('newsVisit.at==null && newsVisit.source===DATA.candidates'),true);
+  assert.equal([...h.store.values()][0],before);
+  await h.run('DATA={...DATA,candidatesSha:"b",candidates:[{id:"first"},{id:"second"}]};loadVisit()');
+  assert.match(h.html(),/新增 1 条新闻/);
+  const other=setup();
+  await other.run('DATA={candidates:[{id:"first"}],candidatesSha:"a",candidatesGenerated:"2026-12-21 06:31"};loadVisit()');
+  const [key,raw]=[...other.store][0];
+  other.store.set(key,JSON.stringify({...JSON.parse(raw),at:1}));
+  await other.run('loadVisit()');
+  assert.equal(other.run('newsVisit.at'),1);
+  assert.deepEqual(other.saves,[]);
+});

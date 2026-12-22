@@ -198,3 +198,48 @@ test('an impossible applied-without-ledger receipt is rejected rather than claim
   const d=decision('A'),h=harness({initial:{A:d}});h.publish({items:{A:{decision:d,status:'applied',ledger:false}}});
   await h.check();assert.notEqual(h.stage('A').state,'synced');assert.match(h.state().ghComputation.error,/记录状态不符/);assert.equal(h.state().score,70);
 });
+
+test('a verified receipt never replaces unchanged review controls, even on the first poll',async()=>{
+  const h=harness();
+  h.run('renderAll()');
+  const panels=['#groups','#review-overview','#lampstrip','#lamps'];
+  h.run('renderLamps()');
+  for(const selector of panels){
+    const panel=h.node(selector),initial=panel.innerHTML;
+    Object.defineProperty(panel,'innerHTML',{get:()=>initial,set:()=>assert.fail('replaced '+selector)});
+  }
+  h.publish();
+  assert.equal(await h.check(),true);
+  assert.equal(h.state().score,82);
+  assert.equal(h.state().tier,2);
+  assert.equal(h.state().ghComputation.verified,true);
+  assert.equal(h.server.requests.every(r=>r.method==='GET'),true);
+});
+
+test('a changed panel restores only the same record and action, never another row or a later focus',()=>{
+  const h=harness();
+  h.run(`
+    document.body={};
+    const item=(id,act)=>({
+      tagName:'BUTTON',dataset:{act},getAttribute:()=>null,
+      closest:q=>q==='[data-id]'?{dataset:{id}}:null,
+      focus(options){if(options.preventScroll)document.activeElement=this;}
+    });
+    const oldButton=item('A','edit'), replacement=item('A','edit'), other=item('B','edit');
+    const neutral=document.querySelector('#groups');
+    Object.assign(neutral,{id:'groups',focus(){document.activeElement=this}});
+    const paint=(buttons,active)=>{
+      document.activeElement=active;
+      const panel={
+        id:'groups',contains:el=>el===oldButton,
+        set innerHTML(v){if(this.contains(document.activeElement))document.activeElement=document.body},
+        querySelectorAll:()=>buttons
+      };
+      paintPanel(panel,'new');
+    };
+  `);
+  assert.equal(h.run('paint([other,replacement],oldButton);document.activeElement===replacement'),true);
+  assert.equal(h.run('paint([other,item("A","reject")],oldButton);document.activeElement===neutral'),true);
+  assert.equal(h.run('paint([replacement,item("A","edit")],oldButton);document.activeElement===neutral'),true);
+  assert.equal(h.run('paint([replacement],other);document.activeElement===other'),true);
+});

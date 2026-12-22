@@ -160,3 +160,19 @@ test('private panels start hidden even while the active tab is selected', () => 
   assert.match(html, /#app\.locked \.tabs,\s*#app\.locked \.pane\s*\{display:none\}/);
   assert.match(html, /function start\(\)\s*\{\s*\$\("#app"\)\.classList\.remove\("locked"\)/);
 });
+
+test('a hidden change still invalidates a draft when the card markup is identical',()=>{
+  const h=harness([row('A')]);
+  h.run('canWrite=true;renderAll();reviewDrafts.set("A",{base:JSON.stringify(DATA.candidates[0])})');
+  const panel=h.node('#groups'),markup=panel.innerHTML;
+  let replacements=0;
+  Object.defineProperty(panel,'innerHTML',{get:()=>markup,set:html=>{assert.equal(html,markup);replacements++;}});
+  h.run('renderAll()');
+  assert.equal(replacements,0);
+  assert.equal(h.run('reviewDrafts.size'),1);
+  h.data.candidates[0].revision=2;
+  h.run('renderAll()');
+  assert.equal(replacements,1);
+  assert.equal(h.run('reviewDrafts.size'),0);
+  assert.deepEqual(h.writes,[]);
+});
