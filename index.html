@@ -42823,7 +42823,9 @@ details.tt[open] summary::before{content:"▾"}
         h('div',{class:'rp-grid'},items.map(i=>h('section',{class:'rp-item'},
           h('div',{class:'rp-line'},h('strong',null,i.title+' · '+i.r.tier+' 档'),h('b',null,i.progress)),
           h('p',{class:'rp-meta'},[states[i.r.status] || '状态待核',...i.dates].map(x=>h('span',null,x))),
-          h('p',null,i.r.reason || '依据待核'),
+          i.r.id==='legacy' && i.r.status==='held_pending_review' && view.legacyTier!==null && view.legacyTier<i.r.tier
+            ? h('p',null,'本期单独计算为 '+view.legacyTier+' 档。解除证据尚未确认，原约束仍保留 '+i.r.tier+' 档。')
+            : h('p',null,i.r.reason || '依据待核'),
           i.r.tier>0 ? h('p',null,h('strong',null,'解除条件　'),i.r.release_condition || '待核') : null
         ))))));
   }

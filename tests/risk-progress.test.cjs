@@ -78,3 +78,18 @@ test('a previous risk episode cannot announce a new reduction',()=>{
   render(x,root);
   assert.doesNotMatch(flat(root),/2026-01-17|已降至/);
 });
+
+test('legacy standalone tier and the still-held floor are separate and unknown evidence is never a zero',()=>{
+  const x=fixture(), root=h('div'), d=x.signals.derisk;
+  d.legacy={tier:0};
+  d.control.reasons.push({id:'legacy',label:'旧规则风险约束',tier:1,status:'held_pending_review',
+    reason:'本期原判定',release_condition:'检查触发原因'});
+  x.signals.riskProgress.dates.legacy={triggeredOn:'2026-01-02',loweredOn:null,confirmedOn:[]};
+  render(x,root);
+  assert.match(flat(root),/本期单独计算为 0 档。解除证据尚未确认，原约束仍保留 1 档。/);
+  assert.match(flat(root),/检查触发原因/);
+  delete d.legacy;
+  render(x,root);
+  assert.doesNotMatch(flat(root),/本期单独计算/);
+  assert.match(flat(root),/本期原判定/);
+});
