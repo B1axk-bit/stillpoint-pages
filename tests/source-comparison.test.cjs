@@ -80,3 +80,12 @@ test('gaps only use the explicit source status and search leaves all originals i
   assert.equal(sourceSubset(list,'','all','没有这项').length,0);
   assert.equal(JSON.stringify(list),before);
 });
+
+test('manual source batches match only their own snapshot minute',()=>{
+  const current={...am,id:'source_20280302_1353_fx'}, prior={...am,id:'source_20280302_1018_fx'};
+  const key=editionStamp('2028-03-02 周四盘中 · 手动更新 13:53');
+  assert.equal(key,'source_20280302_1353_');
+  assert.equal(sourceWhen(current),'2028-03-02 13:53 手动快照');
+  assert.deepEqual(sourceSubset([am,prior,current,pm],key,'edition',''),[current]);
+  assert.equal(editionStamp('2028-03-02 手动更新 24:60'),'');
+});
