@@ -615,6 +615,16 @@ em.ai{font-style:normal;font-family:var(--f-mono);font-size:10.5px;letter-spacin
 .panel-h{display:flex;flex-direction:column;gap:4px}
 .panel-h h3{font-size:16.5px;font-weight:700}
 .panel-h p{font-size:13px;color:var(--ink-2);line-height:1.6}
+#ashare-breadth{min-width:0;scroll-margin-top:112px}
+#ashare-breadth .stack i.flat{background:var(--muted)}
+#ashare-breadth .stack-l{gap:4px;flex-wrap:wrap}
+#ashare-breadth .stack-l span{white-space:nowrap}
+.breadth-detail{font-size:12px;line-height:1.6}
+.breadth-detail summary{min-height:44px;line-height:20px;padding:12px 0;cursor:pointer;color:var(--ink-2)}
+.breadth-detail summary:focus-visible{outline:2px solid currentColor;outline-offset:2px}
+.breadth-row{border-top:1px solid var(--line);padding:7px 0;font-variant-numeric:tabular-nums}
+.breadth-row div:first-child{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap}
+.breadth-row span{color:var(--muted)}
 .mini{display:flex;flex-direction:column;gap:6px}
 .mini-h{display:flex;justify-content:space-between;align-items:baseline;gap:8px;flex-wrap:wrap;font-size:13px}
 .mini-h span{font-size:12px;color:var(--muted)}
@@ -4043,14 +4053,42 @@ details.tt[open] summary::before{content:"▾"}
     "src": "各地按当地交易日和同一指数比较。美股按常规交易时段计算。"
   },
   "ashare": {
-    "title": "22日收盘与盘中涨跌家数",
+    "title": "22日沪深收盘与行业表现",
     "sub": "12月22日，上证指数收于3,603.06点（−0.58%），深证综指收于2,030.19点（−1.70%）。恒生指数收于22,230.68点（+0.07%），恒生科技指数跌2.66%。",
     "breadth": {
-      "date": null,
-      "observedAt": "2026-12-22 13:54",
-      "up": 1281,
-      "down": 3875,
-      "note": "22日13:54盘中旧值，收盘家数未核实。另有136只持平，不含北交所。"
+      "up": 1060,
+      "down": 4132,
+      "flat": 100,
+      "date": "2026-12-22",
+      "phase": "close",
+      "observedAt": "2026-12-22T16:11:57+08:00",
+      "checkedAt": "2026-12-22T22:19:56+08:00",
+      "route": "mobile",
+      "source": "东财移动版 · 备用已核",
+      "failure": "主源 HTTP 502",
+      "rows": [
+        {
+          "code": "000001",
+          "name": "上证指数",
+          "up": 520,
+          "down": 1788,
+          "flat": 45,
+          "amount_yi": 6441.9,
+          "quote_at": "2026-12-22T16:11:57+08:00",
+          "observed_at": "2026-12-22 16:11"
+        },
+        {
+          "code": "399106",
+          "name": "深证综指",
+          "up": 540,
+          "down": 2344,
+          "flat": 55,
+          "amount_yi": 7898.3,
+          "quote_at": "2026-12-22T16:11:06+08:00",
+          "observed_at": "2026-12-22 16:11"
+        }
+      ],
+      "note": "收盘 · 沪深指数口径，不含北交所"
     },
     "pairs": [
       {
@@ -4121,7 +4159,7 @@ details.tt[open] summary::before{content:"▾"}
       "电子信息 -3.40%",
       "玻璃行业 -2.99%"
     ],
-    "src": "新浪49个行业中6个上涨、43个下跌，已核对12只领涨股的价格和日期。东方财富上证指数与深证综指的涨跌家数取22日13:54盘中旧值，收盘家数未核实。",
+    "src": "新浪49个行业中6个上涨、43个下跌，已核对12只领涨股的价格和日期。沪深收盘涨跌家数按上证指数与深证综指分别核对，不含北交所。",
     "capitalFlow": {
       "source": "东方财富Choice公开大盘资金流向（订单分类估算）",
       "source_url": "https://data.eastmoney.com/zjlx/dpzjlx.html",
@@ -18356,13 +18394,17 @@ details.tt[open] summary::before{content:"▾"}
         "id": "source_20261222_2144_breadth",
         "name": "沪深涨跌家数",
         "date": "2026-12-22",
-        "status": "partial",
-        "label": "收盘待核",
-        "detail": "东财涨跌家数接口返回502。13:54沪深1,281家涨、3,875家跌、136家平，均为盘中记录。收盘成交额由腾讯与新浪另核。",
+        "label": "东财移动版 · 备用已核 · 收盘",
+        "status": "mirror_verified",
+        "detail": "2026-12-22 收盘，涨 1,060 家、跌 4,132 家、平 100 家。东财移动版 · 备用已核，12/22 22:19 核对。主源 HTTP 502。上证指数与深证综指，不含北交所。",
         "links": [
           {
-            "label": "东财行情",
-            "url": "https://quote.eastmoney.com/center/hszs.html"
+            "label": "上证指数",
+            "url": "https://quote.eastmoney.com/zs000001.html"
+          },
+          {
+            "label": "深证综指",
+            "url": "https://quote.eastmoney.com/zs399106.html"
           }
         ]
       }
@@ -60961,16 +61003,42 @@ details.tt[open] summary::before{content:"▾"}
 
     var a = D.ashare, ab = $('ev-ashare');
     ab.appendChild(cHead('A 股', a.title, a.sub));
-    var tot = a.breadth.up + a.breadth.down;
-    if (a.breadth.down == null) ab.appendChild(h('div', {class: 'mini'},
-      h('div', {class: 'mini-h'}, h('b', null, '涨跌家数'), h('span', null, a.breadth.note)),
-      h('div', {class: 'stack-l'}, h('span', null, '涨 ', h('b', null, '超过 ' + num(a.breadth.up, 0))), h('span', null, '跌 ', h('b', null, '没报')))));
-    else ab.appendChild(h('div', {class: 'mini'},
-      h('div', {class: 'mini-h'}, h('b', null, '涨跌家数'), h('span', null, a.breadth.note)),
-      h('div', {class: 'stack', role: 'img', 'aria-label': '上涨 ' + a.breadth.up + ' 家，下跌 ' + a.breadth.down + ' 家'},
-        h('i', {class: 'pos', style: 'width:' + (a.breadth.up / tot * 100) + '%', tabindex: '0', 'data-tip': a.breadth.up + ' 家|上涨'}),
-        h('i', {class: 'neg', style: 'width:' + (a.breadth.down / tot * 100) + '%', tabindex: '0', 'data-tip': num(a.breadth.down, 0) + ' 家|下跌'})),
-      h('div', {class: 'stack-l'}, h('span', null, '涨 ', h('b', null, String(a.breadth.up))), h('span', null, '跌 ', h('b', null, num(a.breadth.down, 0))))));
+    if (a.breadth.route && a.breadth.rows) {
+      var b = a.breadth, phase = b.phase === 'close' ? '收盘' : '盘中';
+      var groups = [['上涨', b.up, 'pos'], ['平盘', b.flat, 'flat'], ['下跌', b.down, 'neg']];
+      var total = b.up + b.flat + b.down;
+      var stamp = b.date.slice(5).replace('-', '/') + ' ' + phase;
+      var breakdown = h('details', {class:'breadth-detail'},
+        h('summary', null, b.source + ' · 分市明细'));
+      b.rows.forEach(function(r) {
+        breakdown.appendChild(h('div', {class:'breadth-row'},
+          h('div', null, h('b',null,r.name + ' ' + r.code), h('span',null,'报价 ' + r.quote_at.slice(11,19))),
+          h('div',null,'涨 ' + num(r.up,0) + '　平 ' + num(r.flat,0) + '　跌 ' + num(r.down,0))));
+      });
+      breakdown.appendChild(h('p',{class:'mini-n'},b.checkedAt.slice(5,10).replace('-','/')+' '+b.checkedAt.slice(11,16)
+        + ' 核对。' + (b.failure ? b.failure + '。' : '') + '按上证指数与深证综指统计，不含北交所。'));
+      ab.appendChild(h('div', {class:'mini', id:'ashare-breadth'},
+        h('div', {class:'mini-h'}, h('b',null,'沪深涨跌家数'), h('span',null,stamp + ' · ' + num(total,0) + ' 家')),
+        h('div',{class:'stack', 'aria-hidden':'true'},groups.filter(g=>g[1]>0).map(g=>
+          h('i',{class:g[2],style:'flex:'+g[1]+' 1 0'}))),
+        h('div',{class:'stack-l'},groups.map(g=>h('span',null,g[0]+' ',h('b',null,num(g[1],0))))),
+        breakdown));
+    } else if (a.breadth.up == null) {
+      ab.appendChild(h('div', {class:'mini', id:'ashare-breadth'},
+        h('div', {class:'mini-h'}, h('b',null,'沪深涨跌家数'), h('span',null,'待核')),
+        h('p', {class:'mini-n'}, a.breadth.note || '未取得同一时段的沪深两市读数。')));
+    } else {
+      var tot = a.breadth.up + a.breadth.down;
+      if (a.breadth.down == null) ab.appendChild(h('div', {class: 'mini'},
+        h('div', {class: 'mini-h'}, h('b', null, '涨跌家数'), h('span', null, a.breadth.note)),
+        h('div', {class: 'stack-l'}, h('span', null, '涨 ', h('b', null, '超过 ' + num(a.breadth.up, 0))), h('span', null, '跌 ', h('b', null, '没报')))));
+      else ab.appendChild(h('div', {class: 'mini'},
+        h('div', {class: 'mini-h'}, h('b', null, '涨跌家数'), h('span', null, a.breadth.note)),
+        h('div', {class: 'stack', role: 'img', 'aria-label': '上涨 ' + a.breadth.up + ' 家，下跌 ' + a.breadth.down + ' 家'},
+          h('i', {class: 'pos', style: 'width:' + (a.breadth.up / tot * 100) + '%', tabindex: '0', 'data-tip': a.breadth.up + ' 家|上涨'}),
+          h('i', {class: 'neg', style: 'width:' + (a.breadth.down / tot * 100) + '%', tabindex: '0', 'data-tip': num(a.breadth.down, 0) + ' 家|下跌'})),
+        h('div', {class: 'stack-l'}, h('span', null, '涨 ', h('b', null, String(a.breadth.up))), h('span', null, '跌 ', h('b', null, num(a.breadth.down, 0))))));
+    }
     a.pairs.forEach(function(p, pairIndex){
       var rows = p.rows.map(function(r){
         var val = (r.approx ? '≈' : '') + auto(r.v);
@@ -62241,7 +62309,7 @@ details.tt[open] summary::before{content:"▾"}
     const breadth=data?.ashare?.breadth;
     const known=(v)=>Number.isSafeInteger(v) && v>=0;
     const during=monitorDay(breadth?.date) && breadth.date>asia && breadth.date===cutoff;
-    const hasBreadth=monitorDay(asia) && (breadth?.date===asia||during) && monitorDay(cutoff) && asia<=cutoff &&
+    const hasBreadth=(!breadth?.phase||breadth.phase===(during?'intraday':'close')) && monitorDay(asia) && (breadth?.date===asia||during) && monitorDay(cutoff) && asia<=cutoff &&
       prior.batch_slot && prior.batch_slot===snap?.batch_slot && snap.snap===asof &&
       known(breadth?.up) && known(breadth?.down) && breadth.up+breadth.down>0;
     const f=data?.ashare?.capitalFlow, flow=capitalFlowModel(f);
@@ -62259,7 +62327,7 @@ details.tt[open] summary::before{content:"▾"}
     return [
       ['gap','修复背离',latest&&!latest.gap?date(latest.to)+' 美股 · 跑输标普 '+latest.legs.filter(x=>x.lag).length+'/3':'美股同日数据待核',
         latest&&!latest.gap?'VIX '+(latest.fell?'回落':latest.last>latest.first?'上升':'持平')+' · 绝对下跌 '+latest.legs.filter(x=>x.down).length+'/3':'核对 VIX 与标普走势'],
-      ['stage','A 股阶段',hasBreadth?date(breadth.date)+(during?' 盘中':'')+' · '+count(breadth.up)+' 涨 / '+count(breadth.down)+' 跌':'A 股涨跌家数待核',
+      ['stage','A 股阶段',hasBreadth?date(breadth.date)+(during?' 盘中':breadth.phase==='close'?' 收盘':'')+' · '+count(breadth.up)+' 涨 / '+count(breadth.down)+' 跌':'A 股涨跌家数待核',
         '结合隐含波动率和融资压力复核'],
       ['fund','ETF 资金',hasFlow?date(flow.date)+' · 沪深订单估算 '+net+' 亿元'+
         (flow.backup?'（备用已核）':flow.status==='carried'?'（旧日）':flow.status==='partial'?'（部分）':''):'沪深订单净额待核',

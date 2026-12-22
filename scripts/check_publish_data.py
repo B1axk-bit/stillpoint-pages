@@ -1016,11 +1016,169 @@ def verify_vix_source(page, root):
     return ['未能从已核对的波动率原件逐日复算']
 
 
-def validate_watch_breadth(page, extra):
+BREADTH_KIND = 'eastmoney_index_breadth'
+BREADTH_LABELS = {'list': '东财指数列表', 'mobile': '东财移动版', 'detail': '东财分市行情'}
+
+
+def _breadth_id(label):
+    manual = re.fullmatch(r'(\d{4})-(\d{2})-(\d{2})\s+.*手动更新\s+([01]\d|2[0-3]):([0-5]\d)', label)
+    if manual:
+        return 'source_%s%s%s_%s%s_breadth' % manual.groups()
+    slot = re.match(r'(\d{4})-(\d{2})-(\d{2})\s+.*?(早轮|午轮)', label)
+    if slot:
+        return 'source_' + ''.join(slot.groups()[:3]) + ('_AM_' if slot[4] == '早轮' else '_PM_') + 'breadth'
+    return 'ashare_breadth'
+
+
+def _breadth_archive(root, raw, first, checked):
+    # Other scoped checks may have carried a genuine earlier item into a new file.
+    for day in (checked.date(), checked.date() - dt.timedelta(days=1)):
+        for path in Path(root, 'snapshots').glob(f'extra_{day:%Y%m%d}_????.json'):
+            try:
+                start = dt.datetime.strptime(path.stem, 'extra_%Y%m%d_%H%M').replace(tzinfo=BJ)
+                if start > first or path.is_symlink():
+                    continue
+                snap = json.loads(path.read_bytes())
+                scope = snap.get('collection_scope')
+                if (scope in ('all', 'breadth-only') and snap['retrieved_at'] == start.strftime('%Y-%m-%d %H:%M')
+                        and (scope == 'all' or set(snap['feeds']) == {'ashare_breadth'})
+                        and json.dumps(snap['feeds']['ashare_breadth'], sort_keys=True) == json.dumps(raw, sort_keys=True)):
+                    return True
+            except (OSError, ValueError, KeyError, TypeError, AttributeError):
+                continue
+    return False
+
+
+def project_breadth(raw, root=None, edition=''):
+    """Reconstruct only public fields from one complete route, keeping receipts private."""
+    checked = _bjt(raw['retrieved_at'])
+    routes = {
+        'list': ['https://push2delay.eastmoney.com/api/qt/ulist.np/get?' + urllib.parse.urlencode(
+            dict(secids='1.000001,0.399106', fields='f12,f14,f104,f105,f106,f124,f6', fltt=2))],
+        'mobile': ['https://emdatah5.eastmoney.com/dc/ZJLX/getZDYLBData?' + urllib.parse.urlencode(
+            dict(fields='f2,f3,f6,f12,f13,f14,f18,f104,f105,f106,f124', pn=1, pz=2, fid='f6',
+                 po=1, fs='i:1.000001,i:0.399106', ut=''))],
+        'detail': ['https://push2delay.eastmoney.com/api/qt/stock/get?' + urllib.parse.urlencode(
+            dict(secid=sid, fields='f57,f58,f107,f43,f48,f86,f113,f114,f115', fltt=2))
+            for sid in ('1.000001', '0.399106')]
+    }
+    route, receipts = raw['route'], raw['receipts']
+    if (raw['source_kind'] != BREADTH_KIND or raw['ok'] is not True or raw['status'] != 'ok'
+            or raw['unit'] != '只下跌' or raw['url'] != routes[route][0]
+            or raw.get('carried') or checked > dt.datetime.now(BJ) or checked.isoformat() != raw['retrieved_at']
+            or [r['url'] for r in receipts] != routes[route]
+            or [f['route'] for f in raw['failures']] != list(routes)[:list(routes).index(route)]):
+        raise ValueError('来源或回退顺序异常')
+    times = [_bjt(x['at']) for x in raw['failures'] + receipts]
+    if times != sorted(times) or times[-1] > checked or (checked - times[0]).total_seconds() > 120:
+        raise ValueError('读取时点异常')
+    if root is not None:
+        if not _breadth_archive(root, raw, times[0], checked):
+            raise ValueError('缺少本次独立日期归档')
+        calendar = json.loads((Path(root) / 'analysis/research-calendar.json').read_bytes())
+        days = calendar['sessions']
+        today = checked.date().isoformat()
+        trading = today in days and checked.time() >= dt.time(9, 30)
+        if (calendar['market'] != '沪深 A 股' or not calendar.get('source')
+                or not days or days != sorted(set(days)) or not days[0] <= today <= days[-1]
+                or raw['date'] != (today if trading else max(day for day in days if day < today))
+                or raw['phase'] != ('intraday' if trading and checked.time() < dt.time(15) else 'close')):
+            raise ValueError('沪深目标交易日不符')
+    gaps = []
+    for attempt in raw['failures']:
+        if not re.fullmatch(r'HTTP [1-5][0-9]{2}|网络连接失败|指数身份、时点或字段未通过校验', attempt['error']):
+            raise ValueError('备用原因异常')
+        gaps.append(('主源' if not gaps else '移动版') + ' ' + attempt['error'])
+    data = []
+    for receipt in receipts:
+        body = receipt['body'].encode()
+        if not 0 < len(body) <= 16384 or hashlib.sha256(body).hexdigest() != receipt['sha256']:
+            raise ValueError('响应指纹异常')
+        payload = json.loads(body)
+        if type(payload['rc']) is not int or payload['rc'] != 0:
+            raise ValueError('行情返回错误')
+        data.append(payload['data'])
+    single = route == 'detail'
+    if not single:
+        if data[0].get('total', 2) != 2:
+            raise ValueError('市场数有误')
+        data = sorted(data[0]['diff'], key=lambda item: item['f12'])
+    if len(data) != 2:
+        raise ValueError('分市不完整')
+    rows, stamps = [], []
+    for i, (code, name) in enumerate([('000001', '上证指数'), ('399106', '深证综指')]):
+        item = data[i]
+        fields = (57, 58, 113, 114, 115, 86, 48) if single else (12, 14, 104, 105, 106, 124, 6)
+        symbol, label, up, down, flat, ts, amount = (item['f'+str(k)] for k in fields)
+        venue = item['f107'] if single else item.get('f13', 1-i if route == 'list' else None)
+        if ((symbol, label, venue) != (code, name, 1-i) or type(venue) is not int
+                or not all(type(n) is int and n >= 0 for n in (up, down, flat, ts))
+                or not 1000 <= up+down+flat < 10000 or up+down < 1
+                or type(amount) not in (float, int) or not 1e6 <= amount < 1e14):
+            raise ValueError('市场或读数无效')
+        if route != 'list':
+            price = item['f43' if single else 'f2']
+            if type(price) not in (int, float) or not math.isfinite(price) or price <= 0:
+                raise ValueError('指数点位不可用')
+        quote = dt.datetime.fromtimestamp(ts, BJ)
+        if raw['phase'] == 'intraday':
+            lunch = dt.time(11, 30) <= checked.time() < dt.time(13, 3) and quote.time() >= dt.time(11, 29)
+            if (checked.date() != quote.date() or checked.time() >= dt.time(15)
+                    or ((checked - quote).total_seconds() > 180 and not lunch)):
+                raise ValueError('盘中报价滞后')
+        if (quote > _bjt(receipts[i if single else 0]['at']) or quote.date().isoformat() != raw['date']
+                or quote.time() < dt.time(9, 30) or quote.weekday() > 4
+                or raw['phase'] != ('close' if quote.time() >= dt.time(15) else 'intraday')):
+            raise ValueError('行情时段或日期错误')
+        stamps.append(quote)
+        rows.append(dict(code=code, name=name, up=up, down=down, flat=flat, amount_yi=round(amount/1e8, 1),
+                         quote_at=quote.isoformat(), observed_at=quote.strftime('%Y-%m-%d %H:%M')))
+    counts = {k: sum(r[k] for r in rows) for k in ('up', 'down', 'flat')}
+    if (abs((stamps[0]-stamps[1]).total_seconds()) > 120
+            or json.dumps(rows, sort_keys=True) != json.dumps(raw['rows'], sort_keys=True)
+            or any(type(raw[k]) is not int or counts[k] != raw[k] for k in counts)
+            or type(raw['value']) is not int or raw['value'] != counts['down']):
+        raise ValueError('分市时间或合计错误')
+    phase = '收盘' if raw['phase'] == 'close' else '盘中'
+    source = BREADTH_LABELS[route] + (' · 备用已核' if gaps else '')
+    failure = '，'.join(gaps)
+    public = dict(counts, date=raw['date'], phase=raw['phase'], observedAt=max(stamps).isoformat(),
+                  checkedAt=raw['retrieved_at'], route=route, source=source, failure=failure, rows=rows,
+                  note=phase + ' · 沪深指数口径，不含北交所')
+    detail = (f"{raw['date']} {phase}，涨 {counts['up']:,} 家、跌 {counts['down']:,} 家、平 {counts['flat']:,} 家。"
+              f"{source}，{checked:%m/%d %H:%M} 核对。"
+              + (failure + '。' if failure else '') + '上证指数与深证综指，不含北交所。')
+    health = dict(id=_breadth_id(edition), name='沪深涨跌家数', date=raw['date'], label=source + ' · ' + phase,
+                  status='primary' if not gaps else 'mirror_verified', detail=detail,
+                  links=[dict(label='上证指数', url='https://quote.eastmoney.com/zs000001.html'),
+                         dict(label='深证综指', url='https://quote.eastmoney.com/zs399106.html')])
+    return {'breadth': public, 'health': health}
+
+
+def validate_watch_breadth(page, extra, data_root=None):
     b = (page.get('ashare') or {}).get('breadth') or {}
-    if b.get('date') is None:  # UI shows unavailable, never infer a date from other Asian markets.
-        return []
     raw = (extra.get('feeds') or {}).get('ashare_breadth') or {}
+    if (raw.get('source_kind') == BREADTH_KIND or 'route' in b or extra.get('collection_scope') == 'breadth-only'):
+        if (raw.get('ok') is False and all(b.get(k) is None for k in ('date', 'up', 'down', 'flat', 'rows', 'route'))
+                and raw.get('value') is None):
+            return []  # Preserve the old observation separately, without making it current.
+        try:
+            expected = project_breadth(raw, data_root, page.get('edition', {}).get('label', ''))
+            health, = (x for x in page['dataHealth']['items'] if x.get('id') == expected['health']['id'])
+            last = page['source_history'][-1]['current_Asia_completed_date']
+            asof = _bjt(page['mainline']['review']['asof'])
+            if (json.dumps(b, sort_keys=True) != json.dumps(expected['breadth'], sort_keys=True)
+                    or health != expected['health']
+                    or _bjt(b['observedAt']) > asof
+                    or (b['phase'] == 'close' and b['date'] != last)
+                    or (b['phase'] == 'intraday' and not (last < b['date'] == asof.date().isoformat()
+                                                        and asof.time() < dt.time(15)))):
+                return ['沪深涨跌平家数、来源或盘中与收盘时段不符']
+            return []
+        except (KeyError, IndexError, AttributeError, ValueError, TypeError, OverflowError, OSError):
+            return ['沪深涨跌家数缺少可复算的同日双市原件或来源说明']
+    if b.get('date') is None:
+        return []
     if any(b.get(key) != raw.get(key) for key in ('date', 'up', 'down')):
         return ['涨跌家数或观测日期与同一份沪深原件不一致']
     return []
@@ -1043,7 +1201,7 @@ def validate(page, latest, snapshot, extra, production=True, *, data_root=None):
     issues.extend(validate_risk_progress(signals, mainline, theme, latest))
     if 'supplyChain' in page:
         issues.extend(validate_supply_chain(page['supplyChain'], page))
-    issues.extend(validate_watch_breadth(page, extra))
+    issues.extend(validate_watch_breadth(page, extra, data_root))
     if 'marketVix' in page:
         issues.extend(validate_vix(page))
     elif production and 'marketDivergence' in page:
@@ -1130,6 +1288,8 @@ def main():
     parser.add_argument('--page', default=str(Path(__file__).resolve().parents[1] / 'index.html'))
     parser.add_argument('--data-root', required=True)
     parser.add_argument('--allow-preview', action='store_true')
+    parser.add_argument('--project-breadth', action='store_true',
+                        help='Print checked public breadth and source fields from the paired index receipts')
     parser.add_argument('--project-vix', type=Path, metavar='CSV',
                         help='Print only the checked marketVix field from an archived Cboe response')
     args = parser.parse_args()
@@ -1139,6 +1299,11 @@ def main():
         raise SystemExit('page-data必须恰好一份')
     root = Path(args.data_root)
     read = lambda p: json.loads(p.read_text(encoding='utf-8'))
+    if args.project_breadth:
+        raw = read(root / 'snapshots/extra_latest.json')['feeds']['ashare_breadth']
+        print(json.dumps(project_breadth(raw, root, json.loads(matches[0])['edition']['label']),
+                         ensure_ascii=False, indent=2))
+        return
     if args.project_vix:
         prices = json.loads(matches[0])['marketDivergence']
         try:
