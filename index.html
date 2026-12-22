@@ -1409,6 +1409,122 @@ details.tt[open] summary::before{content:"▾"}
 .mon-recent>div{display:flex;flex-wrap:wrap;gap:2px 10px;justify-content:space-between;align-items:center;margin-top:4px;color:var(--ink-2)}
 .mon-recent button{border:none;padding:4px 0;color:var(--brass);font-weight:600}
 .mon-recent button:hover{text-decoration:underline}
+/* Operating milestones and price recovery */
+.hero .watch-jumps{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}
+.hero .watch-jumps a{min-height:38px;font-size:13px}
+.watch-jumps a::after{content:"↓";font-weight:400}
+.panel-track{border-radius:13px;padding:18px 22px;margin-top:14px;min-width:0;font-variant-numeric:tabular-nums}
+.panel-track h2{font:700 18px/1.45 var(--f-body)}
+.panel-track h3{font:600 15px/1.55 var(--f-body)}
+.panel-track header,.track-bar,.track-name,.track-legend,.track-note,.life-choice{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.panel-track header,.track-name,.track-note,.life-choice{justify-content:space-between}
+.track-minor,.panel-track small,.track-legend,.track-note{font-size:13px;color:var(--ink-2)}
+.track-intro{margin:7px 0 12px}
+.track-bar{gap:5px}
+.panel-track button,.panel-track select{background:var(--surface);border:1px solid var(--line);color:var(--ink);font:500 13px/1.5 var(--f-body);min-width:0;max-width:100%;min-height:40px;border-radius:8px;padding:7px 10px;cursor:pointer}
+.track-bar button{min-width:40px}
+.panel-track select{background-color:var(--surface-2);font-variant-numeric:tabular-nums}
+.panel-track button:disabled{opacity:.48;cursor:default}
+.panel-track button:not(:disabled):hover,.panel-track select:hover{border-color:var(--brass-hi)}
+.panel-track button[aria-pressed=true]{background:var(--brass-tint);border-color:var(--brass);box-shadow:inset 0 2px var(--brass)}
+.panel-track button:focus-visible,.panel-track select:focus-visible{outline:2px solid var(--ser);outline-offset:2px}
+.track-choices{display:grid;gap:9px}
+#chain-stages{grid-template-columns:repeat(4,minmax(0,1fr))}
+#low-symbols{grid-template-columns:repeat(3,minmax(0,1fr))}
+.track-choices button{display:flex;flex-direction:column;text-align:left;gap:5px;padding:12px 14px;font-size:14px;overflow-wrap:anywhere}
+.track-choices button>span{width:100%}
+.track-choices strong{font-size:16px}
+.track-choices .track-name{gap:2px 7px}
+.track-name small{font-size:12px}
+.track-new{border-radius:4px;background:var(--brass-wash);padding:1px 6px;color:var(--brass);font-weight:600}
+.chain-breakdown{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:16px;margin:12px 0}
+.chain-breakdown div{padding-left:14px;border-left:2px solid var(--line)}
+.chain-breakdown div:last-child{border-color:var(--brass-hi)}
+.chain-breakdown dt{font-weight:600;font-size:13px;color:var(--ink-2);margin-bottom:4px}
+.chain-breakdown div:last-child dt{color:var(--brass)}
+.chain-breakdown dd{margin:0;font-size:14px;line-height:1.7}
+#chain-focus,#low-focus{margin-top:14px}
+#chain-focus h3,#low-focus h3{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 10px}
+#chain-focus h3 small,#low-focus h3 small{font-weight:400}
+.chain-sources{border-top:1px solid var(--grid);display:flex;align-items:center;flex-wrap:wrap;gap:0 16px;padding-top:4px}
+.chain-sources a{overflow-wrap:anywhere}
+.track-note{margin-top:6px}
+.panel-track .low-indicator{color:var(--brass);font-weight:600}
+.low-facts{display:flex;flex-wrap:wrap;gap:3px 16px;margin:8px 0;font-size:14px}
+.low-facts b{font-weight:600}
+.low-chart{border-block:1px solid var(--grid);padding:10px 0}
+.low-chart svg{display:block;width:100%;height:108px;overflow:visible}
+.low-chart .axis{display:flex;justify-content:space-between;gap:5px;color:var(--ink-2);font-size:12px}
+.track-legend{font-size:12px;margin-bottom:6px}
+.track-legend i{display:inline-block;width:15px;margin:0 5px 3px 0;border-top:2px solid var(--ser)}
+.track-legend .low{border-color:var(--ink-2)}
+.track-legend .line{border-top:2px dashed var(--brass)}
+.panel-track details{margin-top:8px}
+.panel-track summary{color:var(--brass);font-weight:600;cursor:pointer;min-height:40px;padding-block:10px;font-size:13px}
+.panel-track table{width:100%;border-collapse:collapse;font-size:13px}
+.panel-track td,.panel-track th{border-top:1px solid var(--grid);text-align:right;padding:6px 0;white-space:nowrap}
+.panel-track tbody th{text-align:left}
+.panel-track th{font-weight:500}
+.panel-track thead th{color:var(--ink-2)}
+.panel-track thead th:first-child{text-align:left}
+.panel-track .low-audit{font-size:13px;color:var(--ink-2);margin:0 0 8px;line-height:1.75}
+@media(max-width:900px){
+  #chain-stages{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .track-choices button{padding:10px}
+  .chain-breakdown{gap:12px}
+}
+@media(max-width:720px){
+  .panel-track{padding:15px;margin-top:12px}
+  .panel-track h2{font-size:16px}
+  .track-choices strong,.panel-track h3{font-size:14px}
+  .track-choices button,.low-facts{font-size:13px}
+  .track-choices{gap:6px}
+  .chain-breakdown{grid-template-columns:1fr;gap:10px;margin:10px 0}
+  .chain-breakdown div{padding-left:10px}
+  .chain-breakdown dd{font-size:13px}
+  .chain-breakdown dt{margin-bottom:2px}
+  #low-symbols{grid-template-columns:1fr}
+  #low-symbols button{display:grid;grid-template-columns:1fr auto;gap:3px 7px;align-items:baseline}
+  #low-symbols .track-name{grid-column:1/-1;grid-row:1}
+  #low-symbols button small{grid-column:1/-1;grid-row:3}
+  #low-symbols .low-result{grid-column:1/-1}
+  .panel-track button,.panel-track select{min-height:44px}
+  .track-minor,.panel-track small,.track-note,.panel-track .low-audit{font-size:12px}
+  .panel-track .track-bar{display:grid;grid-template-columns:44px minmax(0,1fr) 44px auto;width:100%}
+  .track-bar select{text-align:center;padding-inline:4px;width:100%}
+  .track-intro{margin:6px 0 10px}
+  .panel-track .life-choice select{flex:1;min-width:min(100%,165px)}
+  .hero .watch-jumps{display:grid;grid-template-columns:repeat(4,auto);gap:3px;justify-content:space-between}
+  .hero .watch-jumps a{font-size:13px;min-height:42px;gap:2px}
+  .panel-track table{font-size:12px}
+}
+@media(max-width:374px){
+  .panel-track{padding:12px}
+  .panel-track .track-bar{grid-template-columns:40px minmax(0,1fr) 40px auto;gap:4px}
+  .track-bar button{padding-inline:7px}
+  .track-choices button{padding:8px}
+  .hero .watch-jumps a::after{display:none}
+  .panel-track table{font-size:11.5px}
+}
+.life-plot{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px}
+.life-plot>div:first-child{height:108px;display:flex;flex-direction:column;justify-content:space-between;font:11px/16px var(--f-mono);text-align:right;color:var(--ink-2)}
+.panel-track .low-table tr>*:last-child{white-space:normal;max-width:6em}
+.panel-track .low-table summary{min-height:44px}
+.panel-track .low-result{line-height:1.5}
+
+.low-code{display:none}
+@media(max-width:560px){
+  .low-full{display:none}
+  .low-code{display:inline}
+  .panel-track .low-table tr>*+*{padding-left:5px}
+  .panel-track .low-table th,.panel-track .low-table td{font-size:12px}
+}
+/* Native picker stays available while the entire field remains a touch target. */
+.panel-track select{-webkit-appearance:none;appearance:none;background-image:linear-gradient(45deg,transparent 50%,var(--ink-2) 50%),linear-gradient(135deg,var(--ink-2) 50%,transparent 50%);background-position:right 15px center,right 10px center;background-repeat:no-repeat;background-size:5px 5px;padding-right:30px;text-overflow:ellipsis}
+@media(max-width:720px){
+  .panel-track select{height:44px}
+  .track-bar select{padding-left:7px;padding-right:20px;background-position:right 11px center,right 6px center}
+}
 </style>
 </head>
 <body>
@@ -1465,6 +1581,12 @@ details.tt[open] summary::before{content:"▾"}
           <a href="#paths" data-go="paths">查看情景与路标 <span aria-hidden="true">↗</span></a>
         </div>
         <div class="v-meta" id="v-meta"></div>
+        <nav class="watch-jumps" aria-label="盯盘快捷入口">
+          <a href="#visit-changes" data-go="visit-changes">看变化</a>
+          <a href="#market-divergence" data-go="market-divergence">看背离</a>
+          <a href="#low-tracker" data-go="low-tracker">破低收复</a>
+          <a href="#supply-chain" data-go="supply-chain">产业链</a>
+        </nav>
       </article>
       <aside id="decision-risk" aria-label="风险档与解除条件"></aside>
     </div>
@@ -1473,6 +1595,8 @@ details.tt[open] summary::before{content:"▾"}
       <article class="card" id="visit-changes"></article>
       <article class="card" id="market-divergence"></article>
     </div>
+    <article id="low-tracker" class="card panel-track" aria-label="破低与收复"></article>
+    <article id="supply-chain" class="card panel-track" aria-label="产业链四环节"></article>
     <div class="decision-more card">
       <details id="decision-next">
         <summary>下一步核什么<small id="v-due"></small></summary>
@@ -1790,6 +1914,328 @@ details.tt[open] summary::before{content:"▾"}
       "dir": "down"
     }
   ],
+  "supplyChain": {
+    "asof": "2026-12-21T16:32:49+08:00",
+    "previousAsOf": "2026-12-21T06:33:12+08:00",
+    "items": [
+      {
+        "id": "orders",
+        "label": "订单",
+        "subject": "Oracle",
+        "title": "合同分期兑现",
+        "updated": false,
+        "date": "2026-12-15",
+        "evidence": "截至 11 月 30 日，Oracle 剩余履约义务为 6380 亿美元，公司预计未来一年约 15% 转为收入。",
+        "counter": "受美国新规影响，Oracle 已扣除部分取消或预计不再履行的合同。",
+        "question": "余下合同能否取得所需许可、按期交付并确认收入？",
+        "sources": [
+          {
+            "label": "Oracle 10-Q · 附注 1、管理层讨论",
+            "date": "2026-12-15",
+            "url": "https://www.sec.gov/Archives/edgar/data/1341439/000119312526497485/0001193125-26-497485.txt"
+          }
+        ]
+      },
+      {
+        "id": "deployment",
+        "label": "部署",
+        "subject": "APLD",
+        "title": "供电审批待核",
+        "updated": true,
+        "date": "2026-11-20",
+        "evidence": "路易斯安那州监管人员建议附条件批准 APLD 项目首个 15 年供电期。",
+        "counter": "工作人员建议仍待委员会裁决。听证已改至当地 2027 年 1 月 25 日。",
+        "question": "委员会何时签发批准文件？项目何时实际送电、交付机房？",
+        "sources": [
+          {
+            "label": "州监管证词 · 第 159–160 问",
+            "date": "2026-11-20",
+            "url": "https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/ViewFile?fileId=c7vMrI%2F6wMM%3D"
+          },
+          {
+            "label": "供电案听证改期通知",
+            "date": "2026-12-17",
+            "url": "https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/ViewFile?fileId=fdAt6OFIoF8%3D"
+          },
+          {
+            "label": "供电案程序令 · 项目主体",
+            "date": "2026-10-15",
+            "url": "https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/ViewFile?fileId=aD4GwvQrUOU%3D"
+          }
+        ]
+      },
+      {
+        "id": "collections",
+        "label": "回款",
+        "subject": "APLD",
+        "title": "算力租金待核",
+        "updated": true,
+        "date": "2026-11-20",
+        "evidence": "按供电案证词，承购方接手供电合同后，其母公司才为该合同付款提供限额担保。",
+        "counter": "担保上限未公开。供电付款保障不能证明算力客户已付租金。",
+        "question": "算力客户何时开始计费？账单和实际到账能否逐笔核对？",
+        "sources": [
+          {
+            "label": "州监管证词 · 第 92、106 问",
+            "date": "2026-11-20",
+            "url": "https://lpscpubvalence.lpsc.louisiana.gov/portal/PSC/ViewFile?fileId=c7vMrI%2F6wMM%3D"
+          }
+        ]
+      },
+      {
+        "id": "financing",
+        "label": "融资",
+        "subject": "APLD",
+        "title": "发债完成，解款待核",
+        "updated": false,
+        "date": "2026-12-14",
+        "evidence": "APLD 子公司于 12 月 11 日完成发债，票据本金合计 14.9 亿美元。",
+        "counter": "协议要求将 9.89 亿美元存入托管账户。转入项目账户还需供电获批等条件。",
+        "question": "发行人是否已提交解款证明？项目账户实际收到多少资金？",
+        "sources": [
+          {
+            "label": "APLD 8-K · 发行与托管",
+            "date": "2026-12-14",
+            "url": "https://ir.applieddigital.com/sec-filings/all-sec-filings/content/0001493152-26-056589/form8-k.htm"
+          },
+          {
+            "label": "债券契约 · 第 15.04 节",
+            "date": "2026-12-14",
+            "url": "https://ir.applieddigital.com/sec-filings/all-sec-filings/content/0001493152-26-056589/ex4-1.htm"
+          }
+        ]
+      }
+    ]
+  },
+  "marketLows": {
+    "asof": "2026-12-18",
+    "symbols": [
+      "SMH",
+      "CRWV",
+      "ORCL"
+    ],
+    "rows": [
+      [
+        "2026-11-05",
+        445.5899963378906,
+        40.58000183105469,
+        111.66000366210938
+      ],
+      [
+        "2026-11-06",
+        456.44000244140625,
+        43.10499954223633,
+        109.20999908447266
+      ],
+      [
+        "2026-11-09",
+        462.8800048828125,
+        45.150001525878906,
+        114.91000366210938
+      ],
+      [
+        "2026-11-10",
+        474.0299987792969,
+        47.057498931884766,
+        115.5
+      ],
+      [
+        "2026-11-11",
+        496.01,
+        53.81,
+        124.15
+      ],
+      [
+        "2026-11-12",
+        484.5001,
+        50.17,
+        123.0501
+      ],
+      [
+        "2026-11-13",
+        473.26,
+        49.25,
+        121.76
+      ],
+      [
+        "2026-11-16",
+        460.6599,
+        48.593,
+        118.27
+      ],
+      [
+        "2026-11-17",
+        445.3158,
+        46.835,
+        113.04
+      ],
+      [
+        "2026-11-18",
+        452.85,
+        46.21,
+        113.28
+      ],
+      [
+        "2026-11-19",
+        447.2,
+        44.765,
+        110.24
+      ],
+      [
+        "2026-11-20",
+        396.85,
+        39.28,
+        100.2505
+      ],
+      [
+        "2026-11-23",
+        449.64,
+        46.5301,
+        112.2801
+      ],
+      [
+        "2026-11-24",
+        418.44000244140625,
+        41.220001220703125,
+        108.23999786376953
+      ],
+      [
+        "2026-11-25",
+        393.8800964355469,
+        37.400001525878906,
+        99.33999633789062
+      ],
+      [
+        "2026-11-27",
+        421.8800048828125,
+        40.88010025024414,
+        104.04000091552734
+      ],
+      [
+        "2026-11-30",
+        444.07000732421875,
+        43.15999984741211,
+        108.12000274658203
+      ],
+      [
+        "2026-12-01",
+        454.010009765625,
+        47.95000076293945,
+        107.79499816894531
+      ],
+      [
+        "2026-12-02",
+        449.32000732421875,
+        49.0099983215332,
+        104.27999877929688
+      ],
+      [
+        "2026-12-03",
+        454.75,
+        51.53010177612305,
+        104.58999633789062
+      ],
+      [
+        "2026-12-04",
+        437.0675048828125,
+        46.9807014465332,
+        96.66000366210938
+      ],
+      [
+        "2026-12-07",
+        415.9800109863281,
+        44.79999923706055,
+        92.27999877929688
+      ],
+      [
+        "2026-12-08",
+        418.7200012207031,
+        44.480098724365234,
+        93.93009948730469
+      ],
+      [
+        "2026-12-09",
+        419.8699951171875,
+        44.720001220703125,
+        97.13009643554688
+      ],
+      [
+        "2026-12-10",
+        413.1199951171875,
+        43.779998779296875,
+        96.41999816894531
+      ],
+      [
+        "2026-12-11",
+        413.07000732421875,
+        40.619998931884766,
+        95.5250015258789
+      ],
+      [
+        "2026-12-14",
+        414.6400146484375,
+        39.52000045776367,
+        97.44000244140625
+      ],
+      [
+        "2026-12-15",
+        409.4100036621094,
+        39.970001220703125,
+        101.58000183105469
+      ],
+      [
+        "2026-12-16",
+        419.0375061035156,
+        42.95759963989258,
+        106.61009979248047
+      ],
+      [
+        "2026-12-17",
+        447.864013671875,
+        49.94499969482422,
+        116.49099731445312
+      ],
+      [
+        "2026-12-18",
+        453.9200134277344,
+        50.435001373291016,
+        118.63999938964844
+      ]
+    ],
+    "providers": [
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "NNN",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY",
+      "YYY"
+    ]
+  },
   "marketDivergence": {
     "source": "Yahoo Finance · Nasdaq · Cboe",
     "asof": "2026-12-18",
@@ -42444,6 +42890,8 @@ details.tt[open] summary::before{content:"▾"}
     D.install.clients.forEach(function(c){ ix('安装', '安装到 ' + c.name, c.fit + ' · skill', 'inst-' + c.k); });
     ix('安装', '下载 ' + D.install.pkg.name + '.zip', 'skill 安装包 · ' + D.install.pkg.ver, 'in-pkg', D.install.pkg.size);
     D.install.asks.forEach(function(a){ ix('安装', '示例提问：' + a.k, a.q, 'in-asks'); });
+    ix('板块', '破低与收复', 'SMH、CRWV、ORCL · 正盘前低与连续收盘', 'low-tracker');
+    ix('板块', '产业链四环节', '订单、部署、回款与融资 · 核实与反方', 'supply-chain');
     var ORDER = ['板块', '路标', '主题', '止跌清单', '行情', '关键数字', '序参量', '日程', '时间线', '安装'];
     var srch = $('srch'), q = $('srch-q'), res = $('srch-r'), sBtn = $('srch-btn'), hits = [], cur = 0, back = null;
     function render(){
@@ -42989,7 +43437,7 @@ details.tt[open] summary::before{content:"▾"}
     draw(false);
     window.addEventListener('storage',e=>{if(e.key===key && e.newValue) draw(false);});
   }
-  function showDivergence(data,box) {
+  function showDivergence(data,box,onDay) {
     const windows={1:compareSessions(data,1),5:compareSessions(data,5)};
     const names=['标普 500','SMH','CRWV','ORCL'];
     const labels=['美国宽基','半导体','CoreWeave','Oracle'];
@@ -43065,10 +43513,13 @@ details.tt[open] summary::before{content:"▾"}
           h('p',null,'仅比较标普与 SMH、SMH 与两只融资敏感股、两股彼此。区间涨跌方向相反才标记，平盘和缺项跳过。'),
           h('p',null,pairs.length?'本段背离　'+pairs.join('，'):'本段无已核反向组合。'),
           h('p',null,'沿用各日未复权常规收盘，标普按点、其余按美元。五日使用五个实际交易日间隔，按原精度计算。仅供复核，不参与点灯或调档。'),mapping));
+      if (onDay) onDay(row.to);
     }
     draw();
-    return day=>{
-      period=1;selected=day;draw();
+    return (day,focus=true)=>{
+      if(focus || !windows[period].some(s=>s.to===day))period=1;
+      selected=day;draw();
+      if(!focus)return;
       picker.focus({preventScroll:true});
       box.scrollIntoView({block:'start'});
     };
@@ -43076,7 +43527,293 @@ details.tt[open] summary::before{content:"▾"}
   /* monitor: end */
 
   renderRiskProgress(D, $('risk-progress'));
-  const openMonitorDay = showDivergence(D, $('market-divergence'));
+  /* chain model */
+  function chainView(data){
+    const c=data?.supplyChain, review=data?.mainline?.review, entry=data?.timeline?.entries?.at(-1);
+    const prior=data?.source_history?.at(-1);
+    if (!c || typeof c.asof!=='string' || typeof c.previousAsOf!=='string' || review?.review_complete!==true || review.has_new_ledger_evidence ||
+        data.mainline.theme!=='美股 AI' || c.asof!==review.asof || c.asof!==entry?.snap ||
+        !prior?.batch_slot || entry.batch_slot!==prior.batch_slot ||
+        c.previousAsOf!==prior.prior_verdict?.brief?.asof || !(Date.parse(c.asof)>Date.parse(c.previousAsOf)) ||
+        !Array.isArray(c.items) || c.items.length!==4) return null;
+    const codes=['orders','deployment','collections','financing'], names=['订单','部署','回款','融资'];
+    const text=x=>typeof x==='string' && x.trim().length>0;
+    const doc=s=>text(s?.label) && monitorDay(s.date) && s.date<=c.asof.slice(0,10) &&
+      typeof s.url==='string' && /^https:\/\/(www\.sec\.gov|lpscpubvalence\.lpsc\.louisiana\.gov|ir\.applieddigital\.com)\//.test(s.url);
+    if (!c.items.every((x,i)=>x?.id===codes[i] && x.label===names[i] && typeof x.updated==='boolean' &&
+        [x.title,x.subject,x.evidence,x.counter,x.question].every(text) && Array.isArray(x.sources) &&
+        x.sources.length && x.sources.every(doc) && x.date===x.sources[0].date)) return null;
+    const fresh=c.items.filter(x=>x.updated);
+    return {items:c.items,asof:c.asof,previous:c.previousAsOf,count:new Set(fresh.map(x=>x.sources[0].url)).size,
+      shared:c.items.map(x=>c.items.filter(y=>x!==y && y.sources[0].url===x.sources[0].url).map(y=>y.label))};
+  }
+  /* chain presentation */
+  function showChain(data,box){
+    const title=h('h2',null,'产业链四环节'), group=chainView(data);
+    if(!group){
+      box.replaceChildren(title,h('p',{class:'track-minor'},'本轮证据或批次待复核，暂不列示。'));return;
+    }
+    const choices=h('div',{class:'track-choices',id:'chain-stages',role:'group','aria-label':'查看产业链环节'});
+    const panel=h('div',{id:'chain-focus','aria-live':'polite'});
+    const first=group.items.findIndex(x=>x.updated);
+    const when=s=>s.slice(0,10)+' '+s.slice(11,16);
+    const updated=group.items.filter(x=>x.updated).map(x=>x.label);
+    const headline=updated.length ? '本轮新核 '+group.count+' 份主要材料，涉及'+updated.join('、')+'。' : '本轮暂无新核材料。';
+    const titleRow=h('header',null,title,h('span',{class:'track-minor'},'复核于 '+when(group.asof)+' 北京时间'));
+    const intro=h('p',{class:'track-minor track-intro'},headline+'分环节观察不同企业，不能串成同一笔订单。');
+    const buttons=group.items.map((x,i)=>{
+      const b=h('button',{type:'button','aria-controls':'chain-focus'},
+        h('span',{class:'track-name'},h('strong',null,x.label),
+          x.updated?h('small',{class:'track-new'},'本轮新核'):h('small',null,'沿用')),
+        h('span',null,x.title),
+        h('small',null,x.subject+' · '+x.date.slice(5).replace('-','/')+' 原件'));
+      b.onclick=()=>draw(i);
+      choices.appendChild(b);return b;
+    });
+    function draw(i){
+      const x=group.items[i], same=group.shared[i];
+      buttons.forEach((b,n)=>b.setAttribute('aria-pressed',String(n===i)));
+      const row=(k,v)=>h('div',null,h('dt',null,k),h('dd',null,v));
+      panel.replaceChildren(
+        h('h3',null,x.label+' · '+x.subject,h('small',null,x.date+' 披露'+(same.length?'，与'+same.join('、')+'同一原件':''))),
+        h('dl',{class:'chain-breakdown'},row(x.updated?'新增核实':'已核依据',x.evidence),row('反方与限制',x.counter),row('下一步核实',x.question)),
+        h('div',{class:'chain-sources'},x.sources.map(s=>h('a',{href:s.url,target:'_blank',rel:'noopener noreferrer'},
+          s.date+' '+s.label,h('span',{'aria-hidden':'true'},'↗')))),
+        h('p',{class:'track-minor'},'与 '+when(group.previous)+' 北京时间的复核对照。新核指本轮首次核实，原件日期另列。'));
+    }
+    box.replaceChildren(titleRow,intro,choices,panel);
+    draw(first<0?0:first);
+  }
+  /* chain end */
+  /* low tracker start */
+  function lowTracker(data, asof = data?.marketLows?.asof) {
+    const lows = data?.marketLows, closes = data?.marketDivergence;
+    const types = ['SMH','CRWV','ORCL'];
+    const dated = d => {
+      if (typeof d!=='string' || !/^\d{4}-\d\d-\d\d$/.test(d)) return false;
+      const day = new Date(d);
+      return day.getUTCDay() >= 1 && day.getUTCDay() <= 5 && day.toISOString().slice(0,10) === d;
+    };
+    // The two arrays must contain exactly the same completed sessions, including gaps.
+    if (!dated(asof) || !dated(lows?.asof) || lows.asof!==closes?.asof ||
+        lows.asof!==data?.signals?.derisk?.control?.market_date ||
+        !Array.isArray(lows.symbols) || lows.symbols.join()!==types.join() ||
+        !Array.isArray(closes.symbols) || closes.symbols.join()!=='^GSPC,SMH,CRWV,ORCL' ||
+        !Array.isArray(lows.rows) || !Array.isArray(closes.rows) || lows.rows.length!==closes.rows.length ||
+        !Array.isArray(lows.providers) || !Array.isArray(closes.providers) ||
+        lows.providers.length!==lows.rows.length || closes.providers.length!==closes.rows.length ||
+        lows.rows.at(-1)?.[0]!==lows.asof || !lows.rows.every((row,i) => {
+          const daily = closes.rows[i];
+          return Array.isArray(row) && row.length===4 && Array.isArray(daily) && daily.length===5 &&
+            row[0]===daily[0] && dated(row[0]) && (!i || row[0]>lows.rows[i-1][0]) &&
+            typeof lows.providers[i]==='string' && /^[YN-]{3}$/.test(lows.providers[i]) &&
+            typeof closes.providers[i]==='string' && /^[YC-][YN-]{3}$/.test(closes.providers[i]);
+        })) return [];
+    const end = lows.rows.findIndex(row=>row[0]===asof);
+    if (end<0) return [];
+    const price = v => Number.isFinite(v) && v>0 ? v : null;
+    const distance = (v,anchor) => v!==null && anchor!==null ? (v/anchor-1)*100 : null;
+    return types.map((symbol,k)=>{
+      const days = lows.rows.slice(0,end+1).map((row,i)=>{
+        const provider = lows.providers[i][k], closeProvider = closes.providers[i][k+1];
+        const close = closeProvider==='-' ? null : price(closes.rows[i][k+2]);
+        const raw = price(row[k+1]);
+        const low = provider==='-' || provider!==closeProvider || close===null || raw>close ? null : raw;
+        return {date:row[0],low,close,provider:low===null?'-':provider};
+      });
+      const last = days[end], prev = days[end-1];
+      const events = [];
+      // A separate episode for each fresh break. A later low never moves its reference.
+      for(let i=end;i>0;i--){
+        const {date,low,close,provider} = days[i], prior = days[i-1], anchor = prior.low;
+        if (anchor===null || low===null || low>=anchor) continue;
+        let recoveredOn=null, lastRecoveredOn=null, firstLostOn=null, lostOn=null;
+        // A missing close interrupts a consecutive run but cannot prove a new crossing.
+        let gap=false, wasAbove=false, streak=0, recoveries=0, status='pending';
+        for(let j=i;j<=end;j++){
+          const day = days[j];
+          if (day.close===null) {
+            gap=true; streak=0; status='unknown';
+          } else if (day.close>=anchor) {
+            if (!wasAbove) {
+              if (!recoveredOn) recoveredOn=day.date;
+              lastRecoveredOn=day.date;
+              recoveries++;
+            }
+            wasAbove=true; status='recovered'; streak++;
+          } else {
+            if (wasAbove) {
+              if (!firstLostOn) firstLostOn=day.date;
+              lostOn=day.date;
+            }
+            wasAbove=false; streak=0; status=lostOn?'lost':gap?'unknown':'pending';
+          }
+        }
+        events.push({date,anchorDate:prior.date,anchor,anchorProvider:prior.provider,low,close,provider,
+          recoveredOn,lastRecoveredOn,recoveries,firstLostOn,lostOn,streak,status,gap,
+          distance:distance(last.close,anchor)});
+      }
+      const prevLow=prev?.low??null;
+      return {symbol,...last,prevDate:prev?.date??null,prevLow,prevProvider:prev?.provider??'-',
+        distance:distance(last.close,prevLow),broken:last.low===null || prevLow===null ? null : last.low<prevLow,
+        event:events[0]??null,events};
+    });
+  }
+  /* low tracker end */
+  /* low tracker presentation */
+  function showLows(data,box,openDate){
+    const title=h('h2',null,'破低与收复');
+    const available=lowTracker(data);
+    if(!available.length || data.marketLows.rows.length<2){
+      box.replaceChildren(title,h('p',{class:'track-minor'},'没有可对齐的正盘低点与收盘价，暂不判断。'));
+      return ()=>{};
+    }
+    const days=data.marketLows.rows.slice(1).map(r=>r[0]), latest=days.at(-1);
+    const short=d=>d.slice(5).replace('-','/');
+    const amount=v=>Number.isFinite(v)?v.toFixed(3).replace(/(\.\d\d)0$/,'$1'):'待核';
+    const diff=v=>!Number.isFinite(v)?'待核':v===0?'持平':(v>0?'+':'−')+Math.abs(v).toFixed(2)+'%';
+    const provider=k=>({Y:'Yahoo Finance',N:'Nasdaq'}[k]||'待核');
+    const prev=h('button',{type:'button','aria-label':'回看上一收盘日'},'←');
+    const next=h('button',{type:'button','aria-label':'回看下一收盘日'},'→');
+    const reset=h('button',{type:'button'},'最新');
+    const picker=h('select',{'aria-label':'低点追踪截止日'},days.map(d=>h('option',{value:d},d)));
+    const bar=h('div',{class:'track-bar'},prev,picker,next,reset);
+    const intro=h('p',{class:'track-minor track-intro','aria-live':'polite'});
+    const stocks=h('div',{id:'low-symbols',class:'track-choices',role:'group','aria-label':'按标的查看破低记录'});
+    const panel=h('div',{id:'low-focus'});
+    const methods=h('details',{class:'low-method'},h('summary',null,'比较口径与数据来源'),
+      h('p',{class:'low-audit'},'按美东常规交易时段逐日比较。最低价低于上个交易日的低点才算破低，等于前低不计。每次破低都保留当时的前低作为固定参考。'),
+      h('p',{class:'low-audit'},'收盘回到参考价或以上算收复，当日计入连续收盘天数。收复后再收于线下为再失守。缺收盘价中断连续计数，单日缺低点不跨日补比。多个观察区间可能重叠。'),
+      h('p',{class:'low-audit'},'采用 Yahoo Finance 和 Nasdaq 的未复权正盘数据。按留存精度比较，显示最多三位小数，后续行情修订不改旧低点。SMH 为美元/份，两只股票为美元/股。仅供回看，不计入风险解除期。'));
+    box.replaceChildren(h('header',null,title,bar),intro,stocks,panel,methods);
+    let selected=latest, focus=0, model=[];
+    const buttons=available.map((x,i)=>{
+      const b=h('button',{type:'button','aria-controls':'low-focus'});
+      b.onclick=()=>{focus=i;details();};
+      stocks.appendChild(b);return b;
+    });
+    const state=e=>!e?'暂无破低记录':e.status==='recovered'?'已收复 · 连续 '+e.streak+' 日':
+      e.status==='lost'?'收复后再失守':e.status==='pending'?'收盘未收复':'收复待核';
+    const showDay=d=>{if(days.includes(d))openDate(d);};
+    picker.onchange=()=>showDay(picker.value);
+    prev.onclick=()=>showDay(days[days.indexOf(selected)-1]);
+    next.onclick=()=>showDay(days[days.indexOf(selected)+1]);
+    reset.onclick=()=>showDay(latest);
+    function draw(day){
+      if(!days.includes(day))return;
+      selected=day; picker.value=day;
+      prev.disabled=day===days[0]; next.disabled=reset.disabled=day===latest;
+      model=lowTracker(data,day);
+      const broken=model.filter(x=>x.broken===true).map(x=>x.symbol);
+      const missing=model.filter(x=>x.broken===null);
+      const headline=broken.length?broken.join('、')+' 跌破前低':missing.length===3?'低点待核':
+        missing.length?'可比项均未破低':'三项均未破低';
+      intro.textContent=(day===latest?'最近收盘':'历史回放')+' · 美东 '+day+'，'+headline+
+        (missing.length&&missing.length<3?'，'+missing.length+' 项待核':'')+'。与上方背离监测同步选日。';
+      buttons.forEach((b,i)=>{
+        const x=model[i],e=x.event;
+        b.replaceChildren(h('span',{class:'track-name'},h('strong',null,x.symbol),
+          h('small',x.broken?{class:'low-indicator'}:null,x.broken===null?'低点待核':x.broken?'当日破低':'当日未破低')),
+          h('span',{class:'low-result'},e?'最近 '+short(e.date)+' 破低，'+state(e):state(null)),
+          h('small',null,'前低 '+amount(x.prevLow)+'　最低 '+amount(x.low)+'　收 '+amount(x.close)));
+      });
+      details();
+    }
+    function details(){
+      const x=model[focus];
+      buttons.forEach((b,i)=>b.setAttribute('aria-pressed',String(i===focus)));
+      if(!x.event){
+        panel.replaceChildren(h('p',{class:'track-minor'},x.symbol+' 在所选日及之前没有可核实的破低记录。'));return;
+      }
+      const choice=h('select',{'aria-label':'选择'+x.symbol+'的破低日'},x.events.map((e,j)=>
+        h('option',{value:e.date},e.date+(j===0?' · 最近破低':' · 破低'))));
+      const heading=h('h3',null,x.symbol+' 收复过程',h('small',null,'截至 '+selected));
+      const body=h('div',{'aria-live':'polite'});
+      panel.replaceChildren(h('div',{class:'life-choice'},heading,choice),body);
+      const refresh=()=>track(x,x.events.find(e=>e.date===choice.value),body);
+      choice.onchange=refresh;
+      refresh();
+    }
+    function track(x,event,body){
+      const closeSeries=data.marketDivergence, lowSeries=data.marketLows;
+      const start=lowSeries.rows.findIndex(r=>r[0]===event.anchorDate), end=days.indexOf(selected)+1;
+      const path=lowSeries.rows.slice(start,end+1).map(([d,...prices],j)=>{
+        const close=closeSeries.rows[start+j][focus+2], price=prices[focus];
+        const src=lowSeries.providers[start+j][focus], closeSrc=closeSeries.providers[start+j][focus+1];
+        const c=Number.isFinite(close)&&close>0&&closeSrc!=='-'?close:null;
+        const l=src===closeSrc&&Number.isFinite(price)&&price>0&&price<=c?price:null;
+        return {date:d,low:l,close:c,source:src,closeSrc};
+      });
+      const messages=[];
+      let above=false;
+      const rows=path.map((pt,j)=>{
+        const valid=pt.close!==null;
+        let status=j===0?'前低日':!valid?'待核':pt.close>=event.anchor?'线上':'线下';
+        if(j){
+          if(!valid)status='待核';
+          else if(pt.close>=event.anchor){
+            if(!above){
+              status=event.recoveredOn===pt.date?'收复':'再收复';
+              messages.push(short(pt.date)+' '+status);
+            }
+            above=true;
+          }else{
+            if(above){status='再失守';messages.push(short(pt.date)+' 再失守');}
+            above=false;
+          }
+        }
+        const origin=provider(pt.source)+(pt.source===pt.closeSrc?'':' / '+provider(pt.closeSrc));
+        return h('tr',null,h('th',{scope:'row'},short(pt.date)),h('td',null,amount(pt.low)),h('td',null,amount(pt.close)),
+          h('td',null,status),h('td',{'aria-label':origin},h('span',{class:'low-full'},origin),h('span',{class:'low-code'},pt.source+(pt.source===pt.closeSrc?'':'/'+pt.closeSrc))));
+      });
+      const span=(label,v)=>h('span',null,label+' ',h('b',null,v));
+      const recap=h('div',{class:'low-facts'},span(short(event.anchorDate)+' 前低',amount(event.anchor)),
+        span(short(event.date)+' 破低',amount(event.low)),span('所选日收盘较固定前低',diff(event.distance)));
+      const table=h('table',{'aria-label':x.symbol+'低点与收盘逐日对照'},
+        h('thead',null,h('tr',null,['美东','最低','收盘','收盘状态','来源'].map(k=>h('th',{scope:'col'},k)))),h('tbody',null,rows));
+      const audit=h('details',{class:'low-table'},h('summary',null,'逐日核对价格和来源 · '+path.length+' 个交易日'),
+        h('p',{class:'low-audit'},'金额为美元。收盘恰好等于前低算站上参考线。Y 为 Yahoo Finance，N 为 Nasdaq。若有两项来源，依次为最低价和收盘价。'),table);
+      const trail=messages.length?messages.join(' → '):event.gap?'':'尚未见收复';
+      const note=h('p',{class:'track-note'},h('span',null,trail),h('strong',null,state(event)));
+      body.replaceChildren(recap,pricePlot(path,event.anchor),note,...(event.gap?[h('p',{class:'track-minor'},'中途缺收盘价，连续日从缺口后重新计算。')]:[]),audit);
+    }
+    function pricePlot(series,line){
+      const min=Math.min(...series.flatMap(d=>[d.low,d.close].filter(Number.isFinite)),line);
+      const max=Math.max(...series.flatMap(d=>[d.low,d.close].filter(Number.isFinite)),line);
+      const y=v=>8+84*(max-v)/(max-min||1),x=i=>2+96*i/(series.length-1);
+      const legend=(cls,label)=>h('span',null,h('i',{class:cls}),label);
+      const key=h('div',{class:'track-legend'},legend('','收盘'),legend('low','最低'),legend('line','固定前低 '+amount(line)));
+      const svg=document.createElementNS('http://www.w3.org/2000/svg','svg');
+      svg.setAttribute('role','img');svg.setAttribute('aria-label','收盘与最低价相对固定前低走势，逐日数据见下表');
+      function place(tag,attrs){
+        const node=document.createElementNS(svg.namespaceURI,tag);
+        for(const [name,value] of Object.entries(attrs))node.setAttribute(name,value);
+        svg.appendChild(node);
+      }
+      const bar=(x1,y1,x2,y2,color,width,style={})=>place('line',{x1:x1+'%',y1:y1+'%',x2:x2+'%',y2:y2+'%',stroke:color,'stroke-width':width,...style});
+      for(const v of [8,50,92])bar(0,v,100,v,'var(--grid)',1);
+      bar(0,y(line),100,y(line),'var(--brass)',1.5,{'stroke-dasharray':'5 4'});
+      series.forEach((d,i)=>{
+        const cx=x(i)+'%',prev=series[i-1];
+        if(d.close!==null && d.low!==null)bar(x(i),y(d.low),x(i),y(d.close),'var(--axis)',1.2);
+        if(d.low!==null)bar(x(i)-.6,y(d.low),x(i)+.6,y(d.low),'var(--ink-2)',2.4,{'stroke-linecap':'round'});
+        if(d.close===null)return;
+        if(i&&prev.close!==null)bar(x(i-1),y(prev.close),x(i),y(d.close),'var(--ser)',2);
+        place('circle',{cx,cy:y(d.close)+'%',r:3.4,fill:'var(--ser)',stroke:'var(--surface)','stroke-width':1});
+      });
+      const chart=h('div',{class:'life-plot'},h('div',null,h('span',null,amount(max)),h('span',null,amount(min))),
+        h('div',null,svg,h('div',{class:'axis'},h('span',null,short(series[0].date)),
+          series.length>4?h('span',null,short(series[Math.floor(series.length/2)].date)):null,
+          h('span',null,short(series.at(-1).date)))));
+      return h('div',{class:'low-chart'},key,chart);
+    }
+    return draw;
+  }
+  /* low tracker UI end */
+
+  showChain(D,$('supply-chain'));
+  const followClose=showLows(D,$('low-tracker'),day=>openMonitorDay?.(day,false));
+  const openMonitorDay = showDivergence(D, $('market-divergence'), followClose);
   showVisits(D, $('visit-changes'),openMonitorDay);
 
   /* one shared tooltip: values lead, labels follow */

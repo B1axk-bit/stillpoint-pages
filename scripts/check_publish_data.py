@@ -489,6 +489,83 @@ def validate_divergence(series, market_date):
     return [] if last == market_date else ['背离监测未对齐最近完成日']
 
 
+def validate_market_lows(lows, divergence):
+    """Join only on the same completed date, symbol and regular-session source."""
+    if (not isinstance(lows, dict) or set(lows) != {'asof', 'symbols', 'rows', 'providers'}
+            or lows['symbols'] != ['SMH', 'CRWV', 'ORCL']
+            or not isinstance(lows['asof'], str) or not isinstance(divergence, dict)
+            or validate_divergence(divergence, lows['asof'])
+            or not isinstance(lows['rows'], list) or not isinstance(lows['providers'], list)
+            or len(lows['rows']) != len(divergence['rows']) or len(lows['providers']) != len(lows['rows'])):
+        return ['破低追踪缺少同日的已核收盘、标的或来源']
+    for row, codes, bar, sources in zip(lows['rows'], lows['providers'], divergence['rows'], divergence['providers']):
+        if (not isinstance(row, list) or len(row) != 4 or row[0] != bar[0]
+                or not isinstance(codes, str) or not re.fullmatch(r'[YN-]{3}', codes)):
+            return ['破低追踪的日期、行格式或来源代码不符']
+        for code, value, origin, close in zip(codes, row[1:], sources[1:], bar[2:]):
+            if code == '-' and value is None:
+                continue
+            if (code == '-' or code != origin or close is None or type(value) not in (int, float)
+                    or not 0 < value <= close or not math.isfinite(value)):
+                return ['破低追踪的最低价、缺项标记或对应收盘来源不符']
+    return []
+
+
+def validate_supply_chain(chain, page):
+    """One dated, public summary for each distinct observation stage."""
+    prior = (page.get('source_history') or [{}])[-1]
+    entry = ((page.get('timeline') or {}).get('entries') or [{}])[-1]
+    line = page.get('mainline') or {}
+    review = line.get('review') or {}
+    problem = ['产业链观察与本轮复核或上一版时点不一致']
+    if (not isinstance(chain, dict) or set(chain) != {'asof', 'previousAsOf', 'items'}
+            or line.get('theme') != '美股 AI' or review.get('review_complete') is not True
+            or review.get('has_new_ledger_evidence') or not isinstance(prior, dict) or not isinstance(entry, dict)
+            or not prior.get('batch_slot') or entry.get('batch_slot') != prior['batch_slot']
+            or chain['asof'] != review.get('asof') or chain['asof'] != entry.get('snap')
+            or chain['previousAsOf'] != ((prior.get('prior_verdict') or {}).get('brief') or {}).get('asof')):
+        return problem
+    try:
+        before, now = (dt.datetime.fromisoformat(chain[k]) for k in ('previousAsOf', 'asof'))
+        if not (before.utcoffset() == now.utcoffset() == dt.timedelta(hours=8) and before < now):
+            return problem
+    except (TypeError, ValueError):
+        return problem
+    expected = [('orders','订单'), ('deployment','部署'), ('collections','回款'), ('financing','融资')]
+    fields = {'id','label','subject','title','date','updated','evidence','counter','question','sources'}
+    items = chain['items']
+    if not isinstance(items, list) or len(items) != len(expected):
+        return ['缺少产业链观察环节']
+    def text(s, cap=160):
+        return isinstance(s, str) and 0 < len(s.strip()) <= cap and not re.search(r'[<>]|://|[\x00-\x1f]', s)
+    def document(src):
+        if not isinstance(src, dict) or set(src) != {'url','date','label'} or not text(src['label'], 60):
+            return False
+        try:
+            day = dt.date.fromisoformat(src['date'])
+            link = urllib.parse.urlsplit(src['url'])
+        except (TypeError, ValueError, AttributeError):
+            return False
+        if (day > now.date() or day.isoformat() != src['date'] or link.scheme != 'https'
+                or not isinstance(src['url'], str) or re.search(r'[\s<>\\]', src['url']) or link.fragment):
+            return False
+        if link.netloc == 'lpscpubvalence.lpsc.louisiana.gov':
+            return link.path == '/portal/PSC/ViewFile' and bool(re.fullmatch(r'fileId=[a-zA-Z0-9%]+', link.query))
+        return (not link.query and '..' not in link.path and (
+            (link.netloc == 'www.sec.gov' and link.path.startswith('/Archives/edgar/data/')) or
+            (link.netloc == 'ir.applieddigital.com' and link.path.startswith('/sec-filings/'))))
+    for item, pair in zip(items, expected):
+        if (not isinstance(item, dict) or set(item) != fields or (item['id'], item['label']) != pair
+                or type(item['updated']) is not bool
+                or not all(text(item[k]) for k in ('subject','title','evidence','counter','question'))):
+            return ['产业链环节、证据、反方或待核问题不完整']
+        refs = item['sources']
+        if (not isinstance(refs, list) or not refs or not all(document(s) for s in refs)
+                or len({s['url'] for s in refs}) != len(refs) or item['date'] != refs[0]['date']):
+            return ['产业链原件来源或日期有误']
+    return []
+
+
 def validate(page, latest, snapshot, extra, production=True):
     issues = []
     theme = next((x for x in latest.get('themes', []) if x.get('theme') == page.get('mainline', {}).get('theme')), None)
@@ -504,6 +581,10 @@ def validate(page, latest, snapshot, extra, production=True):
             issues.append(label + '未与本轮计算一致')
     issues.extend(validate_risk_control(signals.get('derisk'), theme.get('derisk')))
     issues.extend(validate_risk_progress(signals, mainline, theme, latest))
+    if 'supplyChain' in page:
+        issues.extend(validate_supply_chain(page['supplyChain'], page))
+    if 'marketLows' in page:
+        issues.extend(validate_market_lows(page['marketLows'], page.get('marketDivergence')))
     if 'marketDivergence' in page:
         control = signals.get('derisk', {}).get('control') or {}
         issues.extend(validate_divergence(page['marketDivergence'], control.get('market_date')))
