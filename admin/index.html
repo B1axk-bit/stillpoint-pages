@@ -444,6 +444,12 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .rw-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:13px;color:var(--ink-2)}
 .rw-controls select{padding:7px 8px;width:auto;max-width:100%;min-height:40px;color:var(--ink);background:var(--surface);border:1px solid var(--line);border-radius:6px;font:inherit}
 .rw-lead{background:var(--surface);padding:16px 18px;border:1px solid var(--line);border-left:3px solid var(--brass);border-radius:6px;margin-bottom:12px}
+.rw-csi{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;font-variant-numeric:tabular-nums}
+.rw-csi section{min-width:0;padding:14px;background:var(--surface);border:1px solid var(--line);border-radius:7px}
+#p-research .rw-csi h4{margin:0 0 8px;display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.rw-csi .state{color:var(--ink-2);white-space:nowrap}
+#p-research .rw-csi dl{margin-bottom:0;padding-top:10px;border-top:1px solid var(--grid);row-gap:5px}
+.rw-csi dd{text-align:right;font-weight:600}
 .rw-metrics{gap:5px 22px;margin-top:10px;color:var(--ink-2)}
 .rw-metrics b,.rw-history b,.rw-line b{font:600 14px/1.5 var(--f-mono);color:var(--ink)}
 .rw-steps{display:grid;grid-template-columns:repeat(auto-fit,minmax(113px,1fr));gap:6px;margin-bottom:12px}
@@ -467,6 +473,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 #p-research th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
 #p-research thead th,#p-research thead th:first-child{background:var(--surface-2);color:var(--ink-2);font-size:12px}
 @media(max-width:850px){
+  .rw-csi{grid-template-columns:1fr;gap:8px}
   #app:not(.locked) .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
   #app .tab{justify-content:center;gap:4px;padding:10px 2px}
   #app .tab[data-tab=research]{grid-column:1 / -1;background:var(--surface)}
@@ -495,7 +502,6 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #p-research h3{font-size:18px}
   #rw-nav{grid-template-columns:repeat(6,minmax(0,1fr))}
   #rw-nav button{grid-column:span 2}
-  #rw-nav button:nth-child(n+4){grid-column:span 3}
   #rw-body[data-mode=gap]>.rw-scroll table{font-size:12px}
   #rw-body[data-mode=gap]>.rw-scroll :is(th,td){padding:8px 5px}
   #rw-body[data-mode=gap]>.rw-scroll td:last-child{min-width:5.5em}
@@ -2297,9 +2303,10 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Research watch: no access to the decision queue or score calculations.
-const watchModes={gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看'};
+const watchModes={csi300:'沪深300',gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看'};
 const watchLabels={unknown:'待核',estimate:'估算',reported:'原表',verified:'已核',complete:'已到期',pending:'待满窗'};
-const watchState={mode:'gap',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
+const watchRoute=window.location?.hash?.slice(1);
+const watchState={mode:Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
 function watchNumber(x,digits=2,sign=false){
   if(!Number.isFinite(x))return '待核';
   return (sign&&x>0?'+':'')+x.toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits});
@@ -2430,7 +2437,67 @@ function watchViews(j,s){
       }))+'<p class="rw-note">最低收益取相对起点的最低收盘收益，含起点。逆向幅度按回看命题方向计算，跑赢或跑输使用相对收益。登记于 '+esc(r.registered_at.slice(0,19).replace('T',' '))+'，收盘依据 '+esc(r.anchor.evidence)+'。</p></details>';
   }).join('')+(list.length?'':'<p class="rw-note">此范围尚无记录。</p>');
 }
+// CSI 300 has its own read-only export. A stale date or inconsistent result cannot raise an alert.
+const csiWatch={data:null,busy:false};
+function csiPanel(d){
+  const r=d?.latest,t=r?.date;
+  const day=x=>typeof x==='string'&&/^\d{4}-\d\d-\d\d$/.test(x)&&Number.isFinite(Date.parse(x))&&new Date(x).toISOString().slice(0,10)===x;
+  const refs=d?.reference_levels;
+  if(!day(t)||d.as_of!==t||!Number.isFinite(d.threshold)||d.threshold<=0||!Array.isArray(r.closes)||!Array.isArray(r.funds)||
+    !Array.isArray(refs)||refs.length!==2||!refs.every(n=>Number.isFinite(n)&&n>0)||!(refs[1]<refs[0]&&refs[0]<d.threshold))throw Error();
+  const cutoff=Date.parse(t+'T15:00:00+08:00');
+  const completed=Date.parse(d.checked_at)>=cutoff;
+  const [a,b]=r.closes;
+  // If the feed includes a trading-day history, reject mismatched windows as well.
+  const prior=Array.isArray(d.history)?d.history.map(x=>x?.date).filter(x=>day(x)&&x<t).sort().reverse():[];
+  const pair=r.closes.length===2&&day(a?.date)&&a.date<t&&b?.date===t&&(!prior[0]||prior[0]===a.date);
+  const quote=x=>Number.isFinite(x)&&x>0;
+  const known=pair&&completed&&quote(a.close)&&quote(b.close);
+  const price=known&&r.price===(a.close>d.threshold&&b.close>d.threshold)?r.price:null;
+  const c=r.counts;
+  const counted=completed&&c?.date===t&&Date.parse(c.observed_at)>=cutoff&&Date.parse(c.observed_at)<cutoff+9*3600000&&
+    Date.parse(c.observed_at)<=Date.parse(d.checked_at)&&[c.up,c.down].every(n=>Number.isSafeInteger(n)&&n>=0);
+  const breadth=counted&&r.breadth===(c.up>c.down)?r.breadth:null;
+  const codes=['510300','510310','510330'];
+  const funds=codes.map(code=>r.funds.find(f=>f?.code===code));
+  const from=funds[0]?.start_date;
+  const aligned=completed&&pair&&day(from)&&from<a.date&&(!prior[1]||prior[1]===from)&&r.funds.length===3&&
+    funds.every(f=>f?.start_date===from&&f?.end_date===t);
+  const changes=funds.map(f=>aligned&&quote(f.start)&&quote(f.end)&&Number.isFinite(f.change)&&
+    Math.abs(f.end-f.start-f.change)<0.000002?f.change:null);
+  const added=changes.filter(n=>n>0).length;
+  const etf=!changes.includes(null)&&r.etf===(added>=2)?r.etf:null;
+  const conditions=[price,breadth,etf],passed=conditions.filter(x=>x===true).length;
+  const met=passed===3&&r.state==='met';
+  const label=met?'三项满足 · 研究提醒':conditions.includes(false)?'条件未满足':'数据待核';
+  const card=(title,result,rule,stamp,rows)=>'<section><h4>'+title+'<span class="state '+
+    (result===true?'confirm">满足':result===false?'reject">未满足':'pending">待核')+'</span></h4><p>'+rule+
+    '</p><small>'+stamp+'</small><dl>'+rows.map(([name,value])=>'<dt>'+name+'</dt><dd>'+value+'</dd>').join('')+'</dl></section>';
+  const close=x=>quote(x)?watchNumber(x):'待核';
+  const gaps=Array.isArray(r.gaps)?r.gaps.filter(x=>typeof x==='string'):[];
+  return '<div class="rw-lead"><h3>沪深300 · '+label+'</h3><p>数据日 '+t+'　'+passed+' / 3 项满足'+
+    (day(d.last_signal)&&d.last_signal<t?'　上次满足 '+d.last_signal:'')+'</p>'+
+    '<p>仅作研究提醒。三项须同时满足，盘中不算，不改变评分或风险档，也不触发交易。</p></div>'+
+    '<div class="rw-csi">'+card('连续收盘',price,'连续两个交易日收盘均高于固定的 '+d.threshold.toFixed(2)+' 点。','收盘价（点）',
+      pair?[[a.date,close(a.close)],[t,completed?close(b.close):'待收盘']]:[[t,'待核']])+
+    card('市场广度',breadth,'第二日上证指数和深综指合计上涨家数多于下跌家数。',t+' · 两市合计（家）',
+      [['上涨',counted?watchNumber(c.up,0):'待核'],['下跌',counted?watchNumber(c.down,0):'待核']])+
+    card('ETF 份额',etf,'两日内至少两只份额净增。按 T 减 T−2 计算。',(aligned?from+' → ':'截至 ')+t+' · 万份',
+      codes.map((code,i)=>[code,watchNumber(changes[i],6,true).replace(/(\.\d*?[1-9])0+$|\.0+$/,'$1')]))+'</div>'+
+    '<p class="rw-note">ETF 份额在次日早间补核，缺数不沿用旧值。下穿 '+refs[0]+' 点或 '+refs[1]+' 点仅作背景，不参与提醒。</p>'+
+    (gaps.length?'<details><summary>待核资料（'+gaps.length+'）</summary>'+watchList(gaps)+'</details>':'');
+}
+function watchNav(){
+  $('#rw-nav').innerHTML=Object.entries(watchModes).map(([k,v])=>'<button type="button" class="b" data-watch="'+k+'" aria-pressed="'+(watchState.mode===k)+'">'+v+'</button>').join('');
+  $('#rw-body').setAttribute?.('data-mode',watchState.mode);
+}
 function showWatch(){
+  if(watchState.mode==='csi300'){
+    if(!csiWatch.data)return;
+    $('#rw-body').innerHTML=csiPanel(csiWatch.data);
+    $('#rw-status').textContent='数据更新 '+csiWatch.data.checked_at.replace('T',' ')+' · 按数据日判断';
+    return;
+  }
   const s=watchState,d=s.data;
   if(!d)return;
   const f=s.mode==='cash'?d.cash:s.mode==='fund'?d.etf:null;
@@ -2438,26 +2505,37 @@ function showWatch(){
     f?(s.mode==='fund'?watchFunds(f,s):watchCash(f))+
       '<h4>接下来核什么</h4>'+watchList(f.next_checks)+'<details><summary>缺口（'+f.gaps.length+'）</summary>'+watchList(f.gaps)+'</details>':
     watchMarket(d.market,s);
-  $('#rw-nav').innerHTML=Object.entries(watchModes).map(([k,v])=>'<button type="button" class="b" data-watch="'+k+'" aria-pressed="'+(s.mode===k)+'">'+v+'</button>').join('');
-  $('#rw-body').setAttribute?.('data-mode',s.mode);
   $('#rw-body').innerHTML=content;
   $('#rw-status').textContent='资料截至 '+d.as_of+' · 股票日评至 '+d.market.as_of+(d.latest_close?' · 指数收盘至 '+d.latest_close:'')+' · 独立观察，不改变评分与风险档。';
 }
 async function loadWatch(force=false){
-  const s=watchState;
-  if(s.busy||$('#app').classList.contains('locked'))return;
-  if(s.data&&!force){showWatch();return;}
-  s.busy=true;$('#rw-status').textContent='正在读取私有观察记录…';
-  const token=ghToken;
+  if($('#app').classList.contains('locked'))return;
+  const csi=watchState.mode==='csi300',s=csi?csiWatch:watchState;
+  const active=()=>csi===(watchState.mode==='csi300');
+  watchNav();
+  if(s.data&&!force&&!s.busy){showWatch();return;}
+  $('#rw-body').textContent='';$('#rw-status').textContent='正在读取私有观察记录…';
+  if(s.busy)return;
+  s.busy=true;
+  const token=ghToken,valid=()=>token===ghToken&&!$('#app').classList.contains('locked');
   try{
-    const d=STORE==='github'&&token?JSON.parse((await ghFile('private/research-watch.json',true)).text):DATA?.researchWatch;
-    if(!d||d.schema_version!==1||d.mode!=='observation_only'||d.affects_score!==false||d.affects_risk!==false||
-       !Array.isArray(d.market?.rows)||!Array.isArray(d.cash?.rows)||!Array.isArray(d.etf?.funds)||!Array.isArray(d.journal?.records))throw Error();
-    if(token!==ghToken||$('#app').classList.contains('locked'))return;
-    s.data=d;showWatch();
+    const path=csi?'private/csi300-watch.json':'private/research-watch.json';
+    const d=STORE==='github'&&token?JSON.parse((await ghFile(path,true)).text):csi?null:DATA?.researchWatch;
+    if(!valid())return;
+    if(!d||d.schema_version!==1||d.mode!=='observation_only'||d.affects_score!==false||d.affects_risk!==false)throw Error();
+    if(csi){
+      if(!active())return;
+      if(typeof d.checked_at!=='string'||!Number.isFinite(Date.parse(d.checked_at)))throw Error();
+    }else if(!Array.isArray(d.market?.rows)||!Array.isArray(d.cash?.rows)||!Array.isArray(d.etf?.funds)||!Array.isArray(d.journal?.records))throw Error();
+    s.data=d;
+    if(active())showWatch();
   }catch(_){
-    s.data=null;$('#rw-body').textContent='';$('#rw-nav').textContent='';
-    $('#rw-status').textContent='暂时无法读取完整的研究观察，请重试。原复核台仍可使用。';
+    if(!valid())return;
+    s.data=null;
+    if(!active())return;
+    $('#rw-body').textContent='';
+    if(!csi&&!csiWatch.data)$('#rw-nav').textContent='';
+    $('#rw-status').textContent=csi?'暂时无法核对沪深300，其他观察可继续查看。':'暂时无法读取完整的研究观察，请重试。原复核台仍可使用。';
   }finally{s.busy=false;}
 }
 function watchHash(){
@@ -2475,14 +2553,14 @@ $('#p-research')?.addEventListener?.('change',e=>{
 $('#p-research')?.addEventListener?.('click',e=>{
   const b=e.target?.closest?.('#p-research button');if(!b)return;
   if(b.id==='rw-refresh'){loadWatch(true);return;}
-  const s=watchState;if(!s.data)return;
-  if(b.dataset.watchDay!=null){
+  const s=watchState;
+  if(Object.hasOwn(watchModes,b.dataset.watch)){
+    s.mode=b.dataset.watch;loadWatch();
+    $('#rw-nav [aria-pressed="true"]')?.focus?.({preventScroll:true});
+  }else if(s.data&&b.dataset.watchDay!=null){
     const row=s.data.market.rows[Number(b.dataset.watchDay)];if(!row)return;
     s.day=row.date;showWatch();
     $('#p-research [data-watch-pick="day"]')?.focus?.({preventScroll:true});
-  }else if(Object.hasOwn(watchModes,b.dataset.watch)){
-    s.mode=b.dataset.watch;showWatch();
-    $('#rw-nav [aria-pressed="true"]')?.focus?.({preventScroll:true});
   }
 });
 // End research watch
