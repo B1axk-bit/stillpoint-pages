@@ -683,8 +683,8 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #p-research .team-models b{font-size:14px}
 }
 
-/* Both team views share the existing private login. */
-#rw-team-scope:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:9px;background:var(--surface-2);padding:4px;margin-bottom:16px}
+/* Team views share the existing private login. */
+#rw-team-scope:not([hidden]){display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;border-radius:9px;background:var(--surface-2);padding:4px;margin-bottom:16px}
 #rw-team-scope a{color:var(--ink-2);text-decoration:none;text-align:center;line-height:1.5;padding:11px 4px;border-radius:6px}
 #rw-team-scope a[aria-current]{color:var(--brass);background:var(--surface);font-weight:600;box-shadow:var(--shadow)}
 .gw-compare,.gw-market{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:15px 18px 0;min-width:0}
@@ -744,6 +744,62 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 #p-research .gw-compare .gw-rel table{white-space:normal;table-layout:fixed}
 #p-research .gw-compare .gw-rel :is(th,td){padding:7px 3px;position:static;font-size:12px}
 #p-research .gw-compare .gw-rel th:first-child{width:54%}
+
+/* Global technology • the shared private section is read-only. */
+.tw .team-tabs{gap:6px 24px}
+.tw .team-heading b{font-size:17px}
+.tw .tw-strip{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0 6px;padding-block:11px;border-block:1px solid var(--grid)}
+.tw-strip div{display:grid;gap:4px;text-align:center;font-size:12px;color:var(--ink-2)}
+.tw-strip div+div{border-left:1px solid var(--line)}
+.tw-strip b{color:var(--ink);font:500 21px/1.25 var(--f-mono)}
+.tw .rw-controls{gap:8px;margin:12px 0}
+.tw .rw-controls label{min-width:0}
+.tw .rw-controls:not(.team-score-head) label{position:relative}
+.tw .rw-controls:not(.team-score-head) select{appearance:none;-webkit-appearance:none;padding-right:29px;min-height:44px}
+.tw .rw-controls:not(.team-score-head) label:after{content:"";position:absolute;right:13px;bottom:20px;width:6px;height:6px;transform:rotate(45deg);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;pointer-events:none}
+.tw .tw-stock{display:grid;grid-template-columns:minmax(0,1.6fr) repeat(3,minmax(0,1fr)) minmax(0,1.1fr);gap:12px;align-items:center;text-align:right}
+.tw-stock span:first-child{text-align:left}
+.tw-stock strong,.tw-stock small{display:block}
+.tw-stock b{font:500 14px var(--f-mono);letter-spacing:-.02em}
+.tw-stock small,.tw .tw-fact small{color:var(--ink-2);font-size:12px}
+.tw-stock .tw-diff{color:var(--brass);font-weight:600}
+.tw .gw-legend{padding-bottom:8px}
+.tw .tw-asof span{display:inline-block}
+#p-research .tw .tw-entry>summary{list-style:none;font-weight:400}
+.tw-entry>summary::-webkit-details-marker{display:none}
+.tw-entry>summary strong:after{content:' ＋';color:var(--brass);font-size:12px}
+.tw-entry[open]>summary strong:after{content:' －'}
+.tw .tw-fact{padding:10px 0;border-top:1px dashed var(--line);line-height:1.6}
+.tw .tw-fact a{color:var(--brass)}
+.tw .tw-fact b{color:var(--ink);font:500 14px var(--f-mono)}
+.tw .tw-note{padding:0 0 10px;color:var(--ink-2);font-size:13px}
+.tw .tw-badge{display:inline-block;padding:2px 8px;border-radius:5px;color:var(--ink-2);background:var(--surface-2);font-size:12px}
+.tw .tw-badge[data-tone=support]{background:var(--brass-tint);color:var(--brass)}
+.tw .tw-head{margin:0 0 8px}
+#p-research .tw .tw-table{width:100%;white-space:normal;table-layout:fixed;margin:6px 0;font-size:13px}
+#p-research .tw .tw-table :is(td,th){position:static;padding:7px 4px;width:auto}
+#p-research .tw .tw-table th:first-child{width:29%}
+#p-research .tw .tw-table th:last-child{width:23%}
+.tw .tw-note a{color:var(--brass)}
+@media(max-width:650px){
+ #p-research .tw .team-tabs{justify-content:space-around;gap:2px;margin-top:4px}
+ .tw .team-tabs button{font-size:14px}
+ .tw .tw-stock{grid-template-columns:minmax(0,1.45fr) repeat(2,minmax(0,1fr)) minmax(0,1.06fr);gap:3px}
+ .tw .tw-benchmark{display:none}
+ .tw-stock b{font-size:13px}
+ .tw .tw-entry small{font-size:11px}
+ #p-research .tw .tw-table :is(td,th){font-size:12px;padding:6px 2px}
+ .tw .rw-controls label{display:grid;gap:3px}
+ #p-research .tw .rw-controls:not(.team-score-head) select{width:100%;min-height:44px;font-size:14px}
+}
+@media(max-width:380px){
+ #rw-team-scope a{font-size:12px;min-height:44px;padding-inline:2px}
+ .tw .team-tabs button{font-size:13px}
+ .tw .tw-stock{font-size:12px}
+ .tw-stock b{font-size:12px}
+ .tw .tw-entry small{font-size:11px}
+ .tw .tw-entry>summary strong:after{font-size:10px}
+}
 
 /* A.ME · 仅在私有研究观察内显示。 */
 .team-shell{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
@@ -867,7 +923,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
     <p class="sub" id="rw-status" role="status"></p>
     <div id="rw-nav" role="group" aria-label="观察项目"></div>
     <nav id="rw-team-scope" aria-label="会审范围" hidden>
-      <a href="#team">沪深与红利</a><a href="#global">美股与港股</a>
+      <a href="#team">沪深与红利</a><a href="#global">美股与港股</a><a href="#tech">全球科技</a>
     </nav>
     <div id="rw-body"></div>
   </section>
@@ -2580,7 +2636,7 @@ document.addEventListener('visibilitychange', () => {
 const watchModes={csi300:'沪深300',breadth:'涨跌与贡献',dividend:'红利模拟',gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看',team:'团队会审'};
 const watchLabels={unknown:'待核',estimate:'估算',reported:'原表',verified:'已核',complete:'已到期',pending:'待满窗'};
 const watchRoute=window.location?.hash?.slice(1);
-const watchState={mode:watchRoute==='global'?'team':Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',global:watchRoute==='global',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
+const watchState={mode:['global','tech'].includes(watchRoute)?'team':Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',global:watchRoute==='global',tech:watchRoute==='tech',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
 function watchNumber(x,digits=2,sign=false){
   if(!Number.isFinite(x))return '待核';
   return (sign&&x>0?'+':'')+x.toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits});
@@ -3731,6 +3787,173 @@ async function loadGlobal(force){
   }
 }
 
+// The private technology projection never supplies a decision or a score.
+const techWatch={data:null,valid:null,loadedAt:0,pane:'stocks',horizon:60,market:'all',group:'all'};
+const techRegions={US:['美股','USD','NDX','纳斯达克100'],HK:['港股','HKD','HSTECH','恒生科技'],CN:['A 股','CNY','000993','中证全指信息技术']};
+const techMetrics={revenue:'营业收入',capex:'资本开支',orders:'订单',datacenter:'数据中心收入',cashflow:'经营现金流'};
+const techPanes={stocks:'公司对照',chains:'产业链验证',scores:'前瞻成绩'};
+const techHorizons=[20,60,120];
+const twLabel=(labels,key)=>typeof key==='string'&&Object.hasOwn(labels,key)?labels[key]:'待核';
+const twVote=v=>twLabel({yes:'支持跑赢',no:'不支持跑赢',pass:'弃权'},v);
+const twGap=items=>Array.isArray(items)&&items.length?'<details><summary>资料缺口 · '+items.length+' 项</summary>'+watchList(items)+'</details>':'';
+const twDiff=(v,benchmark,x)=>Number.isFinite(v)&&Number.isFinite(benchmark)&&Number.isFinite(x)&&Math.abs(v-benchmark-x)<.016?watchNumber(x,2,true):'待核';
+function techSource(value){
+  try{
+    const u=new URL(value);
+    if(u.protocol==='https:'&&!u.username&&!u.password)return watchLink(u.href);
+  }catch(_){}
+  return '来源待核';
+}
+const twFactOk=f=>f&&teamDay(f.published)&&teamDay(f.period)&&f.published>=f.period&&[3,6,9,12].includes(f.months)&&
+    Object.hasOwn(techMetrics,f.metric)&&Number.isFinite(f.yoy);
+function techFact(f,showCompany=false){
+  if(!twFactOk(f))return '<p class="tw-note">该条披露待核。</p>';
+  return '<div class="tw-fact"><div class="gw-line"><span>'+(showCompany?esc(f.name)+' · ':'')+
+    twLabel(techMetrics,f.metric)+'</span><b>同比 '+gwPct(f.yoy)+'</b></div><small>'+f.period+' 截止 · '+f.months+
+    ' 个月<br>'+f.published+' 披露 · '+techSource(f.source)+(f.basis?'<br>'+esc(f.basis):'')+'</small></div>';
+}
+function techChains(chains){
+  if(!chains.length)return '<p>暂无已核产业链资料。</p>';
+  const cards=chains.map(c=>{
+    const items=Array.isArray(c.observations)?c.observations:[];
+    const verified=items.every(f=>twFactOk(f)&&f.months===3&&techSource(f.source)!=='来源待核')&&new Set(items.map(f=>f.symbol)).size>=2;
+    const state=verified&&['support','mixed','weak'].includes(c.state)?c.state:'gap';
+    return '<article class="gw-market tw-chain"><div class="gw-line tw-head"><strong>'+esc(c.name)+'</strong>'+
+      '<span class="tw-badge" data-tone="'+state+'">'+({support:'相互印证',mixed:'信号分化',weak:'支持偏弱',gap:'证据不足'})[state]+'</span></div>'+
+      '<p>'+esc(c.question)+'</p><div class="gw-focus">'+esc((verified||c.state==='gap')&&c.summary||'仍需补齐同口径披露。')+'</div>'+
+      '<p class="tw-note"><b>修正条件</b>　'+esc(c.invalid||'待核')+'</p>'+
+      (items.length?'<details><summary>核对披露 · '+items.length+' 条</summary>'+items.map(f=>techFact(f,true)).join('')+'</details>':'')+'</article>';
+  });
+  return '<p class="rw-note">只比较期末相差不超过 45 天的单季同比数据。展开卡片可核对各家公司的披露时间和来源。</p>'+
+    '<div class="gw-grid">'+cards.join('')+'</div>';
+}
+function techResults(entry){
+  const rows=techHorizons.map(h=>{
+    const v=entry?.outcomes?.[h],d=teamDay(v?.date)?v.date:null;
+    const label=twLabel({pending:d?'等待到期':'等交易日历',gap:'到期缺价',review:'公司行动或跳价待核'},v?.state);
+    const difference=twDiff(v?.ret,v?.bench,v?.excess);
+    const good=v?.state==='settled'&&d&&teamDay(entry.day)&&d>entry.day&&difference!=='待核';
+    return '<tr><th scope="row">'+h+' 日'+(d?'<br><small>'+d+'</small>':'')+'</th>'+
+      (good?'<td>'+gwPct(v.ret)+'</td><td>'+gwPct(v.bench)+'</td><td>'+difference+'</td>':'<td colspan="3">'+label+'</td>')+'</tr>';
+  });
+  return '<table class="tw-table"><thead><tr><th>到期日</th><th>个股</th><th>基准</th><th>超额</th></tr></thead><tbody>'+rows.join('')+'</tbody></table>';
+}
+function techPanelVotes(p){
+  if(!p)return '<p class="tw-note">暂无已核六人会审。</p>';
+  const members=Object.keys(globalRoles).filter(k=>k!=='prior');
+  if(!teamDay(p.day)||!members.every(k=>p.votes?.[k]&&twVote(p.votes[k].vote)!=='待核')||twVote(p.prior)==='待核')
+    return '<p class="tw-note">会审资料待核。</p>';
+  const votes=members.map(k=>{
+    const v=p.votes[k];
+    return '<article><div class="gw-line"><strong>'+globalRoles[k]+'</strong>'+twVote(v.vote)+'</div>'+
+      '<p>'+esc(v.reason)+'</p><p class="rw-note">修正条件　'+esc(v.invalid)+'</p></article>';
+  });
+  return '<details><summary>最近会审 · '+p.day+'</summary><p>总控会前'+twVote(p.prior)+'，会后'+twVote(p.votes.lead.vote)+'。</p>'+
+    techResults(p)+'<div class="gw-replies">'+votes.join('')+'</div></details>';
+}
+function techStock(r){
+  const [region,cc,,index]=techRegions[r.market];
+  const valid=teamDay(r.day)&&Number.isFinite(r.close)&&r.close>0;
+  const diff=valid?twDiff(r.d20,r.bench20,r.excess20):'待核';
+  const quote=valid?watchNumber(r.close,2)+' '+cc:'待核';
+  const history=[20,60].map(h=>{
+    const ret=valid?r['d'+h]:null,bench=valid?r['bench'+h]:null;
+    return '<tr><th scope="row">近 '+h+' 日</th><td>'+gwPct(ret)+'</td><td>'+gwPct(bench)+'</td><td>'+twDiff(ret,bench,r['excess'+h])+'</td></tr>';
+  }).join('');
+  const entry=(e,title)=>'<p>'+title+' · '+gwDay(e.day)+' · '+twVote(e.signal)+'</p>'+techResults(e);
+  const formatSource=v=>typeof v==='string'&&/^[a-z]+:/i.test(v)?techSource(v):esc(v||'待核');
+  return '<details class="tw-entry" data-ticker="'+esc(r.symbol)+'"><summary class="tw-stock"><span><strong>'+esc(r.name)+'</strong><small>'+
+    region+' · '+esc(r.symbol)+(r.current?'':'<br>尚未登记')+'</small></span><b>'+gwPct(valid?r.d20:null)+'</b><b class="tw-benchmark">'+gwPct(valid?r.bench20:null)+
+    '</b><b class="tw-diff">'+diff+'</b><span>'+(valid?twVote(r.signal):'待核')+'</span></summary>'+
+    '<div class="gw-focus">'+esc(r.group)+' · '+gwDay(r.day)+' 收盘 '+quote+'<br>基准 '+index+'</div>'+
+    '<table class="tw-table"><thead><tr><th>回看期</th><th>个股</th><th>基准</th><th>超额</th></tr></thead><tbody>'+history+'</tbody></table>'+
+    '<p class="tw-note">行情来源　'+formatSource(r.source)+(r.benchmark_source?'<br>基准来源　'+formatSource(r.benchmark_source):'')+'</p>'+
+    (r.facts?.length?'<details><summary>经营数据 · '+r.facts.length+' 条</summary>'+r.facts.map(f=>techFact(f)).join('')+'</details>':'<p class="tw-note">经营披露待核。</p>')+
+    '<details><summary>机械基线 · 已登记 '+(gwCount(r.registered)?r.registered:'待核')+' 次</summary>'+
+    (r.current?entry(r.current,'最新登记'):'<p>等待首个合格登记窗口。</p>')+
+    (r.last_settled&&r.last_settled.day!==r.current?.day?entry(r.last_settled,'最近完成 60 日验证的登记'):'')+'</details>'+
+    techPanelVotes(r.latest_panel)+twGap(r.gaps)+'</details>';
+}
+function techStocks(rows,s){
+  const regions=[['all','全部市场'],...Object.entries(techRegions).map(([key,v])=>[key,v[0]])];
+  const groups=[['all','全部环节'],...Array.from(new Set(rows.map(r=>r.group)),g=>[g,g])];
+  const keep=rows.filter(r=>(s.market==='all'||r.market===s.market)&&(s.group==='all'||s.group===r.group));
+  const dates=new Map();
+  for(const r of keep){
+    const day=gwDay(r.day);
+    if(!dates.has(day))dates.set(day,new Set());
+    dates.get(day).add(techRegions[r.market][0]);
+  }
+  const asof=Array.from(dates,([day,markets])=>'<span>'+Array.from(markets).join('、')+' '+day+'</span>').join('　');
+  return '<div class="rw-controls">'+watchPicker('techMarket','市场',regions,s.market)+watchPicker('techGroup','环节',groups,s.group)+'</div>'+
+    (asof?'<p class="rw-note tw-asof">当地收盘　'+asof+'</p>':'')+
+    '<section class="gw-market"><div class="tw-stock gw-legend"><span>公司 · '+keep.length+' 家</span><span>20 日</span>'+
+    '<span class="tw-benchmark">基准 20 日</span><span>超额</span><span>趋势基线</span></div>'+
+    (keep.length?keep.map(techStock).join(''):'<p class="tw-note">该市场下没有对应公司，可切换至全部环节。</p>')+
+    '<p class="rw-note">超额为近 20 个当地交易日的涨跌幅减去同期科技指数涨跌幅，单位为百分点。点公司查看本币收盘、披露和独立登记。</p>'+
+    '<details><summary>基准与登记口径</summary><p>美股对照纳斯达克100，港股对照恒生科技，A 股对照中证全指信息技术。按本币价格计算，未计股息、费税。</p>'+
+    '<p>过去 20 日和 60 日均跑赢，趋势基线支持跑赢。两段均未跑赢则不支持，方向不一致或缺数时弃权。从首个合格收盘开始，同一家公司两次登记至少间隔 20 个当地交易日。当前基线可能与上一次登记不同。</p></details></section>';
+}
+function techScores(stats,h){
+  const s=stats?.[h];
+  if(!s||!gwCount(s.settled)||!gwCount(s.paired)||s.paired>s.settled||!gwCount(s.dates)||s.dates>s.settled||
+    !gwCount(s.improved)||!gwCount(s.worsened)||s.improved+s.worsened>s.paired)return '<p>该窗口统计待核。</p>';
+  const score=(name,v,limit)=>{
+    const ok=gwCount(v?.count)&&gwCount(v.hits)&&gwCount(v.abstain)&&v.hits<=v.count&&v.count+v.abstain<=limit;
+    return '<tr><th scope="row">'+name+'</th>'+(ok?'<td>'+(v.count?v.hits+' / '+v.count:'—')+'</td><td>'+v.abstain+
+      '</td><td>'+(v.count?watchNumber(v.hits/v.count*100,1)+'%':'待积累')+'</td>':'<td colspan="3">待核</td>')+'</tr>';
+  };
+  const table=rows=>'<table class="tw-table"><thead><tr><th>判断来源</th><th>命中 / 明确</th><th>弃权</th><th>命中率</th></tr></thead><tbody>'+rows+'</tbody></table>';
+  const diff=s.paired?100*(s.improved-s.worsened)/s.paired:null;
+  if(s.paired&&(!Number.isFinite(s.delta)||Math.abs(s.delta-diff)>.051))return '<p>该窗口统计待核。</p>';
+  return '<section class="gw-market"><div class="team-heading"><span>会审表现</span><b>'+h+' 个交易日</b></div>'+
+    '<p>'+s.settled+' 场已结算 · '+s.dates+' 个独立登记日</p><div class="gw-focus">'+
+    (s.paired?'总控会审前后命中率变化 <b>'+gwDelta(diff)+'</b><br>同场配对 '+s.paired+' 组 · 改对 '+s.improved+' 组 · 改错 '+s.worsened+' 组':'暂无会前与会后方向均明确的到期配对。')+'</div>'+
+    table(Object.entries(globalRoles).map(([k,label])=>score(label,s.roles?.[k],s.settled)).join(''))+
+    '<p class="rw-note">每个市场每周最多轮值一家。60 个交易日为主检验，20 和 120 日是同一判断的对照。弃权不计入命中率，同日多家公司和重叠窗口可能共享风险。</p>'+
+    '<h4>机械基线</h4>'+table(score('独立基线',s.baseline,Infinity))+
+    '<p class="rw-note">机械登记与会审各自统计，不并入原指数成绩。缺价、拆股或异常跳价仍待核，不计作命中或失误。</p></section>';
+}
+function techPanel(d,s){
+  const count=key=>d.symbols.every(r=>gwCount(r[key]))?d.symbols.reduce((total,r)=>total+r[key],0):'待核';
+  const tabs=Object.entries(techPanes).map(([k,v])=>'<button type="button" data-tech-pane="'+k+'" aria-pressed="'+(s.pane===k)+'">'+v+'</button>').join('');
+  const request=d.request&&d.symbols.find(r=>r.symbol===d.request.symbol);
+  const body=s.pane==='stocks'?techStocks(d.symbols,s):s.pane==='chains'?techChains(d.chains):
+    '<div class="rw-controls team-score-head"><h3>独立验证</h3>'+watchPicker('techHorizon','验证窗口',[[60,'60 日 · 主检验'],[20,'20 日 · 对照'],[120,'120 日 · 对照']],s.horizon)+'</div>'+techScores(d.stats,s.horizon);
+  return '<div class="team-shell gw tw"><div class="team-heading"><span>全球科技研究组</span><b>六人兼任</b></div>'+
+    '<div class="tw-strip"><div><b>'+d.symbols.length+'</b>观察公司</div><div><b>'+count('registered')+'</b>机械登记</div><div><b>'+count('meetings')+'</b>已核会审</div></div>'+
+    (request?'<p class="gw-focus">轮值邀请 · '+esc(request.name)+' · '+gwDay(d.request.day)+'<br>截至 '+esc(teamStamp(d.request.opens_at))+'</p>':'')+
+    '<div class="team-tabs" role="group" aria-label="全球科技视图">'+tabs+'</div>'+body+twGap(d.gaps)+'</div>';
+}
+function showTech(){
+  const s=techWatch;
+  if(watchCache()!==s||!s.data||!s.valid?.())return;
+  $('#rw-body').innerHTML=techPanel(s.data,s);
+  $('#rw-status').textContent='全球科技模拟 · 更新于 '+teamStamp(s.data.updated_at)+' · 不改变评分、风控或买入规则。';
+}
+async function loadTech(force){
+  const s=techWatch,token=ghToken;
+  if(!force&&s.data&&s.valid?.()&&Date.now()-s.loadedAt<300000)return showTech();
+  const valid=()=>s.valid===valid&&!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
+  Object.assign(s,{data:null,valid});
+  $('#rw-body').textContent='';$('#rw-status').textContent='正在读取全球科技模拟研究…';
+  try{
+    if(!valid())throw Error();
+    const d=JSON.parse((await ghFile('private/tech-watch.json',true)).text);
+    if(!valid()||watchCache()!==s)return;
+    if(d?.schema!=='tech-watch-v1'||d.simulation!==true||d.affects_score!==false||d.affects_risk!==false||d.affects_buy!==false||
+       !Number.isFinite(Date.parse(d.updated_at))||!Array.isArray(d.chains)||!Array.isArray(d.symbols)||d.symbols.length!==12||
+       new Set(d.symbols.map(r=>r.symbol)).size!==12||d.symbols.some(r=>!Object.hasOwn(techRegions,r.market)||
+         !/^[A-Z0-9]{2,7}$/.test(r.symbol)||!r.group||r.currency!==techRegions[r.market][1]||r.benchmark!==techRegions[r.market][2]))throw Error();
+    if(!d.symbols.some(r=>r.group===s.group))s.group='all';
+    Object.assign(s,{data:d,loadedAt:Date.now()});showTech();
+  }catch(_){
+    if(s.valid!==valid||watchCache()!==s||token!==ghToken||$('#app').classList.contains('locked'))return;
+    s.data=null;$('#rw-body').textContent='';
+    $('#rw-status').textContent='全球科技模拟资料暂无法核对。请重新读取私仓，其他研究仍可查看。';
+  }
+}
+
 function teamPanel(d,s){
   const waiting=d.observations.filter(o=>teamEligible(o,d)&&!s.choices?.decisions[o.id]).length;
   const buttons=Object.entries(teamTabs).map(([k,v])=>'<button type="button" data-team-pane="'+k+'" aria-pressed="'+(s.pane===k)+'">'+
@@ -3770,8 +3993,8 @@ async function loadTeam(force){
 // Re-open the current private view on return from the background, without a polling timer.
 function resumeTeam(){
   const s=watchCache();
-  if((s===teamWatch||s===globalWatch)&&s.valid?.()&&s.data&&Date.now()-s.loadedAt>=300000&&
-      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return s===teamWatch?loadTeam(true):loadGlobal(true);
+  if((s===teamWatch||s===globalWatch||s===techWatch)&&s.valid?.()&&s.data&&Date.now()-s.loadedAt>=300000&&
+      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return s===teamWatch?loadTeam(true):s===techWatch?loadTech(true):loadGlobal(true);
 }
 window.document?.addEventListener?.('visibilitychange',resumeTeam);
 window.addEventListener('pageshow',resumeTeam);
@@ -3806,13 +4029,14 @@ function watchNav(){
   if(scope){
     scope.hidden=watchState.mode!=='team';
     for(const link of scope.querySelectorAll('a')){
-      if(link.getAttribute('href')===(watchState.global?'#global':'#team'))link.setAttribute('aria-current','page');
+      if(link.getAttribute('href')===(watchState.tech?'#tech':watchState.global?'#global':'#team'))link.setAttribute('aria-current','page');
       else link.removeAttribute('aria-current');
     }
   }
   $('#rw-body').setAttribute?.('data-mode',watchState.mode);
 }
 function showWatch(){
+  if(watchCache()===techWatch)return showTech();
   if(watchCache()===globalWatch)return showGlobal();
   if(watchState.mode==='team'){
     const d=teamWatch.data;
@@ -3854,7 +4078,7 @@ function showWatch(){
   $('#rw-status').textContent=cutoff+' · 独立观察，不改变评分与风险档。';
 }
 function watchCache(){
-  if(watchState.mode==='team')return watchState.global?globalWatch:teamWatch;
+  if(watchState.mode==='team')return watchState.tech?techWatch:watchState.global?globalWatch:teamWatch;
   if(watchState.mode==='dividend')return dividendWatch;
   return watchState.mode==='csi300'?csiWatch:watchState.mode==='breadth'?breadthWatch:watchState;
 }
@@ -3863,6 +4087,7 @@ async function loadWatch(force=false){
   const s=watchCache(),csi=s===csiWatch,structure=s===breadthWatch,dividend=s===dividendWatch;
   const active=()=>s===watchCache();
   watchNav();
+  if(s===techWatch)return loadTech(force);
   if(s===globalWatch)return loadGlobal(force);
   if(s===teamWatch)return loadTeam(force);
   if(dividend&&s.data&&!s.valid?.())s.data=null;
@@ -3904,9 +4129,10 @@ async function loadWatch(force=false){
 }
 function watchHash(){
   const key=window.location?.hash?.slice(1);
-  if((key!=='global'&&!Object.hasOwn(watchModes,key))||$('#app').classList.contains('locked'))return;
+  if((key!=='global'&&key!=='tech'&&!Object.hasOwn(watchModes,key))||$('#app').classList.contains('locked'))return;
   watchState.global=key==='global';
-  watchState.mode=watchState.global?'team':key;go('research');
+  watchState.tech=key==='tech';
+  watchState.mode=watchState.tech||watchState.global?'team':key;go('research');
 }
 window.addEventListener('hashchange',watchHash);
 function selectBreadth(day){
@@ -3918,6 +4144,15 @@ function selectBreadth(day){
 }
 $('#p-research')?.addEventListener?.('change',e=>{
   const k=e.target?.dataset?.watchPick;
+  if(watchCache()===techWatch){
+    const s=techWatch,v=e.target.value;
+    if(!s.data||!s.valid?.())return;
+    if(k==='techMarket'&&(v==='all'||Object.hasOwn(techRegions,v)))s.market=v;
+    else if(k==='techGroup'&&(v==='all'||s.data.symbols.some(r=>r.group===v)))s.group=v;
+    else if(k==='techHorizon'&&techHorizons.includes(+v))s.horizon=+v;
+    else return;
+    showTech();$('#rw-body [data-watch-pick="'+k+'"]')?.focus?.({preventScroll:true});return;
+  }
   if(watchCache()===globalWatch){
     if(!globalWatch.data||!globalWatch.valid?.()||k!=='globalHorizon'||!teamHorizon(+e.target.value))return;
     globalWatch.horizon=+e.target.value;showGlobal();
@@ -3938,6 +4173,9 @@ $('#p-research')?.addEventListener?.('change',e=>{
 $('#p-research')?.addEventListener?.('click',e=>{
   const b=e.target?.closest?.('#p-research button');if(!b)return;
   if(b.id==='rw-refresh'){loadWatch(true);return;}
+  if(watchCache()===techWatch&&techWatch.data&&techWatch.valid?.()&&Object.hasOwn(techPanes,b.dataset.techPane)){
+    techWatch.pane=b.dataset.techPane;showTech();$('#rw-body [data-tech-pane][aria-pressed=true]')?.focus?.({preventScroll:true});return;
+  }
   if(watchCache()===teamWatch&&teamWatch.data&&teamWatch.valid?.()){
     if(b.dataset.openObservation!=null){
       const i=Number(b.dataset.openObservation);
