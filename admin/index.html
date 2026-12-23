@@ -3367,8 +3367,8 @@ function teamFocus(d,p){
     (f.late?'逾期未登记 '+f.late+' 场。':'')+'</p></details></section>';
 }
 // A model belongs to the report that produced it. Never infer it from today's roster.
-const teamGptId='gpt-6.3-astra',teamGeminiId='gemini-4-neon-xhigh';
-const teamModelName=id=>id===teamGptId?'GPT-6.3 Astra':id===teamGeminiId?'Gemini Neon (XHigh)':'待核';
+const teamGptId='gpt-6.3-astra',teamGeminiId='gemini-4-neon-high';
+const teamModelName=id=>id===teamGptId?'GPT-6.3 Astra':id===teamGeminiId?'Gemini Neon (High)':'待核';
 function teamBearModel(r){
   if(r.source!=='mac'||!['signal','dividend'].includes(r.kind)||r.model!==teamGptId||/^SP-(CLOUD|D5|M1223)-/.test(r.id))return null;
   if(!Object.hasOwn(r,'bear_model')||r.bear_model===teamGptId)return teamGptId;

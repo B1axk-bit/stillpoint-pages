@@ -244,7 +244,7 @@ const models=h=>h.body.innerHTML.match(/<section class="team-models"[^]*?<\/sect
 test('model columns show real no-data states and never grant a pilot or a cloud case a credit',async()=>{
   const h=make();fixture.focus(h.d,true);h.d.reports[0].model='gpt-6.3-astra';
   for(const [source,kind] of [['mac','archive'],['mac','dividend'],['d5','d5'],['mac','signal']])
-    h.d.reports.push({...h.d.reports[0],id:'SP-MOCK-'+kind,source,kind,bear_model:'gemini-4-neon-xhigh'});
+    h.d.reports.push({...h.d.reports[0],id:'SP-MOCK-'+kind,source,kind,bear_model:'gemini-4-neon-high'});
   await h.load();
   assert.match(models(h),/GPT-6\.3.*Gemini.*暂无样本.*暂无样本.*暂不可比较/);
   assert.doesNotMatch(models(h),/0%|0 \/ 0|NaN|undefined/);
@@ -259,7 +259,7 @@ test('a legacy Mac signal is GPT, a new dissenting model has separate accuracy a
   assert.match(five,/仅反方|独自反对/);
   assert.match(five,/分歧 \/ 均明确<\/th><td>2 \/ 2<\/td><td>3 \/ 3/);
   assert.match(five,/会后改对 · 改错<\/th><td>1 · 1<\/td><td>0 · 0/);
-  assert.match(five,/gpt-6\.3-astra.*gemini-4-neon-xhigh/);
+  assert.match(five,/gpt-6\.3-astra.*gemini-4-neon-high/);
   const fixed=five.split('独立纠错 · 固定 5 日')[1].split('</table>')[0];
   h.pick({watchPick:'teamHorizon'},1);
   assert.match(models(h),/命中 \/ 明确<\/th><td>1 \/ 2<\/td><td>0 \/ 2/);
@@ -268,7 +268,7 @@ test('a legacy Mac signal is GPT, a new dissenting model has separate accuracy a
   h.pick({watchPick:'teamHorizon'},20);
   assert.match(models(h),/待到期<\/td><td>待到期/);assert.ok(models(h).includes(fixed));
   assert.equal(h.api.teamWatch.progress.pairs,4);assert.deepEqual(h.calls,[W,D]);
-  h.pane('archive');h.pick({team:'report'},4);assert.match(h.body.innerHTML,/反方模型 · Gemini Neon \(XHigh\) · gemini-4-neon-xhigh/);
+  h.pane('archive');h.pick({team:'report'},4);assert.match(h.body.innerHTML,/反方模型 · Gemini Neon \(High\) · gemini-4-neon-high/);
   h.pick({team:'report'},2);assert.match(h.body.innerHTML,/反方模型 · GPT-6\.3 Astra · gpt-6\.3-astra/);
   assert.equal(h.writes.length,0);
 });
