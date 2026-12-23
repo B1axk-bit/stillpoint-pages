@@ -1,0 +1,116 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
+const fixture=require('./team-fixture.cjs');
+const html=fs.readFileSync(path.join(__dirname,'../admin/index.html'),'utf8');
+const source=html.match(/^const esc = .*$/m)[0]+'\n'+html.match(/\/\/ Research watch:[^]*?\/\/ End research watch/)[0];
+const W='private/team-watch.json',D='private/team-decisions.json';
+function make(){
+  const handlers={},calls=[],writes=[],prompts=[],routes=[];
+  const node=()=>({innerHTML:'',get textContent(){return this.innerHTML;},set textContent(v){this.innerHTML=v;}});
+  const body=node(),nav=node(),status=node(),d=fixture(),choices={schema:1,decisions:{}};
+  const nodes={'#rw-nav':nav,'#rw-body':body,'#rw-status':status,'#app':{classList:{contains:()=>ctx.locked}},
+    '#p-research':{addEventListener:(k,fn)=>{handlers[k]=fn;}}};
+  const file=(value,key)=>({text:JSON.stringify(value),sha:key.repeat(40)});
+  const ctx={STORE:'github',ghToken:'fixture',GH:{branch:'main'},canWrite:true,allow:true,locked:false,URL,$:s=>nodes[s],go:t=>routes.push(t),
+    window:{location:{hash:'#team'},addEventListener:(k,fn)=>{handlers[k]=fn;},confirm:message=>{prompts.push(message);return ctx.allow;}},
+    b64:s=>Buffer.from(s).toString('base64'),ghFile:async name=>{calls.push(name);if(name===W)return file(d,'a');if(name===D)return file(choices,'b');throw Error();},
+    gh:async (url,opt)=>{writes.push([url,opt]);return {ok:true,json:async()=>({content:{sha:'d'.repeat(40)}})};}};
+  const api=vm.runInNewContext(source+'\n({watchHash,loadWatch,watchState,teamWatch,watchCache,teamDecide})',ctx);
+  const click=dataset=>handlers.click({target:{closest:()=>({dataset})}});
+  return {handlers,calls,writes,prompts,routes,body,nav,status,d,choices,ctx,api,
+    load:()=>api.loadWatch(true),pane:teamPane=>click({teamPane}),decide:(choice='approved',observe=0)=>click({choice,observe}),
+    pick:(dataset,value)=>handlers.change({target:{dataset,value}})};
+}
+test('only the unlocked team route can read the two private files; independent and final opinions remain distinct',async()=>{
+  const h=make();h.ctx.locked=true;h.api.watchHash();await h.load();assert.deepEqual(h.calls,[]);assert.deepEqual(h.routes,[]);
+  h.ctx.locked=false;h.api.watchHash();await h.load();await h.api.loadWatch();assert.deepEqual(h.routes,['research']);
+  assert.deepEqual(h.calls,[W,D]);assert.match(h.nav.innerHTML,/data-watch="team" aria-pressed="true"/);
+  assert.match(h.status.textContent,/不改变原评分、风控或买入规则/);
+  for(const text of ['同日量价','独立表态','独立反方','总控汇总','静观基线','未表态','演练不计成绩','ETF 份额','仅存档','&lt;del&gt;'])assert.ok(h.body.innerHTML.includes(text),text);
+  assert.doesNotMatch(h.body.innerHTML,/<script>|<del>|<img|未定义|undefined|NaN/);
+  h.pick({team:'report'},1);
+  assert.match(h.body.innerHTML,/云端审核意见/);assert.match(h.body.innerHTML,/价格与广度/);
+  assert.doesNotMatch(h.body.innerHTML,/独立表态|未表态|静观基线|主检验/);
+  h.pane('memory');assert.match(h.body.innerHTML,/上次会审提出/);
+  h.pane('pool');assert.match(h.body.innerHTML,/&lt;img/);assert.match(h.body.innerHTML,/未满足/);assert.equal(h.writes.length,0);
+  h.ctx.ghToken='';await h.api.loadWatch();assert.equal(h.body.innerHTML,'');assert.equal(h.calls.length,2);
+});
+test('empty windows are not graded and incorrect aggregates do not render',async()=>{
+  const h=make();await h.load();h.pane('scores');assert.match(h.body.innerHTML,/没有可计成绩/);
+  assert.doesNotMatch(h.body.innerHTML,/0 \/ 0|NaN|undefined|0%/);
+  Object.assign(h.d.scores[0],{total:7,hits:3,false_positive:2,false_negative:2,paired:4,improved:1,worsened:2});
+  await h.load();h.pick({watchPick:'teamHorizon'},1);assert.match(h.body.innerHTML,/3 \/ 7/);
+  h.d.scores[0].hits=10;await h.load();assert.match(h.body.innerHTML,/统计口径待核/);
+  h.d.affects_buy=true;await h.load();assert.equal(h.body.innerHTML,'');assert.match(h.status.textContent,/暂无法核对/);
+});
+test('read-only, expired, nonpending and cancelled actions never write; confirmed choices append once to the latest SHA',async()=>{
+  for(const action of ['approved','dismissed']){
+    const h=make();await h.load();h.pane('pool');
+    h.ctx.canWrite=false;await h.decide(action);h.ctx.canWrite=true;await h.decide(action,1);await h.decide('other');
+    assert.equal(h.prompts.length,0);h.ctx.allow=false;await h.decide(action);assert.equal(h.writes.length,0);
+    h.ctx.allow=true;h.choices.decisions['SP-MOCK-Z']={action:'dismissed',at:'2023-11-01T01:00:00Z'};
+    await Promise.all([h.decide(action),h.decide(action)]);await h.decide(action);
+    assert.equal(h.prompts.length,2);assert.equal(h.writes.length,1);
+    const [url,opt]=h.writes[0],payload=JSON.parse(opt.body),next=JSON.parse(Buffer.from(payload.content,'base64').toString());
+    assert.equal(url,'contents/'+D);assert.equal(opt.method,'PUT');assert.equal(payload.branch,'main');assert.equal(payload.sha,'b'.repeat(40));
+    assert.deepEqual(next.decisions['SP-MOCK-Z'],h.choices.decisions['SP-MOCK-Z']);
+    assert.equal(next.decisions['SP-MOCK-A'].action,action);assert.match(next.decisions['SP-MOCK-A'].at,/Z$/);
+    assert.match(h.body.innerHTML,/待同步/);assert.doesNotMatch(h.body.innerHTML,/data-choice=/);
+  }
+  const h=make();h.d.observations[0].target='2023-03-02';await h.load();h.pane('pool');await h.decide();
+  assert.equal(h.prompts.length,0);assert.equal(h.writes.length,0);
+});
+test('stale, concurrent, failed or mismatched access never silently overwrites or retries an uncertain write',async()=>{
+  for(const reason of ['race','changed','403','409','missing','switched','locked','view']){
+    const h=make();await h.load();h.pane('pool');const read=h.ctx.ghFile;
+    h.ctx.ghFile=async name=>{
+      if(reason==='switched')h.ctx.ghToken='another';
+      if(reason==='locked')h.ctx.locked=true;
+      if(reason==='view')h.api.watchState.mode='dividend';
+      if(reason==='race')h.choices.decisions['SP-MOCK-A']={action:'dismissed',at:'2024-04-05T00:00:00Z'};
+      const f=await read(name);
+      if(reason==='changed'&&name===W)f.sha='e'.repeat(40);
+      if(reason==='missing'&&name===D)f.sha=null;
+      return f;
+    };
+    h.ctx.gh=async(path,opt)=>{h.writes.push([path,opt]);return {ok:false,status:+reason};};
+    await h.decide();await h.decide();
+    assert.equal(h.writes.length,['403','409'].includes(reason)?1:0,reason);
+    assert.doesNotMatch(h.body.innerHTML,/已保存/);
+  }
+});
+test('eligible windows distinguish a zero return, a missing quote and an incomplete window',async()=>{
+  const h=make(),r=h.d.reports[0];
+  Object.assign(r,{kind:'signal',eligible:true,windows:[
+    {horizon:1,status:'complete',date:'2024-04-08',return_pct:0},
+    {horizon:5,status:'gap',date:'2024-04-12',return_pct:null},
+    {horizon:20,status:'pending',date:null,return_pct:null}
+  ]});
+  h.d.as_of='2024-04-12';await h.load();
+  assert.match(h.body.innerHTML,/纳入前瞻/);assert.match(h.body.innerHTML,/0\.00%/);
+  assert.match(h.body.innerHTML,/待核/);assert.match(h.body.innerHTML,/待满窗/);
+  r.windows[0].date='2024-04-15';await h.load();assert.doesNotMatch(h.body.innerHTML,/0\.00%/);
+});
+test('an observation shared with the special panel is read-only, unmatched proposals cannot be confirmed',async()=>{
+  const h=make(),d=h.d,o=d.observations[0];
+  d.reports[0].observation_id='SP-D5-MOCK';
+  Object.assign(o,{id:'SP-D5-MOCK',source:'d5',status:'approved',level:3210.259});
+  await h.load();assert.match(h.body.innerHTML,/data-open-observation="0"/);
+  h.handlers.click({target:{closest:()=>({dataset:{openObservation:'0'}})}});
+  assert.match(h.body.innerHTML,/专项复审/);assert.match(h.body.innerHTML,/3210\.259/);
+  assert.doesNotMatch(h.body.innerHTML,/data-choice=/);
+  Object.assign(o,{id:d.reports[0].id,source:'mac',status:'pending'});
+  await h.load();await h.decide();assert.equal(h.writes.length,0);assert.equal(h.prompts.length,0);
+});
+test('slow private reads discarded after logout, token change and route change',async()=>{
+  for(const reason of ['lock','switched','view']){
+    const h=make(),read=h.ctx.ghFile;
+    let release;
+    h.ctx.ghFile=name=>name===W?new Promise(r=>{release=()=>r(read(name));}):read(name);
+    const p=h.load();
+    if(reason==='lock')h.ctx.locked=true;
+    if(reason==='switched')h.ctx.ghToken='new';
+    if(reason==='view')h.api.watchState.mode='breadth';
+    release();await p;assert.equal(h.body.innerHTML,'');assert.equal(h.api.teamWatch.data,null);
+  }
+});
