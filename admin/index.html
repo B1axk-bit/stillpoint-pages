@@ -584,6 +584,71 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #rw-body[data-mode=breadth] .rw-controls :is(select,button){flex:1}
 }
 
+/* Five-session milestones and the private, rolling role summaries. */
+.team-progress{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:16px 20px 0;box-shadow:var(--shadow)}
+.team-heading,.team-target{display:flex;justify-content:space-between;align-items:baseline;flex-wrap:wrap;gap:4px 10px}
+.team-heading{font-size:13px;color:var(--ink-2)}
+.team-heading>span:first-child{font-weight:600;letter-spacing:.06em;color:var(--brass)}
+.team-heading b{color:var(--ink);font:500 15px var(--f-mono)}
+#p-research .team-target h3{margin:6px 0;font-size:clamp(21px,4vw,26px)}
+.team-target>span{color:var(--ink-2);font-size:13px}
+.team-progress ol{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;margin:14px 0;padding:0;gap:5px}
+.team-progress li{padding:0 0 2px;text-align:center;color:var(--ink-2);font-size:13px}
+.team-progress progress{display:block;width:100%;height:4px;appearance:none;-webkit-appearance:none;background:var(--line);border:0;border-radius:2px;overflow:hidden;margin-bottom:8px}
+.team-progress progress::-webkit-progress-bar{background:var(--line)}
+.team-progress progress::-webkit-progress-value{background:var(--brass-hi)}
+.team-progress progress::-moz-progress-bar{background:var(--brass-hi)}
+.team-progress li[data-done] progress::-webkit-progress-value{background:var(--good)}
+.team-progress li[data-done] progress::-moz-progress-bar{background:var(--good)}
+.team-progress li[aria-current=step]{background:linear-gradient(var(--brass-tint),transparent);color:var(--brass);font-weight:600}
+.team-progress li[data-done]{color:var(--ink)}
+.team-progress li b{display:block;font:500 19px/1.3 var(--f-mono)}
+.team-progress li span,.team-progress li span+small{display:block}
+#p-research .team-progress li[aria-current] small,#p-research .team-progress li a small{color:inherit}
+#p-research .team-progress li a{display:block;text-decoration:none;color:inherit}
+#p-research .team-progress li a span+small{color:var(--brass);text-decoration:underline;text-underline-offset:3px}
+.team-separate{font-size:13px;color:var(--ink-2);margin:0 0 12px;text-align:center}
+#p-research .team-progress details{border-top:1px solid var(--grid);border-bottom:none;padding:0;color:var(--ink-2);font-size:13px}
+#p-research .team-progress summary{font-weight:500;line-height:22px;padding:11px 0;margin:0}
+#p-research .team-progress details[open]{padding-bottom:10px}
+.team-score-head{justify-content:space-between}
+#p-research .team-score-head label{flex:0 1 auto}
+#p-research .team-score-head select{width:auto;flex:0 1 auto;min-height:42px}
+.team-roster{--roster-cols:minmax(0,1.35fr) minmax(0,1fr) minmax(0,1fr) minmax(0,.65fr);background:var(--surface);border:1px solid var(--line);border-radius:9px;overflow:hidden}
+.team-columns,#p-research .team-person summary{display:grid;grid-template-columns:var(--roster-cols);text-align:right;align-items:center;gap:6px;padding:8px 34px 8px 16px;line-height:1.55}
+.team-columns{color:var(--ink-2);font-size:13px;background:var(--surface-2)}
+.team-columns>span:first-child,.team-person summary strong{text-align:left}
+#p-research .team-person{padding:0}
+#p-research .team-person summary{position:relative;list-style:none;min-height:49px;font-size:14px;font-weight:400;margin:0}
+.team-person summary::-webkit-details-marker{display:none}
+.team-person summary::after{position:absolute;content:"";right:14px;width:6px;height:6px;border-right:1.5px solid var(--muted);border-bottom:1.5px solid var(--muted);transform:rotate(45deg);top:calc(50% - 5px)}
+.team-person[open] summary::after{transform:rotate(225deg);top:calc(50% - 1px)}
+.team-person summary strong,.team-person summary b{font-weight:600}
+.team-person summary:hover,.team-person[open] summary{background:var(--brass-tint)}
+.team-person summary:focus-visible{outline-offset:-3px}
+.team-breakdown{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:13px;color:var(--ink-2);padding:12px 16px 0}
+.team-breakdown b{color:var(--ink)}
+#p-research .team-person .rw-note{padding:0 16px;margin:6px 0 12px}
+.team-base{background:transparent;min-height:44px}
+@media(max-width:650px){
+  .team-progress{padding:12px 12px 0}
+  .team-target{display:block}
+  #p-research .team-target h3{margin:4px 0 0}
+  .team-progress ol{margin:10px 0;gap:3px}
+  .team-progress li{font-size:12px}
+  .team-progress li b{font-size:17px}
+  .team-columns,#p-research .team-person summary{padding-inline:10px 25px;font-size:13px;gap:3px}
+  .team-person summary::after{right:10px}
+  .team-columns{font-size:12px}
+  .team-roster{--roster-cols:1.15fr 1.1fr 1fr .55fr}
+  #p-research .team-score-head h3{font-size:17px}
+  #p-research .team-score-head label{font-size:0;gap:0;position:relative}
+  #p-research .team-score-head select{font-size:14px;appearance:none;-webkit-appearance:none;padding-right:28px}
+  #p-research .team-score-head label:after{content:"";position:absolute;right:12px;top:16px;width:6px;height:6px;transform:rotate(45deg);border-right:1.5px solid currentColor;border-bottom:1.5px solid currentColor;pointer-events:none}
+  .team-shell .team-tabs{margin:6px 0 10px}
+  .team-shell .team-score-head{margin:10px 0}
+}
+
 /* A.ME · 仅在私有研究观察内显示。 */
 .team-shell{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .team-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:6px 0 16px}
@@ -2938,8 +3003,8 @@ function dividendPanel(d){
 }
 // The team simulator has a separate authenticated input, session cache and append-only approvals.
 const teamFiles={watch:'private/team-watch.json',choices:'private/team-decisions.json'};
-const teamWatch={data:null,valid:null,busy:false,saving:false,choices:null,sha:null,pane:'archive',id:'',horizon:5,notice:''};
-const teamTabs={archive:'会审档案',pool:'观察池',scores:'成绩单',memory:'下轮记忆'};
+const teamWatch={data:null,valid:null,busy:false,saving:false,choices:null,sha:null,pane:'scores',progress:null,links:null,id:'',horizon:5,notice:''};
+const teamTabs={scores:'成绩单',archive:'会审档案',pool:'观察池',memory:'下轮记忆'};
 const teamRoles={data:'数据核验',fund:'土狗研究',rates:'ARGUS',macro:'十分吸引',bear:'独立反方',lead:'研究总控',baseline:'静观基线',
   price:'价格与广度',challenge:'反证',review:'审核',etf:'ETF 份额'};
 const teamKinds={pilot:'模拟验收',signal:'信号会审',archive:'历史回顾',dividend:'红利模拟',cloud:'云端会审',d5:'专项复审'};
@@ -2982,7 +3047,7 @@ function teamReport(d,s){
   const kind=v=>Object.hasOwn(teamKinds,v.kind)?teamKinds[v.kind]:'归档';
   const direction=r.source==='mac'&&['signal','pilot'].includes(r.kind);
   const outline=direction?'<p>以 '+esc(r.day)+' 收盘为起点，沪深300价格指数在未来 5 个交易日能否跑赢无息现金？</p>'+
-    '<div class="rw-metrics"><span>静观基线 <b>'+teamCall(r.baseline)+'</b></span><span>会审后 <b>'+teamCall(r.call)+'</b></span></div>':'';
+    '<div class="rw-metrics"><span>静观基线 <b>'+teamCall(r.baseline)+'</b></span>'+(r.before?'<span>总控会前 <b>'+teamCall(r.before.call)+'</b></span>':'')+'<span>会审后 <b>'+teamCall(r.call)+'</b></span></div>':'';
   const picker='<div class="rw-controls team-picker"><label>选择会审<select data-team="report">'+d.reports.map((x,i)=>
     '<option value="'+i+'"'+(index===i?' selected':'')+'>'+esc(x.day+' · '+src(x)+' · '+kind(x)+' · '+x.topic)+'</option>'
   ).join('')+'</select></label></div>';
@@ -3040,21 +3105,116 @@ function teamPool(d,s){
         (action?'<div class="rw-controls">'+button('approved','确认跟踪')+button('dismissed','忽略')+'</div>':'')+'</section>';
     }).join('');
 }
+const teamPeople=['lead','data','fund','rates','macro','bear'];
+const teamStages=[[10,'意见重合'],[20,'反方纠错'],[30,'正式复盘'],[60,'稳定性']];
+const teamDirection=c=>c==='yes'||c==='no';
+const teamHash=h=>typeof h==='string'&&/^[0-9a-f]{64}$/.test(h);
+const teamReady=(n,p)=>p.pairs>=n&&(n!==30||p.separate>=10);
+
+// Same five-day cohort as the private panel review. Count days, never votes.
+function teamProgress(d){
+  const rows=d.reports.filter(r=>r.eligible).sort((a,b)=>a.day.localeCompare(b.day));
+  const p={eligible:rows.length,complete:0,pairs:0,separate:0,gap:0,pending:0,prior:0,after:0,corrected:0,introduced:0};
+  const validCall=c=>teamDirection(c)||c==='pass';
+  let lastDay='',end='';
+  for(const r of rows){
+    const b=r.before, votes=r.votes, windows=r.windows;
+    if(r.source!=='mac'||r.kind!=='signal'||!teamDay(r.day)||r.day<=lastDay||r.day>d.as_of||
+       !teamChoiceId(r.id)||d.receipts?.owners?.[r.day]!==r.id||!teamHash(d.receipts?.reports?.[r.id])||
+       !validCall(r.call)||votes.length!==5||!teamPeople.slice(1).every(k=>votes.some(v=>v.role===k&&validCall(v.call)))||
+       !Array.isArray(windows)||windows.length!==3||![1,5,20].every(n=>windows.some(w=>w?.horizon===n)))return null;
+    if(b!=null&&(!validCall(b.call)||!teamHash(b.sha256)||!(Date.parse(b.at)<Date.parse(b.asked_at))||
+       !votes.every(v=>Date.parse(b.asked_at)<Date.parse(v.at))))return null;
+    lastDay=r.day;
+    const w=windows.find(x=>x.horizon===5);
+    if(w.status==='pending'||w.status==='gap'){p[w.status]++;continue;}
+    if(w.status!=='complete'||!Number.isFinite(w.return_pct)||!teamDay(w.date)||w.date<=r.day||w.date>d.as_of)return null;
+    p.complete++;
+    if(!teamDirection(b?.call)||!teamDirection(r.call))continue;
+    p.pairs++;
+    const outcome=w.return_pct>0?'yes':'no';
+    if(b.call===outcome)p.prior++;
+    if(r.call===outcome)p.after++;
+    if(b.call!==r.call)p[r.call===outcome?'corrected':'introduced']++;
+    // Two windows can share a closing price, but no trading interval.
+    if(r.day>=end){p.separate++;end=w.date;}
+  }
+  p.next=teamStages.find(([n])=>!teamReady(n,p))?.[0]??null;
+  p.remaining=Math.max(0,(p.next??0)-p.pairs);
+  return p;
+}
+
+// An eligible cohort is distinct from a posted report. Only link a private receipt.
+async function teamLinks(p){
+  const results={};
+  if(!p)return results;
+  await Promise.all(teamStages.filter(([n])=>teamReady(n,p)).map(async([n])=>{
+    const suffix=n===30?'':'-'+n;
+    try{
+      const file=await ghFile('private/panel-review-v1'+suffix+'-sent.json',true);
+      const a=JSON.parse(file.text);
+      if(teamSha(file.sha)&&a?.id==='SP-PANEL-REVIEW-V1'+suffix&&teamHash(a.report_sha256)&&
+         Number.isSafeInteger(a.issue)&&a.issue>0&&Number.isFinite(Date.parse(a.confirmed_at)))results[n]=a.issue;
+    }catch(_){/* The team ledger is still usable without the optional receipt. */}
+  }));
+  return results;
+}
+function teamProgressPanel(p,links){
+  if(!p)return '<section class="team-progress"><h3>复盘进度待核</h3><p>会审记录或回执不完整，请重新读取。暂不估算剩余样本。</p></section>';
+  const missing=Math.max(0,10-p.separate);
+  const waiting=p.next===30&&!p.remaining;
+  const title=waiting?'还差 '+missing+' 段不重叠收益期':p.next?'还差 '+p.remaining+' 个有效样本':'四档样本均已达标';
+  const subtitle=waiting?'已满 30 组，等待收益期满足要求':p.next?'下一档 · '+teamStages.find(([n])=>p.next===n)[1]:'继续跟踪研究员表现';
+  const track=teamStages.map(([n,label],i)=>{
+    const done=teamReady(n,p),current=p.next===n;
+    const status=done?'已达标':n===30&&p.pairs>=n?'缺 '+missing+' 段':'差 '+(n-p.pairs)+' 组';
+    const issue=links?.[n],start=i?teamStages[i-1][0]:0;
+    const meter='<progress aria-label="'+label+'阶段样本积累" max="'+(n-start)+'" value="'+Math.max(0,Math.min(n,p.pairs)-start)+'"></progress>';
+    const content='<b>'+n+'<small> 组</small></b><span>'+label+'</span>'+
+      '<small>'+(issue?'看报告 ↗':status)+'</small>';
+    return '<li data-stage="'+n+'"'+(current?' aria-current="step"':'')+(done?' data-done':'')+'>'+meter+
+      (issue?'<a target="_blank" rel="noopener noreferrer" aria-label="'+n+' 组'+label+'，查看私有报告" href="https://github.com/B1axk-bit/stillpoint-data/issues/'+issue+'">'+content+'</a>':content)+'</li>';
+  }).join('');
+  const delta=p.after-p.prior;
+  const unconfirmed=teamStages.filter(([n])=>teamReady(n,p)&&!links?.[n]).map(([n])=>n);
+  return '<section class="team-progress" aria-label="四阶段复盘进度"><div class="team-heading">'+
+    '<span>复盘进度 · 5 日</span><span>已积累 <b>'+p.pairs+'</b> 组</span></div>'+
+    '<div class="team-target"><h3>'+title+'</h3><span>'+subtitle+'</span></div>'+
+    '<ol aria-label="累计有效样本门槛">'+track+'</ol>'+
+    (p.next===30?'<div class="team-separate">不重叠收益期 '+p.separate+' / 10 段'+(missing?' · 还差 '+missing+' 段':' · 已满足')+'</div>':'')+
+    (unconfirmed.length?'<p class="rw-note">'+unconfirmed.join('、')+' 组已达标，报告回执待核。</p>':'')+
+    '<details><summary>样本明细 · 等待到期 '+p.pending+' 组'+(p.gap?' · 缺价 '+p.gap+' 组':'')+'</summary>'+
+    '<p>合格会审 '+p.eligible+' 场，五日结果已核 '+p.complete+' 场，其中 '+(p.complete-p.pairs)+' 场缺少明确的会前或会后方向。不重叠收益期共 '+p.separate+' 段。</p>'+
+    '<p>同一资料日只计一组。总控会前、会后都有明确方向且五日行情完整才计入。30 组正式复盘还须有 10 段不重叠的收益期。演练、红利、专项和云端会审均不计入。</p>'+
+    (p.pairs?'<p>同组五日判断中，研究总控会前命中 '+p.prior+' 次，会后命中 '+p.after+' 次。纠正 '+p.corrected+' 次，新增错误 '+p.introduced+' 次，准确率变化 '+(delta>0?'+':'')+(100*delta/p.pairs).toFixed(1)+' 个百分点。</p>':'')+
+    '</details></section>';
+}
 function teamStats(d,s){
-  const horizon=s.horizon;
-  const choose=watchPicker('teamHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 敏感性'],[20,'20 日 · 敏感性']],horizon);
-  const rows=d.scores.filter(r=>r.horizon===horizon);
-  const valid=rows.every(r=>[r.total,r.hits,r.false_positive,r.false_negative,r.abstain,r.paired,r.improved,r.worsened].every(x=>Number.isSafeInteger(x)&&x>=0)
-    &&r.hits+r.false_positive+r.false_negative===r.total&&r.paired<=r.total&&r.improved+r.worsened<=r.paired);
-  const body=rows.map(r=>{
-    const paired=r.role!=='baseline'&&r.paired>0;
-    return [teamRole(r.role),r.total?r.hits+' / '+r.total:'待核',r.total?r.false_positive:'—',r.total?r.false_negative:'—',r.abstain,
-      paired?r.paired:'—',paired?r.improved:'—',paired?r.worsened:'—'];
-  });
-  return '<div class="rw-controls">'+choose+'</div><p>沪深300价格指数相对无息现金，主检验为 5 个交易日。1 日和 20 日沿用同一判断，只看期限变化的影响。</p>'+
-    (!valid?'<p>统计口径待核。</p>':!rows.some(r=>r.total)?'<p class="rw-note">这一窗口还没有可计成绩的明确判断。未到期、缺数据或未表态均不计命中。</p>':'')+
-    (valid&&rows.length?watchTable(['角色','命中 / 已核','误报','漏报','未表态','可比','纠正','新增错误'],body):'')+
-    '<p class="rw-note">仅纳入符合时限的首次完整信号会审。误报指预期跑赢但未跑赢，漏报反之。纠正与新增错误只比较同一事件中双方都有明确判断的静观基线和成员。多位成员的同场判断不代表多个独立事件。</p>';
+  const h=s.horizon,choose=watchPicker('teamHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 敏感性'],[20,'20 日 · 敏感性']],h);
+  const rows=d.scores.filter(r=>r?.horizon===h);
+  const byRole=k=>rows.find(r=>r.role===k);
+  const valid=rows.length===7&&[...teamPeople,'baseline'].every(k=>byRole(k))&&
+    rows.every(r=>[r.total,r.hits,r.false_positive,r.false_negative,r.abstain,r.paired,r.improved,r.worsened].every(x=>Number.isSafeInteger(x)&&x>=0)
+      &&r.hits+r.false_positive+r.false_negative===r.total&&r.paired<=r.total&&r.improved+r.worsened<=r.paired);
+  const selector='<div class="rw-controls team-score-head"><h3>研究员表现</h3>'+choose+'</div>';
+  if(!valid)return selector+'<p>统计口径待核。</p>';
+  const rate=r=>r.total?(100*r.hits/r.total).toFixed(1)+'%':'—';
+  const count=r=>r.total?r.hits+' / '+r.total:'—';
+  const person=k=>{
+    const r=byRole(k),pair=r.paired;
+    return '<details class="team-person" data-person="'+k+'"><summary><strong>'+teamRole(k)+'</strong>'+
+      '<span>'+count(r)+'</span><b>'+rate(r)+'</b><span>'+r.abstain+'</span></summary>'+
+      '<div class="team-breakdown"><span>误报 <b>'+(r.total?r.false_positive:'—')+'</b></span><span>漏报 <b>'+(r.total?r.false_negative:'—')+'</b></span>'+
+      '<span>可比 <b>'+pair+'</b></span><span>纠正 <b>'+(pair?r.improved:'—')+'</b></span><span>新增错误 <b>'+(pair?r.worsened:'—')+'</b></span></div>'+
+      '<p class="rw-note">'+(pair?'纠正与新增错误对照同日静观原账本。':'暂无与静观原账本同日、同题且双方方向明确的可比判断。')+'</p></details>';
+  };
+  const base=byRole('baseline');
+  return selector+'<div class="team-roster"><div class="team-columns"><span>成员</span><span>命中 / 已核</span><span>命中率</span><span>弃权</span></div>'+
+    teamPeople.map(person).join('')+
+    '<div class="team-columns team-base"><span>静观基线</span><span>'+count(base)+'</span><span>'+rate(base)+'</span><span>'+base.abstain+'</span></div></div>'+
+    (!rows.some(r=>r.total)?'<p class="rw-note">这一窗口还没有可计成绩的明确判断。未到期、缺数据或弃权均不计命中。</p>':'')+
+    '<p class="rw-note">轻点成员查看误报、漏报和纠错。命中率只看本人已到期且方向明确的判断，个人分母可能与上方五日配对数不同。</p>'+
+    '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人统计窗口，不改变复盘进度。</p>';
 }
 function teamPanel(d,s){
   const waiting=d.observations.filter(o=>teamEligible(o,d)&&!s.choices?.decisions[o.id]).length;
@@ -3062,15 +3222,15 @@ function teamPanel(d,s){
     v+(k==='pool'&&waiting&&s.choices?'<b>'+waiting+'</b>':'')+'</button>').join('');
   const content=s.pane==='archive'?teamReport(d,s):s.pane==='pool'?teamPool(d,s):s.pane==='scores'?teamStats(d,s):
     '<h3>下次会审要带上的问题</h3>'+(d.memory.length?'<ol class="team-notes">'+d.memory.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol>':'<p>尚无可引用的记忆。</p>');
-  return '<div class="team-shell"><div class="team-tabs" role="group" aria-label="团队研究">'+buttons+'</div>'+
+  return '<div class="team-shell">'+teamProgressPanel(s.progress,s.links)+'<div class="team-tabs" role="group" aria-label="团队研究">'+buttons+'</div>'+
     '<div role="status" aria-live="polite">'+esc(s.notice)+'</div>'+content+'</div>';
 }
 async function loadTeam(force){
   const s=teamWatch,token=ghToken;
   if(s.busy||s.saving)return;
-  if(s.data&&!force&&s.valid?.())return showWatch();
+  if(s.data&&!force&&s.valid?.()&&Date.now()-s.loadedAt<300000)return showWatch();
   const valid=()=>!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
-  Object.assign(s,{data:null,sha:null,choices:null,notice:'',busy:true,valid});
+  Object.assign(s,{data:null,progress:null,links:null,sha:null,choices:null,notice:'',busy:true,valid});
   $('#rw-body').textContent='';$('#rw-status').textContent='正在读取私有会审档案…';
   try{
     if(!valid())throw Error();
@@ -3079,7 +3239,9 @@ async function loadTeam(force){
     if(!valid()||watchCache()!==s)return;
     const data=JSON.parse(watch.text);
     validateTeam(data);
-    Object.assign(s,{data,sha:watch.sha,choices});
+    const progress=teamProgress(data),links=await teamLinks(progress);
+    if(!valid()||watchCache()!==s)return;
+    Object.assign(s,{data,sha:watch.sha,choices,progress,links,loadedAt:Date.now()});
     showWatch();
   }catch(_){
     s.data=null;
@@ -3089,6 +3251,13 @@ async function loadTeam(force){
     }
   }finally{s.busy=false;}
 }
+// Re-open the current private view on return from the background, without a polling timer.
+function resumeTeam(){
+  if(watchCache()===teamWatch&&teamWatch.valid?.()&&teamWatch.data&&Date.now()-teamWatch.loadedAt>=300000&&
+      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return loadTeam(true);
+}
+window.document?.addEventListener?.('visibilitychange',resumeTeam);
+window.addEventListener('pageshow',resumeTeam);
 async function teamDecide(i,verb){
   const s=teamWatch,d=s.data,o=d?.observations[i];
   const active=()=>s===watchCache()&&s.data===d&&s.valid?.()&&canWrite&&s.pane==='pool';
@@ -3123,7 +3292,7 @@ function showWatch(){
     const d=teamWatch.data;
     if(!d||!teamWatch.valid?.())return;
     $('#rw-body').innerHTML=teamPanel(d,teamWatch);
-    $('#rw-status').textContent='模拟研究 · 收盘资料至 '+d.as_of+' · 共 '+d.reports.length+' 场 · 不改变原评分、风控或买入规则。';
+    $('#rw-status').textContent='模拟研究 · 收盘资料至 '+d.as_of+' · 存档 '+d.reports.length+' 场 · 不改变原评分、风控或买入规则。';
     return;
   }
   if(watchState.mode==='dividend'){

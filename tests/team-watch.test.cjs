@@ -26,6 +26,7 @@ test('only the unlocked team route can read the two private files; independent a
   h.ctx.locked=false;h.api.watchHash();await h.load();await h.api.loadWatch();assert.deepEqual(h.routes,['research']);
   assert.deepEqual(h.calls,[W,D]);assert.match(h.nav.innerHTML,/data-watch="team" aria-pressed="true"/);
   assert.match(h.status.textContent,/不改变原评分、风控或买入规则/);
+  h.pane('archive');
   for(const text of ['同日量价','独立表态','独立反方','总控汇总','静观基线','未表态','演练不计成绩','ETF 份额','仅存档','&lt;del&gt;'])assert.ok(h.body.innerHTML.includes(text),text);
   assert.doesNotMatch(h.body.innerHTML,/<script>|<del>|<img|未定义|undefined|NaN/);
   h.pick({team:'report'},1);
@@ -86,7 +87,7 @@ test('eligible windows distinguish a zero return, a missing quote and an incompl
     {horizon:5,status:'gap',date:'2024-04-12',return_pct:null},
     {horizon:20,status:'pending',date:null,return_pct:null}
   ]});
-  h.d.as_of='2024-04-12';await h.load();
+  h.d.as_of='2024-04-12';await h.load();h.pane('archive');
   assert.match(h.body.innerHTML,/纳入前瞻/);assert.match(h.body.innerHTML,/0\.00%/);
   assert.match(h.body.innerHTML,/待核/);assert.match(h.body.innerHTML,/待满窗/);
   r.windows[0].date='2024-04-15';await h.load();assert.doesNotMatch(h.body.innerHTML,/0\.00%/);
@@ -95,7 +96,7 @@ test('an observation shared with the special panel is read-only, unmatched propo
   const h=make(),d=h.d,o=d.observations[0];
   d.reports[0].observation_id='SP-D5-MOCK';
   Object.assign(o,{id:'SP-D5-MOCK',source:'d5',status:'approved',level:3210.259});
-  await h.load();assert.match(h.body.innerHTML,/data-open-observation="0"/);
+  await h.load();h.pane('archive');assert.match(h.body.innerHTML,/data-open-observation="0"/);
   h.handlers.click({target:{closest:()=>({dataset:{openObservation:'0'}})}});
   assert.match(h.body.innerHTML,/专项复审/);assert.match(h.body.innerHTML,/3210\.259/);
   assert.doesNotMatch(h.body.innerHTML,/data-choice=/);
@@ -113,4 +114,101 @@ test('slow private reads discarded after logout, token change and route change',
     if(reason==='view')h.api.watchState.mode='breadth';
     release();await p;assert.equal(h.body.innerHTML,'');assert.equal(h.api.teamWatch.data,null);
   }
+});
+
+// Synthetic sessions. Each entry is one signal day with five reviewers and one lead.
+function signals(h,n,interval=3){
+  const d=h.d,template=d.reports[0];
+  const day=i=>new Date(Date.UTC(2023,0,2+i+2*Math.floor(i/5))).toISOString().slice(0,10);
+  const reports=[],owners={},hashes={};
+  for(let i=0;i<n;i++){
+    const t=i*interval,key=day(t),id='SP-MOCK-'+i;
+    const votes=template.votes.map(v=>({...v,at:key+'T17:02:00+08:00'}));
+    const windows=[1,5,20].map(horizon=>({horizon,date:day(t+horizon),return_pct:i%2?0:1,status:'complete'}));
+    reports.push({...template,kind:'signal',day:key,id,eligible:true,votes,call:'yes',at:key+'T17:10:00+08:00',
+      before:{at:key+'T17:00:00+08:00',asked_at:key+'T17:01:00+08:00',call:'no',sha256:'2'.repeat(64)},windows});
+    owners[key]=id;hashes[id]='f'.repeat(64);
+  }
+  Object.assign(d,{reports:reports.slice().reverse().concat(d.reports),as_of:'2025-01-01',receipts:{owners,reports:hashes}});
+  return reports;
+}
+test('progress and all six people appear first, four gates count dates rather than votes',async()=>{
+  for(const [n,next,left] of [[0,10,10],[9,10,1],[10,20,10],[19,20,1],[20,30,10],[29,30,1],[30,60,30],[59,60,1],[60,null,0],[61,null,0]]){
+    const h=make();signals(h,n);await h.load();
+    const p=h.api.teamWatch.progress;
+    assert.equal(p.pairs,n);assert.equal(p.next,next);assert.equal(p.remaining,left);
+    assert.equal((h.body.innerHTML.match(/class="team-person"/g)||[]).length,6);
+    assert.equal((h.body.innerHTML.match(/data-stage="/g)||[]).length,4);
+    assert.match(h.body.innerHTML,next?new RegExp('还差 '+left+' 个有效样本'):/四档样本均已达标/);
+    assert.equal(h.writes.length,0);
+  }
+});
+test('formal stage waits for disjoint five-session periods, shared endpoints are allowed',async()=>{
+  for(const [n,distinct,next] of [[30,6,30],[45,9,30],[46,10,60]]){
+    const h=make();signals(h,n,1);await h.load();
+    const p=h.api.teamWatch.progress;
+    assert.equal(p.separate,distinct);assert.equal(p.next,next);
+    if(n<46){
+      assert.match(h.body.innerHTML,new RegExp('还差 '+(10-distinct)+' 段不重叠收益期'));
+      assert.doesNotMatch(h.body.innerHTML,/还差 0 个|panel-review-v1-sent/);
+      assert.ok(!h.calls.includes('private/panel-review-v1-sent.json'));
+    }
+  }
+});
+test('pending, quote gaps, non-responses and missing before calls are separate from performance',async()=>{
+  const h=make(),r=signals(h,14);
+  delete r[0].before;r[1].before.call='pass';r[2].call='pass';
+  Object.assign(r[3].windows[1],{status:'gap',return_pct:null});
+  Object.assign(r[4].windows[1],{status:'pending',return_pct:null,date:null});
+  await h.load();
+  const p=h.api.teamWatch.progress;
+  assert.deepEqual([p.pairs,p.pending,p.gap,p.complete,p.corrected,p.introduced],[9,1,1,12,4,5]);
+  assert.match(h.body.innerHTML,/还差 1 个有效样本/);
+  const data=h.d.scores.find(r=>r.horizon===20&&r.role==='bear');
+  Object.assign(data,{total:10,hits:7,abstain:3,false_positive:1,false_negative:2,paired:6,improved:3,worsened:1});
+  await h.load();h.pick({watchPick:'teamHorizon'},20);
+  assert.match(h.body.innerHTML,/70\.0%/);assert.match(h.body.innerHTML,/还差 1 个有效样本/);
+  assert.match(h.body.innerHTML,/纠正 <b>3/);assert.match(h.body.innerHTML,/新增错误 <b>1/);
+});
+test('inconsistent owners, invalid order, future results or duplicate anchors never advance the meter',async()=>{
+  for(const edit of [
+    (r,d)=>delete d.receipts.owners[r[0].day],
+    r=>r[1].before.at=r[1].before.asked_at,
+    r=>r[2].windows[1].date='2032-11-30',
+    r=>r[3].windows[1].return_pct=null,
+    r=>r[4].day=r[5].day,
+    r=>r[0].votes.pop(),
+  ]){
+    const h=make();edit(signals(h,10),h.d);await h.load();
+    assert.match(h.body.innerHTML,/复盘进度待核/);assert.doesNotMatch(h.body.innerHTML,/还差|已达标/);
+    assert.deepEqual(h.calls,[W,D]);assert.equal(h.writes.length,0);
+  }
+});
+test('report links require stage-specific private receipts and a safe numeric issue',async()=>{
+  const h=make(),read=h.ctx.ghFile;signals(h,60);
+  const makeAck=(suffix,issue)=>({text:JSON.stringify({id:'SP-PANEL-REVIEW-V1'+suffix,issue,
+    confirmed_at:'2024-05-06T12:34:55+08:00',report_sha256:'d'.repeat(64)}),sha:'c'.repeat(40)});
+  h.ctx.ghFile=async path=>{
+    if(path==='private/panel-review-v1-10-sent.json')return makeAck('-10',33);
+    if(path==='private/panel-review-v1-20-sent.json')return makeAck('-60',99);
+    if(path==='private/panel-review-v1-sent.json')return makeAck('',55);
+    if(path==='private/panel-review-v1-60-sent.json')return makeAck('-60','"><img src=x>');
+    return read(path);
+  };
+  await h.load();
+  const body=h.body.innerHTML;
+  assert.match(body,/issues\/33"/);assert.match(body,/issues\/55"/);
+  assert.doesNotMatch(body,/issues\/99|<img/);assert.match(body,/20、60 组已达标，报告回执待核/);
+  assert.equal(h.writes.length,0);
+});
+test('returning to a stale team view re-reads only while visible and authenticated',async()=>{
+  const h=make();await h.load();
+  h.ctx.window.document={visibilityState:'visible'};h.ctx.$('#p-research').classList={contains:s=>s==='on'};
+  await h.handlers.pageshow();assert.equal(h.calls.length,2);
+  h.api.teamWatch.loadedAt=Date.now()-310000;
+  h.ctx.window.document.visibilityState='hidden';await h.handlers.pageshow();assert.equal(h.calls.length,2);
+  h.ctx.window.document.visibilityState='visible';signals(h,2);
+  await h.handlers.pageshow();assert.equal(h.calls.length,4);assert.match(h.body.innerHTML,/还差 8 个/);
+  h.api.teamWatch.loadedAt=0;h.ctx.locked=true;
+  await h.handlers.pageshow();assert.equal(h.calls.length,4);assert.equal(h.writes.length,0);
 });
