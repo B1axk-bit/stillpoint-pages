@@ -649,6 +649,26 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .team-shell .team-score-head{margin:10px 0}
 }
 
+
+/* Fixed five-session observations use only the authenticated team ledger. */
+.team-focus{background:var(--surface);border:1px solid var(--line);border-radius:10px;padding:13px 18px 0;margin-bottom:15px}
+.team-focus-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));margin:10px 0}
+.team-focus-grid>article{min-width:0;padding:0 18px 0 0}
+.team-focus-grid>article+article{padding:0 0 0 18px;border-left:1px solid var(--line)}
+#p-research .team-focus h4{margin:0 0 4px;font:600 15px/1.5 var(--f-body)}
+.team-focus-line{display:flex;align-items:baseline;justify-content:space-between;gap:1px 6px;flex-wrap:wrap;font-size:13px;color:var(--ink-2)}
+.team-focus-line b{font-size:14px;color:var(--ink)}
+#p-research .team-focus details{padding:0;border-top:1px solid var(--grid);border-bottom:0;font-size:13px}
+#p-research .team-focus details[open]{padding-bottom:8px}
+#p-research .team-focus summary{font-weight:500;line-height:22px;padding:11px 0;margin:0;color:var(--brass)}
+@media(max-width:650px){
+  .team-focus{padding:10px 12px 0;margin-bottom:10px}
+  .team-focus-grid>article{padding-right:9px}
+  .team-focus-grid>article+article{padding-left:9px}
+  .team-focus-line{font-size:12px}
+  .team-focus-line b{font-size:13px}
+}
+
 /* A.ME · 仅在私有研究观察内显示。 */
 .team-shell{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .team-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:6px 0 16px}
@@ -3189,6 +3209,59 @@ function teamProgressPanel(p,links){
     (p.pairs?'<p>同组五日判断中，研究总控会前命中 '+p.prior+' 次，会后命中 '+p.after+' 次。纠正 '+p.corrected+' 次，新增错误 '+p.introduced+' 次，准确率变化 '+(delta>0?'+':'')+(100*delta/p.pairs).toFixed(1)+' 个百分点。</p>':'')+
     '</details></section>';
 }
+// Optional prospective diagnostics. Never reconstruct a missing forecast from a later quote.
+function teamFocusValid(d,p){
+  const f=d.focus,r=f?.reversal,b=f?.bear,l=f?.latest;
+  const counts=(obj,names)=>names.every(k=>Number.isSafeInteger(obj?.[k])&&obj[k]>=0);
+  if(!p||!counts(f,['registered','late','pending','gap','complete'])||
+     !counts(r,['total','hits','paired','paired_hits','lead_hits','separate','separate_hits','separate_lead_hits'])||
+     !counts(b,['both','opposed','can_correct','would_harm','improved','worsened','missed','avoided','abstained']))return false;
+  if((b.solo!=null||b.solo_hits!=null)&&(!counts(b,['solo','solo_hits'])||b.solo>b.opposed||b.solo_hits>Math.min(b.can_correct,b.solo)))return false;
+  if(f.registered!==f.pending+f.gap+f.complete||f.registered+f.late>p.eligible||f.complete>p.complete||f.pending>p.pending||f.gap>p.gap||
+     r.total>f.complete||r.hits>r.total||r.paired>Math.min(p.pairs,r.total)||r.paired_hits>Math.min(r.hits,r.paired)||
+     r.lead_hits>r.paired||r.separate>r.paired||r.separate_hits>Math.min(r.separate,r.paired_hits)||
+     r.separate_lead_hits>Math.min(r.separate,r.lead_hits)||b.both>f.complete||b.opposed>b.both||
+     b.can_correct+b.would_harm!==b.opposed||b.improved+b.worsened+b.missed+b.avoided+b.abstained!==b.opposed||
+     b.improved+b.missed>b.can_correct||b.worsened+b.avoided>b.would_harm)return false;
+  if(!f.registered)return l===null;
+  if(!teamDay(l?.day)||!['pending','gap','complete'].includes(l.window)||
+     !(l.due===null||teamDay(l.due)&&l.due>l.day)||typeof l.at!=='string'||!Number.isFinite(Date.parse(l.at))||
+     ![l.reversal,l.bear,l.lead].every(c=>teamDirection(c)||c==='pass'))return false;
+  const last=d.reports.find(v=>v.eligible&&v.day===l.day);
+  const w=last?.windows?.find(v=>v.horizon===5);
+  return !!w&&w.status===l.window&&w.date===l.due&&l.lead===last.call&&l.before===(last.before?.call??null)&&
+    l.bear===last.votes.find(v=>v.role==='bear')?.call;
+}
+function teamFocus(d,p){
+  const f=d.focus;
+  if(!f)return '<p class="rw-note">五日趋势反转与反方独立纠错的前瞻记录待同步。</p>';
+  if(!teamFocusValid(d,p))return '<p class="rw-note">两项前瞻重点的数据待核，请重新读取。</p>';
+  const r=f.reversal,b=f.bear,l=f.latest;
+  const ratio=(hits,n)=>n?hits+' / '+n:'—';
+  const line=(title,value)=>'<div class="team-focus-line"><span>'+title+'</span><b>'+value+'</b></div>';
+  const reversal=f.complete?line('反转命中',ratio(r.hits,r.total))+line('同场反转',ratio(r.paired_hits,r.paired))+
+    line('同场会后',ratio(r.lead_hits,r.paired)):'<small>过去五日涨则不看涨，跌则看涨。再看未来五日。</small>';
+  const dissent=f.complete?line('独立分歧',ratio(b.opposed,b.both))+line('反方判对',ratio(b.can_correct,b.opposed))+
+    line('改对 · 改错',b.opposed?b.improved+' · '+b.worsened:'—'):'<small>看反方与会前总控意见相反时，会后改判能否纠错。</small>';
+  const direction=x=>x==='yes'?'看涨':x==='no'?'不看涨':x==='pass'?'弃权':'未登记';
+  const state=!l?'':l.window==='pending'?'待满五日':l.window==='complete'?'已到期':'缺价待核';
+  const reason=l?.reversal!=='pass'?'':l.reason==='flat'?'（首尾持平）':l.reason==='missing'?'（缺收盘价）':'';
+  const latest=l?'<p>资料日 '+esc(l.day)+' · 五日到期 '+esc(l.due||'待定')+'<br>反转 '+direction(l.reversal)+reason+
+    ' · 会前 '+direction(l.before)+' · 反方 '+direction(l.bear)+' · 会后 '+direction(l.lead)+'</p>':'';
+  const solo=b.solo?'<p>其他四人都支持会前判断，只有反方持异议时，反方命中 '+ratio(b.solo_hits,b.solo)+'。</p>':'';
+  const result=f.complete?'<p>同场比较只计反转和总控会前、会后均明确的日期。剔除重叠的五日收益期后，'+
+    (r.separate?'反转命中 '+ratio(r.separate_hits,r.separate)+'，会后命中 '+ratio(r.separate_lead_hits,r.separate)+'。':'暂无可比较样本。')+'</p>'+
+    '<p>反方与会前总控均明确 '+b.both+' 场，方向相反 '+b.opposed+' 场。'+
+    (b.opposed?'反方有机会纠错 '+b.can_correct+' 场，若转向将改错 '+b.would_harm+' 场。会后转向改对 '+b.improved+' 场、改错 '+b.worsened+
+      ' 场，净纠错 '+(b.improved-b.worsened)+' 场。维持原判时错过纠正 '+b.missed+' 场、避免误改 '+b.avoided+' 场，另有 '+b.abstained+' 场会后弃权。':'暂无分歧可检验。')+'</p>'+solo:'';
+  return '<section class="team-focus" aria-label="五日前瞻重点观察"><div class="team-heading"><span>前瞻重点 · 5 日</span><span>'+
+    (f.registered?'已核 '+f.complete+' · 待满五日 '+f.pending+(f.gap?' · 缺价 '+f.gap:''):'等待首场登记')+'</span></div>'+
+    '<div class="team-focus-grid"><article><h4>五日趋势反转</h4>'+reversal+'</article><article><h4>反方独立纠错</h4>'+dissent+'</article></div>'+
+    '<details><summary>'+(l?'最近登记 '+esc(teamStamp(l.at).slice(0,10))+' · '+state:'查看前瞻口径')+'</summary>'+latest+result+
+    '<p>用资料日及之前六个交易日的沪深300收盘价判断五日方向，首尾持平或缺价时反转弃权。用接下来五个交易日的涨跌验证，持平归入不看涨。</p>'+
+    '<p>比较反方独立意见与总控会前判断。会后转向仅记录结果，无法证明由反方促成。历史模拟不计入，切换个人窗口不影响这里。'+
+    (f.late?'逾期未登记 '+f.late+' 场。':'')+'</p></details></section>';
+}
 function teamStats(d,s){
   const h=s.horizon,choose=watchPicker('teamHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 敏感性'],[20,'20 日 · 敏感性']],h);
   const rows=d.scores.filter(r=>r?.horizon===h);
@@ -3220,7 +3293,8 @@ function teamPanel(d,s){
   const waiting=d.observations.filter(o=>teamEligible(o,d)&&!s.choices?.decisions[o.id]).length;
   const buttons=Object.entries(teamTabs).map(([k,v])=>'<button type="button" data-team-pane="'+k+'" aria-pressed="'+(s.pane===k)+'">'+
     v+(k==='pool'&&waiting&&s.choices?'<b>'+waiting+'</b>':'')+'</button>').join('');
-  const content=s.pane==='archive'?teamReport(d,s):s.pane==='pool'?teamPool(d,s):s.pane==='scores'?teamStats(d,s):
+  const content=s.pane==='archive'?teamReport(d,s):s.pane==='pool'?teamPool(d,s):
+    s.pane==='scores'?teamFocus(d,s.progress)+teamStats(d,s):
     '<h3>下次会审要带上的问题</h3>'+(d.memory.length?'<ol class="team-notes">'+d.memory.map(v=>'<li>'+esc(v)+'</li>').join('')+'</ol>':'<p>尚无可引用的记忆。</p>');
   return '<div class="team-shell">'+teamProgressPanel(s.progress,s.links)+'<div class="team-tabs" role="group" aria-label="团队研究">'+buttons+'</div>'+
     '<div role="status" aria-live="polite">'+esc(s.notice)+'</div>'+content+'</div>';

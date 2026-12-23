@@ -212,3 +212,30 @@ test('returning to a stale team view re-reads only while visible and authenticat
   h.api.teamWatch.loadedAt=0;h.ctx.locked=true;
   await h.handlers.pageshow();assert.equal(h.calls.length,4);assert.equal(h.writes.length,0);
 });
+test('optional focus has a genuine empty state and never fills absent projections retroactively',async()=>{
+  const h=make();await h.load();assert.match(h.body.innerHTML,/前瞻记录待同步/);
+  fixture.focus(h.d,true);await h.load();
+  const html=h.body.innerHTML;
+  assert.match(html,/等待首场登记/);assert.match(html,/五日趋势反转/);assert.match(html,/反方独立纠错/);
+  assert.doesNotMatch(html,/0 \/ 0|NaN|undefined|0%/);assert.deepEqual(h.calls,[W,D,W,D]);assert.equal(h.writes.length,0);
+});
+test('prospective focus retains five-session denominators, unique periods and errors across personal window changes',async()=>{
+  const h=make();fixture.focus(h.d);await h.load();
+  const get=()=>h.body.innerHTML.match(/<section class="team-focus"[^]*?<\/section>/)?.[0];
+  const card=get();assert.ok(card);assert.match(card,/已核 5 · 待满五日 1/);assert.match(card,/最近登记 2024-04-03/);
+  assert.match(card,/反转 不看涨 · 会前 不看涨 · 反方 看涨 · 会后 看涨/);
+  assert.match(card,/同场反转<\/span><b>3 \/ 4/);assert.match(card,/同场会后<\/span><b>2 \/ 4/);
+  assert.match(card,/反转命中 2 \/ 2，会后命中 1 \/ 2/);
+  assert.match(card,/改对 1 场、改错 1 场，净纠错 0 场/);assert.match(card,/只有反方持异议时，反方命中 1 \/ 1/);assert.match(card,/错过纠正 1 场、避免误改 1 场/);assert.match(card,/1 场会后弃权/);
+  for(const n of [1,20,5]){h.pick({watchPick:'teamHorizon'},n);assert.equal(get(),card);}
+  assert.equal(h.api.teamWatch.progress.pairs,4);assert.deepEqual(h.calls,[W,D]);assert.equal(h.writes.length,0);
+});
+test('invalid focus never taints team progress, imports arbitrary prose or displays fabricated rates',async()=>{
+  for(const edit of [f=>f.reversal.total=NaN,f=>f.bear.can_correct=5,f=>f.bear.opposed=-1,f=>f.bear.solo_hits=2,
+    f=>f.reversal.separate_hits=4,f=>f.latest.window='complete',f=>f.latest.day='<img src=x>',
+    f=>f.latest.reversal='<img src=x>',f=>f.latest.lead='no',f=>f.latest.at='<img src=x>']){
+    const h=make();fixture.focus(h.d);edit(h.d.focus);await h.load();
+    assert.match(h.body.innerHTML,/前瞻重点的数据待核/);assert.match(h.body.innerHTML,/还差 6 个有效样本/);
+    assert.doesNotMatch(h.body.innerHTML,/NaN|undefined|<img|class="team-focus"/);assert.equal(h.writes.length,0);
+  }
+});

@@ -17,3 +17,32 @@ module.exports=function fixture(){
     observations:[pending,{...pending,id:'SP-EXAMPLE',target:day,level:3000,value:3000,status:'missed'}],
     scores,memory:['继续核对投资者结构。','上次会审提出的假设仍需核验。']};
 };
+
+// Standalone synthetic record for prospective diagnostics. No archived/pilot rows enter the counts.
+module.exports.focus=function focus(d,empty=false){
+  d.focus={registered:0,late:0,pending:0,gap:0,complete:0,latest:null,
+    reversal:{total:0,hits:0,paired:0,paired_hits:0,lead_hits:0,separate:0,separate_hits:0,separate_lead_hits:0},
+    bear:{both:0,opposed:0,can_correct:0,would_harm:0,improved:0,worsened:0,missed:0,avoided:0,abstained:0}};
+  if(empty)return d;
+  d.receipts={owners:{},reports:{}};
+  const cases=[
+    ['2024-02-26','2024-03-04',1,'yes'], ['2024-02-27','2024-03-05',-1,'yes'],
+    ['2024-03-04','2024-03-11',1,'no'], ['2024-03-05','2024-03-12',0,'no'],
+    ['2024-03-11','2024-03-18',1,'pass'], ['2024-04-03','2024-04-12',null,'yes']
+  ];
+  for(const [day,due,move,call] of cases){
+    const id='SP-SAMPLE-'+day,template=d.reports[0];
+    const votes=template.votes.map(v=>({...v,call:v.role==='bear'?'yes':day==='2024-02-26'?'no':v.call,at:day+'T18:20:00+08:00'}));
+    const windows=[1,5,20].map(horizon=>({horizon,date:horizon===5?due:null,
+      status:horizon===5&&move!=null?'complete':'pending',return_pct:horizon===5?move:null}));
+    d.reports.push({...template,id,kind:'signal',day,eligible:true,call,at:day+'T18:25:00+08:00',votes,windows,proposal:null,
+      before:{at:day+'T18:00:00+08:00',asked_at:day+'T18:05:00+08:00',call:'no',sha256:'d'.repeat(64)}});
+    d.receipts.owners[day]=id;d.receipts.reports[id]='a'.repeat(64);
+  }
+  Object.assign(d.focus,{registered:6,complete:5,pending:1,
+    reversal:{total:5,hits:3,paired:4,paired_hits:3,lead_hits:2,separate:2,separate_hits:2,separate_lead_hits:1},
+    bear:{both:5,opposed:5,can_correct:3,would_harm:2,improved:1,worsened:1,missed:1,avoided:1,abstained:1,solo:1,solo_hits:1},
+    latest:{day:'2024-04-03',at:'2024-04-03T19:00:00+08:00',window:'pending',due:'2024-04-12',
+      reversal:'no',before:'no',bear:'yes',lead:'yes',reason:''}});
+  return d;
+};

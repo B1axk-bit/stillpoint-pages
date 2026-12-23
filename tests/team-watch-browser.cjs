@@ -19,6 +19,7 @@ const base='https://api.github.com/repos/B1axk-bit/stillpoint-data/contents/';
   const browser=await pw[engine].launch(engine==='webkit'?{headless:true}:{channel:'chrome',headless:true,args:['--disable-background-networking','--disable-sync']});
   try{
     for(const width of [320,390,768,1440]){
+      files['private/team-watch.json']=fixture.focus(fixture(),true);
       const mobile=width<700,ctx=await browser.newContext({viewport:{width,height:900},isMobile:mobile,hasTouch:mobile,
         serviceWorkers:'block',colorScheme:width===320?'dark':'light',reducedMotion:'reduce'});
       const writes=[],reads=[],errors=[],dialogs=[];
@@ -42,7 +43,7 @@ const base='https://api.github.com/repos/B1axk-bit/stillpoint-data/contents/';
       p.on('pageerror',e=>errors.push(e.message));
       p.on('dialog',d=>{dialogs.push(d.message());return d.accept();});
       const fit=async()=>{
-        const over=await p.evaluate(()=>Array.from(document.querySelectorAll('#rw-body,#rw-nav,body,.team-shell,.team-item,.team-tabs,.team-replies article,.team-progress,.team-progress [data-stage],.team-person,.team-person summary'))
+        const over=await p.evaluate(()=>Array.from(document.querySelectorAll('#rw-body,#rw-nav,body,.team-shell,.team-item,.team-tabs,.team-replies article,.team-progress,.team-progress [data-stage],.team-person,.team-person summary,.team-focus,.team-focus-line,.team-focus-grid article'))
           .filter(n=>n.scrollWidth>n.clientWidth+1).map(n=>n.id||n.className||n.tagName));
         assert.deepEqual(over,[],engine+' overflow at '+width+'px');
       };
@@ -62,6 +63,10 @@ const base='https://api.github.com/repos/B1axk-bit/stillpoint-data/contents/';
         assert.equal(await progress.locator('[data-stage]').count(),4);
         for(const n of [10,20,30,60])assert.ok(await progress.locator('[data-stage="'+n+'"]').isVisible());
         await capture('progress',progress);
+        const focus=p.locator('.team-focus');
+        assert.match(await focus.innerText(),/等待首场登记/);
+        await focus.locator('summary').click();await fit();
+        await focus.locator('summary').click();
         assert.match(await p.locator('#rw-body').textContent(),/独立反方/);
         await p.locator('[data-team-pane=archive]').click();await p.locator('.team-replies').waitFor();await fit();
         await p.locator('[data-team=report]').selectOption('1');
@@ -82,6 +87,11 @@ const base='https://api.github.com/repos/B1axk-bit/stillpoint-data/contents/';
         await p.locator('[data-watch-pick=teamHorizon]').selectOption('20');await fit();
         assert.equal(await people.count(),6);
         assert.match(await p.locator('#rw-body').textContent(),/没有可计成绩/);
+        files['private/team-watch.json']=fixture.focus(fixture());
+        await p.locator('#rw-refresh').click();await focus.getByText(/最近登记/).waitFor();
+        await focus.locator('summary').click();await fit();
+        assert.match(await focus.innerText(),/错过纠正 1 场/);
+        await capture('focus',focus);
         await p.locator('[data-team-pane=memory]').click();await fit();
         await p.locator('[data-team-pane=pool]').click();await fit();assert.equal(writes.length,0);
         await p.locator('[data-choice=approved]').click();
