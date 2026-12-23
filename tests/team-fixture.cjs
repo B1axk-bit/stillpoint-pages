@@ -46,3 +46,21 @@ module.exports.focus=function focus(d,empty=false){
       reversal:'no',before:'no',bear:'yes',lead:'yes',reason:''}});
   return d;
 };
+
+// Split one authenticated sample into two non-overlapping model cohorts.
+module.exports.models=function models(d){
+  module.exports.focus(d);
+  d.receipts.focus={};
+  const eligible=d.reports.filter(r=>r.eligible);
+  eligible.forEach((r,i)=>{
+    r.model='gpt-6.3-astra';
+    if(i>=2)r.bear_model='gemini-4-neon-xhigh';
+    const w=r.windows[1];
+    if(w.status==='complete')Object.assign(r.windows[0],w,{horizon:1,return_pct:i===2?0:-w.return_pct});
+    if(i===4)Object.assign(r.windows[0],{status:'gap',return_pct:null});
+    d.receipts.focus[r.id]={status:'registered',day:r.day,horizon:5,cause:'',until:r.day+'T22:10:00+08:00',
+      at:r.day+'T19:00:00+08:00',report_sha256:d.receipts.reports[r.id],sha256:'e'.repeat(64),
+      before:r.before.call,bear:r.votes.find(v=>v.role==='bear').call,lead:r.call};
+  });
+  return d;
+};

@@ -239,3 +239,61 @@ test('invalid focus never taints team progress, imports arbitrary prose or displ
     assert.doesNotMatch(h.body.innerHTML,/NaN|undefined|<img|class="team-focus"/);assert.equal(h.writes.length,0);
   }
 });
+
+const models=h=>h.body.innerHTML.match(/<section class="team-models"[^]*?<\/section>/)?.[0]??'';
+test('model columns show real no-data states and never grant a pilot or a cloud case a credit',async()=>{
+  const h=make();fixture.focus(h.d,true);h.d.reports[0].model='gpt-6.3-astra';
+  for(const [source,kind] of [['mac','archive'],['mac','dividend'],['d5','d5'],['mac','signal']])
+    h.d.reports.push({...h.d.reports[0],id:'SP-MOCK-'+kind,source,kind,bear_model:'gemini-4-neon-xhigh'});
+  await h.load();
+  assert.match(models(h),/GPT-6\.3.*Gemini.*暂无样本.*暂无样本.*暂不可比较/);
+  assert.doesNotMatch(models(h),/0%|0 \/ 0|NaN|undefined/);
+  assert.equal(h.api.teamWatch.progress.eligible,0);
+  assert.deepEqual(h.calls,[W,D]);assert.equal(h.writes.length,0);
+});
+test('a legacy Mac signal is GPT, a new dissenting model has separate accuracy and five-day correction counts',async()=>{
+  const h=make();fixture.models(h.d);await h.load();
+  const five=models(h);assert.match(five,/GPT-6\.3.*Gemini/);
+  assert.match(five,/命中率<\/th><td><b>50\.0%<\/b><\/td><td><b>66\.7%/);
+  assert.match(five,/命中 \/ 明确<\/th><td>1 \/ 2<\/td><td>2 \/ 3/);
+  assert.match(five,/仅反方|独自反对/);
+  assert.match(five,/分歧 \/ 均明确<\/th><td>2 \/ 2<\/td><td>3 \/ 3/);
+  assert.match(five,/会后改对 · 改错<\/th><td>1 · 1<\/td><td>0 · 0/);
+  assert.match(five,/gpt-6\.3-astra.*gemini-4-neon-xhigh/);
+  const fixed=five.split('独立纠错 · 固定 5 日')[1].split('</table>')[0];
+  h.pick({watchPick:'teamHorizon'},1);
+  assert.match(models(h),/命中 \/ 明确<\/th><td>1 \/ 2<\/td><td>0 \/ 2/);
+  assert.match(models(h),/待到期 · 缺价<\/th><td>0 · 0<\/td><td>1 · 1/);
+  assert.ok(models(h).includes(fixed));
+  h.pick({watchPick:'teamHorizon'},20);
+  assert.match(models(h),/待到期<\/td><td>待到期/);assert.ok(models(h).includes(fixed));
+  assert.equal(h.api.teamWatch.progress.pairs,4);assert.deepEqual(h.calls,[W,D]);
+  h.pane('archive');h.pick({team:'report'},4);assert.match(h.body.innerHTML,/反方模型 · Gemini Neon \(XHigh\) · gemini-4-neon-xhigh/);
+  h.pick({team:'report'},2);assert.match(h.body.innerHTML,/反方模型 · GPT-6\.3 Astra · gpt-6\.3-astra/);
+  assert.equal(h.writes.length,0);
+});
+test('the model field is never inferred from prose, current roster or untrusted IDs',async()=>{
+  for(const bad of [undefined,null,'Gemini','gemini-9-pro','gemini-','<img src=x>','gemini-0.1-<b>','gemini-0.1-'+'a'.repeat(60)]){
+    const h=make();fixture.models(h.d);
+    const target=h.d.reports[2];target.bear_model=bad;
+    if(bad===undefined){delete target.bear_model;target.model='external';}
+    await h.load();
+    assert.match(models(h),/1 场型号待核/);assert.doesNotMatch(models(h),/<img|<b>1 \/ 2/);
+    assert.match(models(h),/命中 \/ 明确<\/th><td>0 \/ 1<\/td><td>2 \/ 3/);
+    assert.equal(h.api.teamWatch.progress.pairs,4);h.pane('archive');h.pick({team:'report'},2);
+    assert.match(h.body.innerHTML,/反方模型 · 待核/);assert.doesNotMatch(h.body.innerHTML,/<img/);
+  }
+});
+test('abstentions dilute coverage, gaps stay out, malformed observations disable only the affected readout',async()=>{
+  const h=make();fixture.models(h.d);
+  const r=h.d.reports[2];r.votes.find(v=>v.role==='bear').call='pass';
+  await h.load();
+  assert.match(models(h),/表态覆盖率<\/th><td>50\.0%<\/td><td>100\.0%/);
+  assert.match(models(h),/弃权 \/ 已核<\/th><td>1 \/ 2<\/td><td>0 \/ 3/);
+  assert.match(models(h),/五日分歧的登记回执待核/);
+  assert.doesNotMatch(models(h),/会后改对 · 改错/);
+  assert.equal(h.api.teamWatch.progress.pairs,4);
+  r.windows[0].date='2050-01-01';await h.load();
+  assert.match(h.body.innerHTML,/反方模型分组待核/);
+  assert.equal(h.api.teamWatch.progress.pairs,4);assert.equal(h.writes.length,0);
+});

@@ -669,6 +669,20 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .team-focus-line b{font-size:13px}
 }
 
+.team-models{margin:14px 0 12px;padding:13px 16px 0;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
+#p-research .team-models table{margin-top:10px;table-layout:fixed;white-space:normal}
+#p-research .team-models :is(th,td){padding:7px 9px;vertical-align:middle}
+#p-research .team-models th:first-child{position:static;width:42%}
+#p-research .team-models th[scope=rowgroup]{background:var(--surface-2);color:var(--ink-2)}
+#p-research .team-models b{font-size:15px}
+#p-research .team-models details{padding:0 0 9px;font-size:13px;border-top:1px solid var(--grid);border-bottom:0}
+#p-research .team-models summary{font-weight:500;padding-top:10px;line-height:22px;color:var(--brass)}
+@media(max-width:650px){
+  .team-models{padding:10px 12px 0}
+  #p-research .team-models :is(th,td){padding:6px 3px;font-size:12px}
+  #p-research .team-models b{font-size:14px}
+}
+
 /* A.ME · 仅在私有研究观察内显示。 */
 .team-shell{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .team-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:6px 0 16px}
@@ -3161,12 +3175,14 @@ function teamReport(d,s){
   ).join('')+'</select></label></div>';
   const header='<section class="rw-lead"><div class="team-stamp"><strong>'+src(r)+' · '+kind(r)+'</strong>'+
     teamLegend(r.eligible?'纳入前瞻':'仅存档',r.eligible)+'</div><h3>'+esc(r.topic)+'</h3>'+
-    '<small>资料日 '+esc(r.day)+' · '+esc(teamStamp(r.at))+' · '+esc(r.model||'模型待核')+' · '+esc(r.id)+'</small>'+outline+
+    '<small>资料日 '+esc(r.day)+' · '+esc(teamStamp(r.at))+' · '+(r.bear_model&&r.source==='mac'?'总控 ':'')+esc(r.model||'模型待核')+' · '+esc(r.id)+'</small>'+outline+
     (r.eligible?'':'<p class="rw-note">'+esc(r.exclusion||'这次会审不计入研究员成绩。')+'</p>')+'</section>';
+  const bearId=teamBearModel(r);
   const heading=r.source==='cloud'?'云端分工':direction?'独立表态':'成员回信';
   const peers=r.votes.length?'<h4>'+heading+'</h4><div class="team-replies">'+r.votes.map(v=>
     '<article'+(v.role==='bear'?' data-peer="bear"':'')+'><div class="team-stamp"><strong>'+esc(teamRole(v.role,r.source))+'</strong>'+
-    (direction?teamLegend(teamCall(v.call)): '')+'</div><p>'+esc(v.reason)+'</p>'+teamReasons('修正条件',v.invalid)+
+    (direction?teamLegend(teamCall(v.call)): '')+'</div>'+
+    (v.role==='bear'&&r.source==='mac'&&['signal','dividend'].includes(r.kind)?'<small>反方模型 · '+teamModelName(bearId)+(bearId?' · '+esc(bearId):'')+'</small>':'')+'<p>'+esc(v.reason)+'</p>'+teamReasons('修正条件',v.invalid)+
     (v.at?'<small>'+esc(teamStamp(v.at))+'</small>':'')+'</article>').join('')+'</div>':'';
   const summary='<h4>'+(r.source==='cloud'?'云端审核意见':'总控汇总')+'</h4><section class="team-item"><p>'+esc(r.summary||'汇总待核')+'</p>'+
     teamReasons('修正条件',r.invalid)+'</section>';
@@ -3350,6 +3366,98 @@ function teamFocus(d,p){
     '<p>比较反方独立意见与总控会前判断。会后转向仅记录结果，无法证明由反方促成。历史模拟不计入，切换个人窗口不影响这里。'+
     (f.late?'逾期未登记 '+f.late+' 场。':'')+'</p></details></section>';
 }
+// A model belongs to the report that produced it. Never infer it from today's roster.
+const teamGptId='gpt-6.3-astra',teamGeminiId='gemini-4-neon-xhigh';
+const teamModelName=id=>id===teamGptId?'GPT-6.3 Astra':id===teamGeminiId?'Gemini Neon (XHigh)':'待核';
+function teamBearModel(r){
+  if(r.source!=='mac'||!['signal','dividend'].includes(r.kind)||r.model!==teamGptId||/^SP-(CLOUD|D5|M1223)-/.test(r.id))return null;
+  if(!Object.hasOwn(r,'bear_model')||r.bear_model===teamGptId)return teamGptId;
+  return r.bear_model===teamGeminiId?teamGeminiId:null;
+}
+function teamBearGroups(d,p){
+  if(!p)return null;
+  const blank=()=>({total:0,hits:0,complete:0,abstain:0,pending:0,gap:0});
+  const group=model=>({model,eligible:0,windows:{1:blank(),5:blank(),20:blank()},
+    registered:0,settled:0,bear:{both:0,opposed:0,can_correct:0,would_harm:0,improved:0,worsened:0,
+      missed:0,avoided:0,abstained:0,solo:0,solo_hits:0}});
+  const groups=[group(teamGptId),group(teamGeminiId)];
+  let unknown=0,focusValid=!!d.focus&&teamFocusValid(d,p);
+  for(const r of d.reports){
+    if(!r.eligible||r.source!=='mac'||r.kind!=='signal')continue;
+    const id=teamBearModel(r);
+    if(!id){unknown++;continue;}
+    const g=groups[id===teamGptId?0:1],vote=r.votes.find(v=>v.role==='bear').call;
+    g.eligible++;
+    for(const w of r.windows){
+      const s=g.windows[w.horizon];
+      if(w.status==='pending'||w.status==='gap'){s[w.status]++;continue;}
+      if(w.status!=='complete'||!teamDay(w.date)||w.date<=r.day||w.date>d.as_of||!Number.isFinite(w.return_pct))return null;
+      s.complete++;
+      if(vote==='pass'){s.abstain++;continue;}
+      s.total++;
+      if(vote===(w.return_pct>0?'yes':'no'))s.hits++;
+    }
+    // Five-day dissent needs a separate, timely, pre-registered observation.
+    const entry=d.receipts?.focus?.[r.id],first=r.before?.call??null;
+    if(!entry||entry.status==='late')continue;
+    if(entry.status!=='registered'||entry.day!==r.day||entry.horizon!==5||entry.cause!==''||
+       entry.report_sha256!==d.receipts.reports[r.id]||!teamHash(entry.sha256)||
+       entry.before!==first||entry.bear!==vote||entry.lead!==r.call||
+       !(Date.parse(r.at)<=Date.parse(entry.at)&&Date.parse(entry.at)<Date.parse(entry.until))){
+      focusValid=false;continue;
+    }
+    g.registered++;
+    const w=r.windows.find(v=>v.horizon===5);
+    if(w.status!=='complete')continue;
+    g.settled++;
+    if(!teamDirection(first)||!teamDirection(vote))continue;
+    const b=g.bear;b.both++;
+    if(vote===first)continue;
+    b.opposed++;
+    const right=vote===(w.return_pct>0?'yes':'no');
+    b[right?'can_correct':'would_harm']++;
+    if(r.votes.every(v=>v.role==='bear'||v.call===first)){
+      b.solo++;if(right)b.solo_hits++;
+    }
+    if(r.call===vote)b[right?'improved':'worsened']++;
+    else if(r.call===first)b[right?'missed':'avoided']++;
+    else b.abstained++;
+  }
+  if(focusValid&&!unknown){
+    focusValid=groups[0].registered+groups[1].registered===d.focus.registered&&
+      groups[0].settled+groups[1].settled===d.focus.complete&&
+      Object.keys(groups[0].bear).every(k=>groups[0].bear[k]+groups[1].bear[k]===(d.focus.bear[k]??0));
+  }
+  return {groups,unknown,focusValid};
+}
+function teamBearPanel(d,p,h){
+  const result=teamBearGroups(d,p);
+  if(!result)return '<p class="rw-note">反方模型分组待核，请重新读取。</p>';
+  const {groups,unknown,focusValid}=result;
+  const ratio=(n,total)=>total?n+' / '+total:'—';
+  const rate=(n,total)=>total?(100*n/total).toFixed(1)+'%':'—';
+  const row=(label,content)=>'<tr><th scope="row">'+label+'</th>'+groups.map(g=>
+    '<td>'+content(g.windows[h],g.bear,g)+'</td>').join('')+'</tr>';
+  const names=groups.map(g=>'<p>'+teamModelName(g.model)+' · '+esc(g.model)+'</p>').join('');
+  const windows=row('命中率',w=>w.total?'<b>'+rate(w.hits,w.total)+'</b>':w.complete?'均弃权':w.pending?'待到期':w.gap?'缺价待核':'暂无样本')+
+    (groups.some(g=>g.eligible)?row('命中 / 明确',w=>ratio(w.hits,w.total))+row('表态覆盖率',w=>rate(w.total,w.complete))+
+      row('弃权 / 已核',w=>ratio(w.abstain,w.complete))+row('待到期 · 缺价',(w,b,g)=>g.eligible?w.pending+' · '+w.gap:'—'):'');
+  const focus=!focusValid?'<p class="rw-note">五日分歧的登记回执待核。</p>':
+    !groups.some(g=>g.settled)?'<p class="rw-note">独立纠错等待已登记的五日结果。</p>':'';
+  const comparison=groups.every(g=>g.windows[h].total)?'两组观察日期不同，命中率不能直接判断模型优劣。':'两组都要有到期的明确判断，当前暂不可比较。';
+  return '<section class="team-models" aria-label="反方分模型表现"><div class="team-heading"><span>反方 · 分模型表现</span><span>'+h+' 日'+(h===5?'主检验':'敏感性')+'</span></div>'+
+    '<table aria-label="反方方向与五日纠错"><thead><tr><th scope="col">方向判断</th><th scope="col">GPT-6.3</th><th scope="col">Gemini</th></tr></thead>'+
+    '<tbody>'+windows+'</tbody>'+(focus?'':'<tbody><tr><th colspan="3" scope="rowgroup">独立纠错 · 固定 5 日</th></tr>'+
+      row('已核 / 已登记',(_,b,g)=>ratio(g.settled,g.registered))+row('分歧 / 均明确',(_,b)=>ratio(b.opposed,b.both))+row('反方判对 / 分歧',(_,b)=>ratio(b.can_correct,b.opposed))+
+      row('独自反对时命中',(_,b)=>ratio(b.solo_hits,b.solo))+row('会后改对 · 改错',(_,b)=>b.opposed?b.improved+' · '+b.worsened:'—')+
+      row('会后净纠错',(_,b)=>b.opposed?(b.improved>b.worsened?'+':'')+(b.improved-b.worsened)+' 场':'—')+'</tbody>')+'</table>'+
+    (unknown?'<p class="rw-note">另有 '+unknown+' 场型号待核，未分组。</p>':'')+
+    '<p class="rw-note">'+comparison+'</p>'+focus+
+    '<details><summary>查看型号与统计口径</summary>'+names+
+    '<p>仅计合格的沪深300信号会审。按每次会审实际使用的反方模型分组。表态覆盖率为方向明确的场次占已核场次的比例。未到期和缺价暂不计入。</p>'+
+    '<p>五日分歧只看及时登记且反方与总控会前方向相反的会审。其余四人均支持总控原判时，才算反方独自反对。净纠错为改对场次减去改错场次。会后改判只记录结果，不能据此认定由反方促成。</p>'+
+    '</details></section>';
+}
 function teamStats(d,s){
   const h=s.horizon,choose=watchPicker('teamHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 敏感性'],[20,'20 日 · 敏感性']],h);
   const rows=d.scores.filter(r=>r?.horizon===h);
@@ -3374,8 +3482,9 @@ function teamStats(d,s){
     teamPeople.map(person).join('')+
     '<div class="team-columns team-base"><span>静观基线</span><span>'+count(base)+'</span><span>'+rate(base)+'</span><span>'+base.abstain+'</span></div></div>'+
     (!rows.some(r=>r.total)?'<p class="rw-note">这一窗口还没有可计成绩的明确判断。未到期、缺数据或弃权均不计命中。</p>':'')+
-    '<p class="rw-note">轻点成员查看误报、漏报和纠错。命中率只看本人已到期且方向明确的判断，个人分母可能与上方五日配对数不同。</p>'+
-    '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人统计窗口，不改变复盘进度。</p>';
+    '<p class="rw-note">轻点成员查看误报、漏报和纠错。独立反方一行合计各模型。命中率只看本人已到期且方向明确的判断，个人分母可能与上方五日配对数不同。</p>'+
+    teamBearPanel(d,s.progress,h)+
+    '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人与模型的方向统计，不改变复盘进度。</p>';
 }
 function teamPanel(d,s){
   const waiting=d.observations.filter(o=>teamEligible(o,d)&&!s.choices?.decisions[o.id]).length;
