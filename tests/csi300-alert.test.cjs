@@ -40,7 +40,8 @@ test('CSI deep link waits for unlock and reads only its own file, on demand',asy
   assert.deepEqual(h.routes,['research']);await h.api.loadWatch();await h.api.loadWatch();
   assert.deepEqual(h.calls,[[route,true]]);
   assert.match(h.nav.innerHTML,/^<button [^>]*data-watch="csi300" aria-pressed="true">沪深300/);
-  assert.equal((h.nav.innerHTML.match(/data-watch=/g)||[]).length,7);
+  assert.equal((h.nav.innerHTML.match(/data-watch=/g)||[]).length,8);
+  assert.match(h.nav.innerHTML,/data-watch="dividend" aria-pressed="false">红利模拟/);
   assert.match(h.nav.innerHTML,/沪深300<\/button><button [^>]*data-watch="breadth" aria-pressed="false">涨跌与贡献/);
   assert.match(h.status.textContent,/数据更新/);
   const result=h.body.innerHTML;

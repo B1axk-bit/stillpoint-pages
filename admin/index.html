@@ -439,6 +439,8 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 #p-research dd{margin:0}
 #rw-nav,.rw-controls,.rw-metrics,.rw-history{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #rw-nav,.rw-controls{margin:14px 0}
+#rw-nav{display:grid;grid-template-columns:repeat(8,minmax(0,1fr))}
+#rw-nav button.b{padding-inline:3px}
 #rw-nav .b,.rw-controls .b{min-height:40px}
 #rw-nav [aria-pressed=true]{background:var(--inv-bg);color:var(--inv-fg);border-color:var(--inv-bg);font-weight:bold}
 .rw-controls label{display:flex;align-items:center;gap:6px;flex-wrap:wrap;min-width:0;font-size:13px;color:var(--ink-2)}
@@ -490,6 +492,25 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .rw-windows [aria-current=true]{border-color:var(--brass);background:var(--brass-tint)}
 .rw-windows strong,.rw-windows small{display:block;text-wrap:balance}
 .rw-windows b{font-size:18px}
+.rw-windows progress{display:block;width:100%;height:7px;margin:8px 0;accent-color:var(--brass)}
+.rw-div{background:var(--surface);border:1px solid var(--line);border-radius:7px;font-variant-numeric:tabular-nums}
+.rw-div-grid{display:grid;grid-template-columns:minmax(0,1.35fr) repeat(3,minmax(0,1fr));gap:6px;align-items:center;text-align:right;padding:11px 15px}
+.rw-div-grid>span:first-child{text-align:left}
+.rw-div-grid small{display:block}
+.rw-div-grid b{font:500 16px/1.5 var(--f-mono)}
+.rw-div-head{background:var(--surface-2);border-radius:7px 7px 0 0;font-weight:600}
+@media(min-height:560px){
+  .rw-div-head{position:sticky;top:56px;z-index:1}
+  .rw-div summary,.rw-div a{scroll-margin-top:136px}
+}
+#p-research .rw-div details{padding:0;border-top:1px solid var(--line);border-bottom:none}
+#p-research .rw-div summary{margin:0;min-height:46px}
+.rw-div summary>span:first-child::before{content:'＋ ';color:var(--brass)}
+.rw-div details[open]>summary>span:first-child::before{content:'－ '}
+.rw-div details[open]>summary,.rw-div summary:hover{background:var(--brass-tint)}
+.rw-div-info{padding:6px 15px;font-size:13px}
+.rw-div-grid .rw-limited{color:var(--brass)}
+#p-research .rw-div-info p+p{border-top:1px solid var(--grid);padding-top:7px}
 .rw-views{grid-template-columns:repeat(2,minmax(0,1fr))}
 .rw-views article{display:flex;flex-direction:column}
 .rw-views article:only-child{grid-column:1/-1}
@@ -510,6 +531,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 #p-research th:first-child{text-align:left;position:sticky;left:0;background:var(--surface)}
 #p-research thead th,#p-research thead th:first-child{background:var(--surface-2);color:var(--ink-2);font-size:12px}
 @media(max-width:850px){
+  #rw-nav{grid-template-columns:repeat(4,minmax(0,1fr))}
   .rw-csi{grid-template-columns:1fr;gap:8px}
   #app:not(.locked) .tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:2px}
   #app .tab{justify-content:center;gap:4px;padding:10px 2px}
@@ -534,7 +556,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .pane{padding-top:8px}
 }
 @media(max-width:600px){
-  #rw-nav{display:grid;gap:5px}
+  #rw-nav{gap:5px}
   #rw-nav .b,.rw-controls .b{padding:6px 3px;min-height:43px}
   .rw-controls .b{padding-inline:12px}
   .rw-controls label:has([data-watch-pick=day]){order:-1;width:100%}
@@ -544,9 +566,12 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .rw-metrics b{float:right}
   #p-research th,#p-research td{padding:9px 7px}
   #p-research h3{font-size:18px}
-  #rw-nav{grid-template-columns:repeat(12,minmax(0,1fr))}
-  #rw-nav button{grid-column:span 3}
-  #rw-nav button:nth-child(-n+3){grid-column:span 4}
+  .rw-div-grid{grid-template-columns:repeat(3,minmax(0,1fr));text-align:center;padding:9px 5px;gap:5px 2px;font-size:13px}
+  .rw-div-grid>span:first-child{grid-column:1/-1}
+  .rw-div-head>span:first-child{display:none}
+  .rw-div-grid b{font-size:14px}
+  .rw-div-info{padding:5px 9px}
+  #p-research .rw-div-grid small{font-size:11px}
   #rw-body[data-mode=gap]>.rw-scroll table{font-size:12px}
   #rw-body[data-mode=gap]>.rw-scroll :is(th,td){padding:8px 5px}
   #rw-body[data-mode=gap]>.rw-scroll td:last-child{min-width:5.5em}
@@ -554,8 +579,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   .rw-controls:has([data-watch-pick=day]) button{flex:1}
 }
 @media(max-width:370px){
-  #rw-nav button:nth-child(-n+4){grid-column:span 6}
-  #rw-nav button:nth-child(n+5){grid-column:span 4}
+  #rw-nav{grid-template-columns:repeat(2,minmax(0,1fr))}
   #rw-body[data-mode=breadth] .rw-controls label{order:-1;width:100%}
   #rw-body[data-mode=breadth] .rw-controls :is(select,button){flex:1}
 }
@@ -2354,7 +2378,7 @@ document.addEventListener('visibilitychange', () => {
 });
 
 // Research watch: no access to the decision queue or score calculations.
-const watchModes={csi300:'沪深300',breadth:'涨跌与贡献',gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看'};
+const watchModes={csi300:'沪深300',breadth:'涨跌与贡献',dividend:'红利模拟',gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看'};
 const watchLabels={unknown:'待核',estimate:'估算',reported:'原表',verified:'已核',complete:'已到期',pending:'待满窗'};
 const watchRoute=window.location?.hash?.slice(1);
 const watchState={mode:Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
@@ -2778,11 +2802,117 @@ function breadthPanel(d,day){
     '<details><summary>来源与统计方法</summary>'+sources.map(([label,v])=>'<p><b>'+label+'</b>　'+
       (v?esc(v.method)+'　'+watchLink(v.source):'待核')+'</p>').join('')+'</details>';
 }
+// Private simulation. Keep its cohorts, read lifecycle and checks separate from the four-view ledger.
+const dividendWatch={data:null,busy:false};
+const dividendCodes=['000922','H30269','930955'];
+const dividendMetrics={
+  yield:'股息率历史分位',spread:'股息率减十年国债收益率',strength:'20 日全收益差',
+  etf:'5 日 ETF 份额变动',coverage:'分红覆盖能力 · 盈利覆盖占比',industry:'行业集中度 · 前三行业合计',correlation:'60 日收益相关系数'
+};
+const dividendTime=t=>typeof t==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(t)?Date.parse(t):NaN;
+function validateDividend(d){
+  const when=dividendTime(d.checked_at);
+  if(d.schema!==1||d.mode!=='simulation_only'||!structureDay(d.as_of)||
+     !(when>=Date.parse(d.as_of+'T15:00:00+08:00')&&when<=Date.now()+60000)||
+     !Array.isArray(d.cohorts)||!Array.isArray(d.gaps)||!Array.isArray(d.indices)||
+     d.indices.length!==dividendCodes.length||!dividendCodes.every(code=>d.indices.some(
+       v=>v?.code===code&&typeof v.name==='string'&&v.name.trim()&&v.metrics)))throw Error();
+}
+function dividendMetric(key,cell,day){
+  const v=cell?.value;
+  const dated=structureDay(cell?.date)&&cell.date<=day;
+  const valid=dated&&['ok','partial'].includes(cell.status)&&Number.isFinite(v)&&typeof cell.unit==='string'&&
+    (key!=='correlation'||Math.abs(v)<=1)&&(key!=='yield'||(v>=0&&v<=100));
+  const partial=dated&&cell.status==='partial';
+  const status=partial?'部分核实':valid?'已核':'待核';
+  const number=valid?watchNumber(v,key==='correlation'?3:2,['spread','strength','etf'].includes(key)):'待核';
+  const detail=typeof cell?.detail==='string'&&(dated||cell.date==null)?esc(cell.detail):'数据日期或口径待核。';
+  const date=dated?cell.date:'';
+  const source=typeof cell?.source==='string'&&cell.source.startsWith('https://')?watchLink(cell.source):'';
+  const link=source.startsWith('<a ')?source:'';
+  const extra={yield:['股息率',cell?.dividend_pct],industry:['银行',cell?.bank_pct],coverage:['样本占',cell?.sample_pct]}[key];
+  let hint='';
+  if(dated&&extra&&Number.isFinite(extra[1])&&extra[1]>=0&&extra[1]<=100)hint=extra[0]+' '+watchNumber(extra[1])+'%';
+  if(key==='yield'&&valid&&Number.isSafeInteger(cell.sessions)&&cell.sessions>0)hint=cell.sessions+'日 · '+hint;
+  if(key==='etf'&&/^\d{6}$/.test(cell?.ticker))hint=cell.ticker;
+  return {number,unit:valid?cell.unit:'',partial,status,date,detail,link,hint};
+}
+function dividendGrid(d,indices){
+  const headings=indices.map(r=>'<span>'+esc(r.name)+'<small>'+r.code+'</small></span>').join('');
+  return '<div class="rw-div"><div class="rw-div-grid rw-div-head"><span>观察指标</span>'+headings+'</div>'+
+    Object.entries(dividendMetrics).map(([k,label])=>{
+      const cells=indices.map(r=>dividendMetric(k,r.metrics[k],d.as_of));
+      const units=new Set(cells.filter(c=>c.number!=='待核').map(c=>c.unit));
+      const shared=units.size===1&&[...units][0];
+      const title=label+(shared?'（'+esc(shared)+'）':'');
+      const values=cells.map((c,i)=>'<span aria-label="'+esc(indices[i].name+' '+c.number+c.unit+' '+c.status+' '+c.date)+'">'+
+        '<b>'+c.number+(shared?'':esc(c.unit))+'</b>'+(c.hint?'<small>'+esc(c.hint)+'</small>':'')+
+        (c.partial?'<small class="rw-limited">部分核实</small>':'')+
+        (c.date?'<small>'+c.date+'</small>':'')+'</span>').join('');
+      const info=cells.map((c,i)=>'<p><strong>'+esc(indices[i].name)+'</strong> · '+c.status+'　'+c.detail+
+        (c.link?'　'+c.link:'')+'</p>').join('');
+      return '<details><summary class="rw-div-grid"><span>'+title+'</span>'+values+
+        '</summary><div class="rw-div-info">'+info+'</div></details>';
+    }).join('')+'</div>';
+}
+function dividendResult(w,indices,asOf){
+  const names=new Map([['000300','沪深300'],...indices.map(x=>[x.code,x.name]),['cash','无息现金']]);
+  const rows=[...names.keys()].map(code=>w.rows.find(r=>r?.code===code)),base=rows[0];
+  if(!w.date||w.date>asOf||w.progress!==w.horizon||w.rows.length!==names.size||rows.some(r=>!r||
+    ![r.return_pct,r.drawdown_pct,r.excess_pp,r.drawdown_improvement_pp].every(Number.isFinite)||
+    r.return_pct < -100||r.drawdown_pct>0||r.drawdown_pct < -100||
+    Math.abs(r.return_pct-base.return_pct-r.excess_pp)>.016||
+    Math.abs(r.drawdown_pct-base.drawdown_pct-r.drawdown_improvement_pp)>.016))throw Error();
+  return '<details open><summary>'+w.horizon+' 日结果 · '+w.date+'</summary>'+
+    watchTable(['替换资产','累计收益','最大回撤','超额收益（百分点）','回撤改善（百分点）'],rows.map((r,i)=>[
+      i?names.get(r.code):'沪深300 基准',watchReturn(r.return_pct),watchNumber(r.drawdown_pct)+'%',
+      i?watchNumber(r.excess_pp,2,true):'—',i?watchNumber(r.drawdown_improvement_pp,2,true):'—']))+
+    '<small>相较全仓沪深300，回撤改善为正表示跌幅缩小。现金对照按相同比例替换。</small></details>';
+}
+function dividendCohort(c,d,indices){
+  const warning='<p class="rw-note">这批前瞻记录待核，暂不展示成绩。</p>';
+  try{
+    const at=dividendTime(c.registered_at);
+    if(!structureDay(c.anchor)||c.anchor>d.as_of||!(at>=Date.parse(c.anchor+'T15:00:00+08:00')&&at<=Date.now()+60000)||
+       !(Number.isFinite(c.weight)&&c.weight>0&&c.weight<=100)||typeof c.thesis!=='string'||
+       !Array.isArray(c.windows)||c.windows.length!==3)return warning;
+    let results='';
+    const windows=[20,60,120].map(n=>{
+      const w=c.windows.find(x=>x?.horizon===n);
+      if(!w||!Number.isInteger(w.progress)||w.progress<0||w.progress>n||!['pending','gap','complete'].includes(w.status)||
+        !(w.date==null||(structureDay(w.date)&&w.date>c.anchor))||!Array.isArray(w.rows))throw Error();
+      if(w.status==='complete')results+=dividendResult(w,indices,d.as_of);
+      const label=w.status==='complete'?'已到期':w.status==='gap'||w.progress===n?'待核':'待满窗';
+      return '<div><strong>'+n+' 个交易日</strong><b>'+w.progress+' / '+n+'</b><progress aria-label="'+n+' 日进度" value="'+
+        w.progress+'" max="'+n+'"></progress><small>'+label+'</small>'+(w.date?'<small>'+w.date+'</small>':'')+'</div>';
+    }).join('');
+    return '<section class="rw-lead"><h3>前瞻验证 · 替换 '+c.weight+'%</h3><small>以 '+c.anchor+' 收盘为起点 · 登记于 '+
+      esc(watchTime(c.registered_at))+'</small><p>'+esc(c.thesis)+'</p>'+
+      '<div class="rw-windows">'+windows+'</div>'+results+
+      '<small>按实际交易日计数，窗口到期且收盘资料齐备后再比较收益和最大回撤。</small></section>';
+  }catch(_){return warning;}
+}
+function dividendPanel(d){
+  const indices=dividendCodes.map(code=>d.indices.find(r=>r.code===code));
+  const [first,...older]=d.cohorts;
+  return (first?dividendCohort(first,d,indices):'<p>尚无已登记的模拟组合。</p>')+
+    (older.length?'<details><summary>较早登记的模拟组合（'+older.length+'）</summary>'+
+      older.map(c=>dividendCohort(c,d,indices)).join('')+'</details>':'')+
+    '<h4>红利指数对照</h4><p class="rw-note">收益差和相关系数均与沪深300全收益比较。展开每项查看口径和来源，部分核实只代表已覆盖样本。</p>'+
+    dividendGrid(d,indices)+(d.gaps.length?'<details><summary>待补资料（'+d.gaps.length+'）</summary>'+watchList(d.gaps)+'</details>':'');
+}
 function watchNav(){
   $('#rw-nav').innerHTML=Object.entries(watchModes).map(([k,v])=>'<button type="button" class="b" data-watch="'+k+'" aria-pressed="'+(watchState.mode===k)+'">'+v+'</button>').join('');
   $('#rw-body').setAttribute?.('data-mode',watchState.mode);
 }
 function showWatch(){
+  if(watchState.mode==='dividend'){
+    const d=dividendWatch.data;
+    if(!d)return;
+    $('#rw-body').innerHTML=dividendPanel(d);
+    $('#rw-status').textContent='红利模拟至 '+d.as_of+' · 核对时间 '+watchTime(d.checked_at)+' · 不触发买入提醒，不改变评分与风险档。';
+    return;
+  }
   if(watchState.mode==='breadth'){
     const d=breadthWatch.data;
     if(!d)return;
@@ -2809,25 +2939,31 @@ function showWatch(){
   $('#rw-status').textContent=cutoff+' · 独立观察，不改变评分与风险档。';
 }
 function watchCache(){
+  if(watchState.mode==='dividend')return dividendWatch;
   return watchState.mode==='csi300'?csiWatch:watchState.mode==='breadth'?breadthWatch:watchState;
 }
 async function loadWatch(force=false){
   if($('#app').classList.contains('locked'))return;
-  const s=watchCache(),csi=s===csiWatch,structure=s===breadthWatch;
+  const s=watchCache(),csi=s===csiWatch,structure=s===breadthWatch,dividend=s===dividendWatch;
   const active=()=>s===watchCache();
   watchNav();
+  if(dividend&&s.data&&!s.valid?.())s.data=null;
   if(s.data&&!force&&!s.busy){showWatch();return loadCondition();}
   $('#rw-body').textContent='';$('#rw-status').textContent='正在读取私有观察记录…';
   if(s.busy)return;
   s.busy=true;
   const token=ghToken,valid=()=>token===ghToken&&!$('#app').classList.contains('locked');
   try{
-    const path=csi?'private/csi300-watch.json':structure?'private/csi300-structure.json':'private/research-watch.json';
+    const path=dividend?'private/dividend-watch.json':csi?'private/csi300-watch.json':structure?'private/csi300-structure.json':'private/research-watch.json';
     const d=STORE==='github'&&token?JSON.parse((await ghFile(path,true)).text):s===watchState?DATA?.researchWatch:null;
     if(!valid())return;
     if(!d||d.affects_score!==false||d.affects_risk!==false)throw Error();
-    if(!structure&&(d.schema_version!==1||d.mode!=='observation_only'))throw Error();
-    if(structure){
+    if(!structure&&!dividend&&(d.schema_version!==1||d.mode!=='observation_only'))throw Error();
+    if(dividend){
+      if(!active())return;
+      validateDividend(d);
+      s.valid=valid;
+    }else if(structure){
       if(!active())return;
       validateStructure(d);
     }else if(csi){
@@ -2841,8 +2977,9 @@ async function loadWatch(force=false){
     s.data=null;
     if(!active())return;
     $('#rw-body').textContent='';
-    if(s===watchState&&!csiWatch.data&&!breadthWatch.data)$('#rw-nav').textContent='';
-    $('#rw-status').textContent=structure?'涨跌与贡献数据暂无法核对，其他观察可继续查看。':
+    if(s===watchState&&!csiWatch.data&&!breadthWatch.data&&!dividendWatch.data)$('#rw-nav').textContent='';
+    $('#rw-status').textContent=dividend?'红利模拟记录暂无法核对，其他观察可继续查看。':
+      structure?'涨跌与贡献数据暂无法核对，其他观察可继续查看。':
       csi?'暂时无法核对沪深300，其他观察可继续查看。':'暂时无法读取完整的研究观察，请重试。原复核台仍可使用。';
   }finally{s.busy=false;}
   if(valid()&&active()&&s.data)await loadCondition();
