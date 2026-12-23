@@ -683,6 +683,68 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
   #p-research .team-models b{font-size:14px}
 }
 
+/* Both team views share the existing private login. */
+#rw-team-scope:not([hidden]){display:grid;grid-template-columns:1fr 1fr;gap:4px;border-radius:9px;background:var(--surface-2);padding:4px;margin-bottom:16px}
+#rw-team-scope a{color:var(--ink-2);text-decoration:none;text-align:center;line-height:1.5;padding:11px 4px;border-radius:6px}
+#rw-team-scope a[aria-current]{color:var(--brass);background:var(--surface);font-weight:600;box-shadow:var(--shadow)}
+.gw-compare,.gw-market{background:var(--surface);border:1px solid var(--line);border-radius:10px;box-shadow:var(--shadow);padding:15px 18px 0;min-width:0}
+.gw-row{display:grid;grid-template-columns:minmax(0,1.4fr) repeat(3,minmax(0,1fr)) minmax(0,1.35fr);gap:10px;text-align:right;align-items:center;padding:8px 0}
+.gw-row>span:first-child{text-align:left}
+.gw-legend{font-size:12px;color:var(--ink-2)}
+.gw-row b{font:500 15px var(--f-mono);letter-spacing:-.035em}
+.gw-row strong,.gw-row small{display:block}
+.gw-row i{position:relative;background:var(--grid);border-radius:3px;display:block;height:4px;margin-top:4px}
+.gw-row i:after{content:"";position:absolute;inset:-2px auto -2px 50%;background:var(--muted);width:1px}
+.gw-row i span{display:block;position:absolute;top:0;bottom:0;background:var(--brass-hi);border-radius:2px}
+.gw-row i span[data-negative]{background:var(--ink-2)}
+#p-research .gw details{padding:0;border-top:1px solid var(--grid);border-bottom:0;font-size:13px}
+#p-research .gw summary{margin:0;min-height:44px;line-height:1.6;font-weight:500;color:var(--ink);padding:11px 0}
+#p-research .gw details[open]{padding-bottom:10px}
+#p-research .gw details[open]>summary{color:var(--brass)}
+#p-research .gw-compare summary{list-style:none;padding:7px 0}
+.gw-compare summary::-webkit-details-marker{display:none}
+.gw-compare strong:after{content:" ＋";font-size:12px;color:var(--brass)}
+.gw-compare details[open] strong:after{content:" －"}
+.gw-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));align-items:start;gap:12px}
+.gw-market .team-heading{align-items:center}
+.gw-market .team-heading b{font-size:17px}
+#p-research .gw-market h4{margin:12px 0 6px;font-size:19px}
+.gw-stages{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));list-style:none;gap:4px;text-align:center;color:var(--muted);font-size:12px;padding:0;margin:10px 0 14px}
+.gw-stages progress{display:block;width:100%;height:5px;accent-color:var(--brass-hi);margin:0 0 4px}
+.gw-stages li[aria-current]{font-weight:600;color:var(--brass)}
+.gw-focus{padding:9px 12px;background:var(--brass-tint);border-radius:6px;margin-bottom:10px;color:var(--ink-2);font-size:13px}
+.gw-focus b{font-size:14px;color:var(--ink)}
+.gw-line{display:flex;align-items:baseline;gap:3px 8px;justify-content:space-between;flex-wrap:wrap}
+.gw-replies>article{padding:9px 0 2px;border-top:1px solid var(--grid)}
+#p-research .gw-market table{white-space:normal;table-layout:fixed;font-size:13px}
+#p-research .gw-market :is(th,td){padding:7px 3px;position:static}
+#p-research .gw-market th:first-child{width:31%}
+#p-research .gw-market th:last-child{width:16%}
+#p-research .gw-market .gw-result th:last-child{width:26%}
+#p-research .gw-market .gw-result th:first-child{width:18%}
+#p-research .gw-market .gw-result th:nth-child(2){width:31%}
+@media(max-width:820px){
+ .gw-grid{grid-template-columns:1fr}
+}
+@media(max-width:600px){
+ .gw-market,.gw-compare{padding:12px 12px 0}
+ .gw-row{grid-template-columns:minmax(0,1.34fr) repeat(2,minmax(0,1fr)) minmax(0,1.22fr);gap:3px}
+ .gw-row b{font-size:13px}
+ .gw-row .gw-one{display:none}
+ #p-research .gw-compare small{font-size:11px}
+ #p-research .gw-market table{font-size:12px}
+}
+@media(max-width:355px){
+ .gw-market,.gw-compare{padding-inline:8px}
+ .gw-row b,.gw-row strong{font-size:12px}
+ .gw-compare strong:after{font-size:10px}
+ .gw-row{gap:2px}
+}
+#p-research .gw-compare .gw-rel summary{font-weight:600;padding:11px 0}
+#p-research .gw-compare .gw-rel table{white-space:normal;table-layout:fixed}
+#p-research .gw-compare .gw-rel :is(th,td){padding:7px 3px;position:static;font-size:12px}
+#p-research .gw-compare .gw-rel th:first-child{width:54%}
+
 /* A.ME · 仅在私有研究观察内显示。 */
 .team-shell{overflow-wrap:anywhere;font-variant-numeric:tabular-nums}
 .team-tabs{display:flex;gap:18px;border-bottom:1px solid var(--line);margin:6px 0 16px}
@@ -804,6 +866,9 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
     </div>
     <p class="sub" id="rw-status" role="status"></p>
     <div id="rw-nav" role="group" aria-label="观察项目"></div>
+    <nav id="rw-team-scope" aria-label="会审范围" hidden>
+      <a href="#team">沪深与红利</a><a href="#global">美股与港股</a>
+    </nav>
     <div id="rw-body"></div>
   </section>
   <section class="pane" id="p-traffic" aria-labelledby="traffic-heading">
@@ -2515,7 +2580,7 @@ document.addEventListener('visibilitychange', () => {
 const watchModes={csi300:'沪深300',breadth:'涨跌与贡献',dividend:'红利模拟',gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看',team:'团队会审'};
 const watchLabels={unknown:'待核',estimate:'估算',reported:'原表',verified:'已核',complete:'已到期',pending:'待满窗'};
 const watchRoute=window.location?.hash?.slice(1);
-const watchState={mode:Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
+const watchState={mode:watchRoute==='global'?'team':Object.hasOwn(watchModes,watchRoute)?watchRoute:'csi300',global:watchRoute==='global',day:'',basket:'',window:'5',source:'全部',kind:'全部',data:null,busy:false};
 function watchNumber(x,digits=2,sign=false){
   if(!Number.isFinite(x))return '待核';
   return (sign&&x>0?'+':'')+x.toLocaleString('zh-CN',{minimumFractionDigits:digits,maximumFractionDigits:digits});
@@ -3486,6 +3551,186 @@ function teamStats(d,s){
     teamBearPanel(d,s.progress,h)+
     '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人与模型的方向统计，不改变复盘进度。</p>';
 }
+// Private, read-only cross-market simulation. Never merge these samples into the CSI ledger.
+const globalWatch={data:null,valid:null,horizon:5,loadedAt:0};
+const globalNames={CSI300:'沪深300',SPX:'标普500',NDX:'纳指100',HSI:'恒生指数',HSTECH:'恒生科技'};
+const globalRoles={prior:'会前总控',lead:'会后总控',data:'数据核验',rates:'ARGUSX',fund:'土狗研究',macro:'十分吸引',bear:'独立反方'};
+const gwDay=t=>teamDay(t)?t:'日期待核';
+const gwCount=n=>Number.isSafeInteger(n)&&n>=0;
+const gwPct=n=>Number.isFinite(n)?watchNumber(n,2,true)+'%':'待核';
+const gwDelta=n=>Number.isFinite(n)&&Math.abs(n)<=100?watchNumber(n,1,true)+' 个百分点':'待核';
+const gwCall=v=>v==='yes'?'支持上涨':v==='no'?'不支持上涨':v==='pass'?'弃权':'待核';
+function globalWeek(week){
+  const ready=w=>teamDay(w?.as_of)&&Array.isArray(w.lines)&&w.lines.length>0&&w.lines.every(x=>typeof x==='string'&&x.trim());
+  if(!ready(week))return '';
+  const previous=week.previous;
+  return '<details class="gw-rel"><summary>本周跨市场观察</summary>'+
+    '<p class="rw-note">按已核行情机械对照，独立于 A.ME 团队会审，不计入会审成绩。</p>'+
+    '<b>本期 · '+week.as_of+'</b>'+watchList(week.lines)+
+    (ready(previous)&&previous.as_of<week.as_of?'<b>上期 · '+previous.as_of+'</b>'+watchList(previous.lines):'')+'</details>';
+}
+function globalRelationships(c){
+  const lead=(market,key)=>{
+    const n=c.spreads?.[market]?.[key];
+    return Number.isFinite(n)?watchNumber(n,2,true):'待核';
+  };
+  const spreads=[['US','纳指100 − 标普500'],['HK','恒生科技 − 恒生指数']].map(([key,label])=>
+    '<tr><th scope="row">'+label+'</th><td>'+lead(key,'d5')+'</td><td>'+lead(key,'d20')+'</td></tr>').join('');
+  const corr=[['SPX','HSI'],['CSI300','SPX'],['CSI300','HSI']].map(([a,b])=>{
+    const x=Array.isArray(c.correlations)?c.correlations.find(r=>(r?.a===a&&r.b===b)||(r?.a===b&&r.b===a)):null;
+    const n=gwCount(x?.n)&&x.n<=60?x.n:null;
+    const v=n>=20&&Number.isFinite(x.value)&&Math.abs(x.value)<=1?watchNumber(x.value,2,true):'待核';
+    return '<tr><th scope="row">'+globalNames[a]+' × '+globalNames[b]+(teamDay(x?.through)?'<br><small>截至 '+x.through+'</small>':'')+'</th><td>'+(n??'待核')+'</td><td>'+v+'</td></tr>';
+  }).join('');
+  return '<details class="gw-rel"><summary>科技相对表现与市场相关性</summary>'+
+    '<table><thead><tr><th>科技减宽基 · 百分点</th><th>5 日</th><th>20 日</th></tr></thead><tbody>'+spreads+'</tbody></table>'+
+    '<p class="rw-note">按本币涨跌计算，正值表示科技指数跑赢当地宽基。</p>'+
+    '<table><thead><tr><th>市场组合</th><th>区间数</th><th>相关系数</th></tr></thead><tbody>'+corr+'</tbody></table>'+
+    '<p class="rw-note">取最近最多 60 个共同日期区间的人民币收益。少于 20 段或缺数时保留待核。各地收盘时间不同。</p></details>';
+}
+function globalComparison(comparison){
+  const rows=comparison.rows,scale=Math.max(.01,...rows.map(r=>Number.isFinite(r.cny20)?Math.abs(r.cny20):0));
+  const ranked=rows.length===5&&rows.every(r=>teamDay(r.day)&&Number.isFinite(r.close)&&r.close>0&&
+    Number.isFinite(r.cny20)&&r.rank===1+rows.filter(x=>x.cny20>r.cny20).length);
+  const list=rows.map(r=>{
+    const ok=teamDay(r.day)&&Number.isFinite(r.close)&&r.close>0;
+    const cny=ok?r.cny20:null,bar=Number.isFinite(cny)?'<i aria-hidden="true"><span '+(cny<0?'data-negative ':'')+
+      'style="'+(cny<0?'right':'left')+':50%;width:'+(50*Math.abs(cny)/scale).toFixed(2)+'%"></span></i>':'';
+    const rank=ranked?'人民币表现第 '+r.rank+' 名':'人民币排名待核';
+    const signal=!ok||!Number.isFinite(r.d5)||!Number.isFinite(r.d20)?'待核':r.signal==='yes'?'两期都涨':r.signal==='no'?'两期都未涨':r.signal==='pass'?'方向未统一':'待核';
+    const pct=k=>gwPct(ok?r[k]:null);
+    return '<details><summary class="gw-row"><span><strong>'+globalNames[r.symbol]+'</strong><small>'+gwDay(r.day)+'</small></span>'+
+      '<b class="gw-one">'+pct('d1')+'</b><b>'+pct('d5')+'</b><b>'+pct('d20')+'</b><span><b>'+gwPct(cny)+'</b>'+bar+'</span></summary>'+
+      '<div class="rw-metrics"><span>收盘 <b>'+(ok?watchNumber(r.close):'待核')+'</b> 点</span><span>本币 '+esc(r.currency||'待核')+'</span>'+
+      '<span>当日 '+pct('d1')+'</span><span>20 日最大回撤 '+pct('dd20')+'</span><span>近 20 日年化波动 '+pct('vol20')+'</span></div>'+
+      '<p>'+rank+' · 5 日与 20 日趋势'+signal+'</p></details>';
+  }).join('');
+  return '<section class="gw-compare"><div class="team-heading"><span>跨市场研究</span><span>按当地收盘日</span></div>'+
+    '<div class="gw-row gw-legend"><span>指数</span><span class="gw-one">当日</span><span>5 日</span><span>20 日</span><span>人民币 20 日</span></div>'+
+    (list||'<p>暂无已核行情。</p>')+'<p class="rw-note">右栏为人民币涨跌，其他栏按本币计算。点开指数查看收盘、回撤与波动。</p>'+
+    globalWeek(comparison.week)+globalRelationships(comparison)+(comparison.note?'<p class="rw-note">'+esc(comparison.note)+'</p>':'')+'</section>';
+}
+function globalProgress(m){
+  const n=m.stats?.[5]?.paired,stages=m.milestones;
+  if(!gwCount(n)||!gwCount(m.stats[5].settled)||n>m.stats[5].settled||!Array.isArray(stages)||stages.length!==4||stages.some((v,i)=>
+    v?.target!==[10,20,30,60][i]||v.remaining!==Math.max(0,v.target-n)||
+    (v.completed_at!=null&&(!Number.isFinite(Date.parse(v.completed_at))||v.remaining>0))))return '<p>五日复盘进度待核。</p>';
+  const next=stages.find(v=>!v.completed_at);
+  const label=!next?'四阶段复盘已完成':next.remaining?'距 '+next.target+' 组复盘还差 '+next.remaining+' 组':next.target+' 组待复核';
+  const bars=stages.map((v,i)=>{
+    const start=i?stages[i-1].target:0;
+    return '<li'+(v===next?' aria-current="step"':'')+'><progress aria-label="'+v.target+' 组阶段" max="'+(v.target-start)+'" value="'+
+      Math.min(v.target-start,Math.max(0,n-start))+'"></progress>'+v.target+' 组'+(v.completed_at?' ✓':'')+'</li>';
+  }).join('');
+  const done=stages.filter(v=>v.completed_at);
+  return '<h4>'+label+'</h4><div class="team-stamp">五日有效配对 '+n+' 组</div><ol class="gw-stages">'+bars+'</ol>'+
+    (done.length?'<details><summary>阶段复盘记录 · '+done.length+' 期</summary>'+done.map(v=>'<p><b>'+v.target+' 组</b> · 会后命中率变化 '+gwDelta(v.delta)+
+      '<br><small>'+esc(teamStamp(v.completed_at))+'</small></p><p>'+esc(v.note)+'</p>'+
+      (v.stats?.paired===v.target?globalScores(v.stats,5):'')).join('')+'</details>':'');
+}
+function globalResults(item){
+  if(!item?.outcomes)return '';
+  return '<table class="gw-result"><thead><tr><th>窗口</th><th>到期日</th><th>本币</th><th>人民币</th></tr></thead><tbody>'+
+    [1,5,20].map(h=>{
+      const w=item.outcomes[h],date=teamDay(w?.date)&&w.date>item.day?w.date:null;
+      const ok=date&&w.state==='settled'&&Number.isFinite(w.ret);
+      const outcome=ok?'<td>'+gwPct(w.ret)+'</td><td>'+gwPct(w.cny)+'</td>':
+        '<td colspan="2">'+(w?.state==='gap'?'到期缺价':w?.state==='pending'?'待满窗':'待核')+'</td>';
+      return '<tr><th scope="row">'+h+' 日</th><td>'+(date||'待核')+'</td>'+outcome+'</tr>';
+    }).join('')+'</tbody></table>';
+}
+function globalVotes(latest){
+  if(!latest)return '<p>尚无已核的 A.ME 会审。</p>';
+  const votes=latest.votes||{},answers=Object.keys(globalRoles).filter(r=>r!=='prior'&&votes[r]).map(r=>{
+    const v=votes[r];
+    return '<article><div class="gw-line"><strong>'+globalRoles[r]+'</strong>'+gwCall(v.vote)+'</div>'+
+      '<p>'+esc(v.reason||'依据待核')+'</p><p>修正条件 · '+esc(v.invalid||'待核')+'</p></article>';
+  }).join('');
+  return '<p>最近会审 · '+gwDay(latest.day)+'</p><p>总控会前'+gwCall(latest.prior)+'，会后'+gwCall(votes.lead?.vote)+'。</p>'+
+    (answers?'<details><summary>分工、判断和修正条件</summary><div class="gw-replies">'+answers+'</div>'+globalResults(latest)+'</details>':'');
+}
+function globalScores(s,h){
+  if(!s||![s.settled,s.paired,s.improved,s.worsened].every(gwCount)||s.settled<s.paired||
+     s.improved+s.worsened>s.paired)return '<p>会审统计待核。</p>';
+  const bear=s.bear,rate=n=>Number.isFinite(n)&&n>=0&&n<=100?watchNumber(n,1)+'%':'待核';
+  const comparison=s.paired&&Number.isFinite(s.prior_accuracy)&&Number.isFinite(s.after_accuracy)?
+    '<p>同场命中率 · 会前 '+rate(s.prior_accuracy)+'，会后 '+rate(s.after_accuracy)+'</p>':'';
+  const dissent=bear&&[bear.dissent,bear.corrected,bear.missed].every(gwCount)&&bear.corrected+bear.missed<=bear.dissent&&bear.dissent<=s.paired?
+    '<p>反方与会前总控方向相反 '+bear.dissent+' 场，采纳后改对 '+bear.corrected+' 场，错过纠正 '+bear.missed+' 场。</p>':'';
+  const rows=Object.entries(globalRoles).map(([role,name])=>{
+    const v=s.roles?.[role];
+    const valid=v&&[v.count,v.hits,v.abstain].every(gwCount)&&v.hits<=v.count&&v.count+v.abstain<=s.settled;
+    const accuracy=valid&&v.count?watchNumber(100*v.hits/v.count,1)+'%':'—';
+    return '<tr><th scope="row">'+name+'</th>'+(valid?'<td>'+(v.count?v.hits+' / '+v.count:'—')+'</td><td>'+accuracy+'</td><td>'+
+      v.abstain+'</td>':'<td colspan="3">待核</td>')+'</tr>';
+  }).join('');
+  return '<div class="gw-focus"><div class="gw-line"><b>'+h+' 日会审前后</b><span>已结算 '+s.settled+' 场</span></div>'+
+    (s.paired?'命中率变化 <b>'+gwDelta(s.delta)+'</b><br>同场配对 '+s.paired+' 组 · 改对 '+s.improved+' · 改错 '+s.worsened:'尚无会前与会后都明确的有效配对。')+'</div>'+
+    '<details><summary>研究员表现 · '+h+' 日</summary>'+comparison+'<table><thead><tr><th>成员</th><th>命中 / 明确</th><th>命中率</th><th>弃权</th></tr></thead><tbody>'+
+    rows+'</tbody></table>'+dissent+'<p class="rw-note">只统计本人已结算且明确的判断。没有明确判断时，命中率留空。</p></details>';
+}
+function globalBaseline(m){
+  const b=m.baseline;
+  if(!b||!teamDay(b.day))return '<p>尚无已登记的趋势基线。</p>';
+  const tally=[b.hits,b.count,b.settled].every(gwCount)&&b.hits<=b.count&&b.count<=b.settled;
+  const score=tally&&b.count?'五日命中 '+b.hits+' / '+b.count:'五日命中率待核';
+  const count=gwCount(m.registered)&&tally&&b.settled<=m.registered?
+    '<p>登记 '+m.registered+' 次 · 五日已核 '+b.settled+' 次 · 明确判断 '+b.count+' 次</p>':'';
+  const current=m.current||b;
+  const settled=m.last_settled;
+  return '<details><summary>趋势基线 · '+score+'</summary>'+count+'<p>'+gwDay(current.day)+' · '+gwCall(current.signal)+'</p>'+globalResults(current)+
+    (settled&&settled.day!==current.day?'<p>最近五日到期 · '+gwDay(settled.day)+' 登记 · '+gwCall(settled.signal)+'</p>'+globalResults(settled):'')+
+    '<p class="rw-note">5 日和 20 日本币涨幅均为正时支持上涨，均不大于零时不支持上涨。趋势基线独立验证，不进入会审样本。</p></details>';
+}
+function globalMarket(key,m,h){
+  const label=key==='US'?'美股':'港股',symbol=key==='US'?'SPX':'HSI';
+  if(m?.symbol!==symbol)return '<article class="gw-market"><h4>'+label+'组资料待核</h4></article>';
+  const sources=[symbol,key==='US'?'NDX':'HSTECH','fx'].map(k=>m.sources?.[k]).filter(t=>typeof t==='string'&&t);
+  const reasons={weekly:'本周最后一场',divergence:'两指数五日分歧',move:'单日大幅波动'},req=m.request;
+  const scheduled=req&&Object.hasOwn(reasons,req.kind)?'<p class="rw-note">'+gwDay(req.day)+' · '+reasons[req.kind]+' · 会审窗口截至 '+esc(teamStamp(req.opens_at))+'</p>':'';
+  return '<article class="gw-market" data-market="'+key+'"><div class="team-heading"><span>'+label+'研究组</span><b>'+globalNames[symbol]+'</b></div>'+
+    '<p class="rw-note">'+gwDay(m.day)+' · '+esc(m.group)+'</p>'+globalProgress(m)+globalScores(m.stats?.[h],h)+
+    globalBaseline(m)+scheduled+globalVotes(m.latest)+
+    (sources.length?'<details><summary>行情与汇率来源</summary>'+watchList(sources)+'</details>':'')+
+    (Array.isArray(m.gaps)&&m.gaps.length?'<details><summary>待补资料 · '+m.gaps.length+' 项</summary>'+watchList(m.gaps)+'</details>':'')+'</article>';
+}
+function globalPanel(d,h){
+  return '<div class="team-shell gw">'+globalComparison(d.comparison)+
+    '<div class="rw-controls team-score-head"><h3>两组独立验证</h3>'+watchPicker('globalHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 对照'],[20,'20 日 · 对照']],h)+'</div>'+
+    '<div class="gw-grid">'+['US','HK'].map(k=>globalMarket(k,d.markets[k],h)).join('')+'</div>'+
+    '<p class="rw-note">美股检验标普500，港股检验恒生指数。纳指100和恒生科技只作对照。按各市场交易日看指数本币涨幅是否大于零。'+
+    '复盘只计总控会前、会后都有明确方向的五日配对。其他窗口、沪深300和红利模拟各自统计。</p>'+
+    '<details><summary>什么时候发起会审？</summary><p>每周最后一个交易日收盘后由六人会审。若宽基单日涨跌幅达到 2%，或科技指数与宽基五日涨跌方向相反且相差至少 2 个百分点，则由相关四人复核。</p>'+
+    '<p>本机 A.ME 需要在线。下一交易日开盘前未收到完整有效的判断，这场就不纳入成绩。</p></details></div>';
+}
+function showGlobal(){
+  const s=globalWatch;
+  if(watchCache()!==s||!s.data||!s.valid?.())return;
+  $('#rw-body').innerHTML=globalPanel(s.data,s.horizon);
+  $('#rw-status').textContent='美港模拟 · 更新于 '+teamStamp(s.data.updated_at)+' · 不改变原评分、风控或买入规则。';
+}
+async function loadGlobal(force){
+  const s=globalWatch,token=ghToken;
+  if(!force&&s.data&&s.valid?.()&&Date.now()-s.loadedAt<300000)return showGlobal();
+  const valid=()=>s.valid===valid&&!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
+  Object.assign(s,{data:null,valid});
+  $('#rw-body').textContent='';$('#rw-status').textContent='正在读取美港股模拟研究…';
+  try{
+    if(!valid())throw Error();
+    const data=JSON.parse((await ghFile('private/global-watch.json',true)).text);
+    if(!valid()||watchCache()!==s)return;
+    const rows=data?.comparison?.rows;
+    if(data?.schema!=='global-watch-v1'||data.simulation!==true||data.affects_score!==false||data.affects_risk!==false||data.affects_buy!==false||
+       !Number.isFinite(Date.parse(data.updated_at))||!data.markets||!Array.isArray(rows)||
+       rows.some(r=>!Object.hasOwn(globalNames,r?.symbol))||new Set(rows.map(r=>r.symbol)).size!==rows.length)throw Error();
+    Object.assign(s,{data,loadedAt:Date.now()});showGlobal();
+  }catch(_){
+    if(s.valid!==valid||watchCache()!==s||token!==ghToken||$('#app').classList.contains('locked'))return;
+    s.data=null;$('#rw-body').textContent='';
+    $('#rw-status').textContent='美港股模拟资料暂无法核对。请登录私仓后重新读取，沪深会审仍可查看。';
+  }
+}
+
 function teamPanel(d,s){
   const waiting=d.observations.filter(o=>teamEligible(o,d)&&!s.choices?.decisions[o.id]).length;
   const buttons=Object.entries(teamTabs).map(([k,v])=>'<button type="button" data-team-pane="'+k+'" aria-pressed="'+(s.pane===k)+'">'+
@@ -3524,8 +3769,9 @@ async function loadTeam(force){
 }
 // Re-open the current private view on return from the background, without a polling timer.
 function resumeTeam(){
-  if(watchCache()===teamWatch&&teamWatch.valid?.()&&teamWatch.data&&Date.now()-teamWatch.loadedAt>=300000&&
-      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return loadTeam(true);
+  const s=watchCache();
+  if((s===teamWatch||s===globalWatch)&&s.valid?.()&&s.data&&Date.now()-s.loadedAt>=300000&&
+      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return s===teamWatch?loadTeam(true):loadGlobal(true);
 }
 window.document?.addEventListener?.('visibilitychange',resumeTeam);
 window.addEventListener('pageshow',resumeTeam);
@@ -3556,9 +3802,18 @@ async function teamDecide(i,verb){
 }
 function watchNav(){
   $('#rw-nav').innerHTML=Object.entries(watchModes).map(([k,v])=>'<button type="button" class="b" data-watch="'+k+'" aria-pressed="'+(watchState.mode===k)+'">'+v+'</button>').join('');
+  const scope=$('#rw-team-scope');
+  if(scope){
+    scope.hidden=watchState.mode!=='team';
+    for(const link of scope.querySelectorAll('a')){
+      if(link.getAttribute('href')===(watchState.global?'#global':'#team'))link.setAttribute('aria-current','page');
+      else link.removeAttribute('aria-current');
+    }
+  }
   $('#rw-body').setAttribute?.('data-mode',watchState.mode);
 }
 function showWatch(){
+  if(watchCache()===globalWatch)return showGlobal();
   if(watchState.mode==='team'){
     const d=teamWatch.data;
     if(!d||!teamWatch.valid?.())return;
@@ -3599,7 +3854,7 @@ function showWatch(){
   $('#rw-status').textContent=cutoff+' · 独立观察，不改变评分与风险档。';
 }
 function watchCache(){
-  if(watchState.mode==='team')return teamWatch;
+  if(watchState.mode==='team')return watchState.global?globalWatch:teamWatch;
   if(watchState.mode==='dividend')return dividendWatch;
   return watchState.mode==='csi300'?csiWatch:watchState.mode==='breadth'?breadthWatch:watchState;
 }
@@ -3608,6 +3863,7 @@ async function loadWatch(force=false){
   const s=watchCache(),csi=s===csiWatch,structure=s===breadthWatch,dividend=s===dividendWatch;
   const active=()=>s===watchCache();
   watchNav();
+  if(s===globalWatch)return loadGlobal(force);
   if(s===teamWatch)return loadTeam(force);
   if(dividend&&s.data&&!s.valid?.())s.data=null;
   if(s.data&&!force&&!s.busy){showWatch();return loadCondition();}
@@ -3648,8 +3904,9 @@ async function loadWatch(force=false){
 }
 function watchHash(){
   const key=window.location?.hash?.slice(1);
-  if(!Object.hasOwn(watchModes,key)||$('#app').classList.contains('locked'))return;
-  watchState.mode=key;go('research');
+  if((key!=='global'&&!Object.hasOwn(watchModes,key))||$('#app').classList.contains('locked'))return;
+  watchState.global=key==='global';
+  watchState.mode=watchState.global?'team':key;go('research');
 }
 window.addEventListener('hashchange',watchHash);
 function selectBreadth(day){
@@ -3661,6 +3918,11 @@ function selectBreadth(day){
 }
 $('#p-research')?.addEventListener?.('change',e=>{
   const k=e.target?.dataset?.watchPick;
+  if(watchCache()===globalWatch){
+    if(!globalWatch.data||!globalWatch.valid?.()||k!=='globalHorizon'||!teamHorizon(+e.target.value))return;
+    globalWatch.horizon=+e.target.value;showGlobal();
+    $('#rw-body select')?.focus?.({preventScroll:true});return;
+  }
   if(watchCache()===teamWatch){
     if(!teamWatch.data||!teamWatch.valid?.())return;
     if(k==='teamHorizon'&&teamHorizon(+e.target.value))teamWatch.horizon=+e.target.value;
