@@ -50,22 +50,24 @@ function fixture(){
     journal:{records,summary:{prospective:{events:1,by_source}}}};
 }
 
-function harness({locked=false,read,doc=fixture()}={}){
+const conditionPath='private/csi300-condition.json';
+function harness({locked=false,read,doc=fixture(),condition=()=>null}={}){
   const calls=[],routes=[],handlers={},access={locked};
   const node=()=>({innerHTML:'',set textContent(v){this.innerHTML=v;},get textContent(){return this.innerHTML;}});
-  const body=node(),nav=node(),status=node();
+  const body=node(),nav=node(),status=node(),panel=node();
   const slots={'#p-research':{addEventListener:(k,fn)=>{handlers[k]=fn;}},'#app':{classList:{contains:k=>k==='locked'&&access.locked}},
-    '#rw-body':body,'#rw-nav':nav,'#rw-status':status};
+    '#rw-body':body,'#rw-nav':nav,'#rw-status':status,'#rw-condition':panel};
   const context={URL,STORE:'github',ghToken:'session-a',DATA:Object.freeze({untouched:true}),
     $:s=>slots[s],go:tab=>routes.push(tab),
-    ghFile:async (...args)=>{calls.push(args);return read?read():{text:JSON.stringify(doc)};},
+    ghFile:async (...args)=>{calls.push(args);if(args[0]===conditionPath)return {text:JSON.stringify(await condition())};
+      return read?read():{text:JSON.stringify(doc)};},
     window:{location:{hash:'#gap'},addEventListener:(k,fn)=>{handlers[k]=fn;}},
     document:{addEventListener:()=>assert.fail('scope listeners to the research pane')}};
   const api=vm.runInNewContext(source+'\n({loadWatch,watchLink,watchState,watchSeries,watchNumber});',context);
   const click=dataset=>handlers.click({target:{closest:sel=>sel==='#p-research button'?{dataset}:null}});
   const pick=(watchPick,value)=>handlers.change({target:{dataset:{watchPick},value}});
   const hash=k=>{context.window.location.hash='#'+k;handlers.hashchange();};
-  return {api,body,nav,status,calls,routes,access,context,click,pick,hash};
+  return {api,body,nav,status,panel,calls,routes,access,context,click,pick,hash};
 }
 
 test('locked route, refresh and initial render make no private reads',async()=>{
@@ -77,7 +79,7 @@ test('locked route, refresh and initial render make no private reads',async()=>{
   assert.match(html,/if\s*\(tab === "research"\) loadWatch\(\)/);
 });
 
-test('one unlocked read is lazy, cached across all views, and isolated from the decision queue',async()=>{
+test('journal and independent observation are lazy, cached across views and isolated from the decision queue',async()=>{
   const h=harness();
   assert.equal(h.calls.length,0);await h.api.loadWatch();
   const before=JSON.stringify(h.api.watchState.data);
@@ -87,11 +89,11 @@ test('one unlocked read is lazy, cached across all views, and isolated from the 
     assert.equal((h.nav.innerHTML.match(/aria-pressed="true"/g)||[]).length,1);
     assert.ok(h.body.innerHTML.length>100);
   }
-  assert.deepEqual(h.calls,[['private/research-watch.json',true]]);
+  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true]]);
   assert.match(h.status.textContent,/独立观察/);
   assert.equal(before,JSON.stringify(h.api.watchState.data));
   assert.deepEqual(h.context.DATA,{untouched:true});
-  await h.api.loadWatch(true);assert.equal(h.calls.length,2);
+  await h.api.loadWatch(true);assert.equal(h.calls.length,4);
 });
 
 test('only the five recognized hashes open the research tab, including deep links',async()=>{
@@ -102,7 +104,7 @@ test('only the five recognized hashes open the research tab, including deep link
     h.hash(k);assert.equal(h.api.watchState.mode,k);assert.equal(h.routes.at(-1),'research');
     await h.api.loadWatch();assert.match(h.nav.innerHTML,new RegExp('data-watch="'+k+'" aria-pressed="true"'));
   }
-  assert.equal(h.routes.length,5);assert.equal(h.calls.length,1);
+  assert.equal(h.routes.length,5);assert.equal(h.calls.length,2);
 });
 
 test('late reads are dropped on lock or identity change and duplicate clicks do not fan out',async()=>{
@@ -240,7 +242,76 @@ test('one shared forward market path, four assessments and verified dates are di
   assert.doesNotMatch(page(),/演示推演 [013]|<dd>命中<\/dd>/);
   h.pick('source','全部');h.pick('kind','historical');
   assert.doesNotMatch(page(),/事前样本统计|rw-windows|演示推演/);
-  assert.deepEqual(h.calls,[['private/research-watch.json',true]]);
+  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true]]);
+});
+
+function conditionSample(){
+  return {version:1,affects_score:false,affects_risk:false,status:'pending',result:null,
+    rule:{id:'sample',name:'样例观察 <img>',hypothesis:'示例条件 <b>待观察</b>',operator:'>',horizon:2,
+      anchor_date:days[0],anchor_close:'200.00',issued_at:days[0]+'T17:00:00+08:00',target_date:days[2],threshold:'202.00'}};
+}
+test('optional condition is independent of the four registrations, source filters and replay',async()=>{
+  const h=harness({doc:forwardSample(),condition:conditionSample});
+  await h.api.loadWatch();
+  assert.equal(h.calls.length,1);
+  h.hash('views');await h.api.loadWatch();
+  assert.match(h.panel.innerHTML,/样例观察 &lt;img&gt; .*待核收盘/);
+  assert.match(h.panel.innerHTML,/第 2 个交易日（2024-04-03）沪深300 收盘须高于 <b>202\.00 点/);
+  assert.match(h.panel.innerHTML,/相等不满足/);assert.match(h.panel.innerHTML,/不计入框架成绩/);
+  assert.doesNotMatch(h.panel.innerHTML,/到期收盘|<img>|<b>待观察|NaN|undefined/);
+  h.pick('source','静观');assert.doesNotMatch(h.body.innerHTML,/rw-condition/);
+  h.pick('kind','historical');h.pick('source','全部');assert.doesNotMatch(h.body.innerHTML,/rw-condition/);
+  h.pick('kind','prospective');assert.match(h.body.innerHTML,/样例观察/);
+  assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
+  assert.equal(h.api.watchState.data.journal.records.length,6);
+  assert.equal(h.calls.length,2);
+});
+
+test('fixed-date condition compares strictly and reports a signed gap and cumulative return',async()=>{
+  const d=conditionSample(),h=harness({doc:forwardSample(),condition:()=>d});
+  h.hash('views');d.status='settled';
+  for(const [close,gap_points,return_pct,met,label] of [
+      ['202.01','0.01','1.0050',true,'满足条件'],['202.00','0.00','1.0000',false,'未满足条件'],
+      ['198.00','-4.00','-1.0000',false,'未满足条件']]){
+    d.result={date:days[2],close,gap_points,return_pct,met};await h.api.loadWatch(true);
+    const page=h.panel.innerHTML;
+    assert.ok(page.includes('· '+label+'</small>'));assert.ok(page.includes('到期收盘 <b>'+close));
+    assert.ok(page.includes((met?'+':'')+gap_points+' 点'));
+    assert.ok(page.includes(Number(return_pct)>0?'+1.0':'-1.00%'));
+  }
+});
+
+test('independent result errors never corrupt or hide the original journal',async()=>{
+  let d;
+  const h=harness({doc:forwardSample(),condition:()=>{if(!d)throw Error('sensitive');return d;}});
+  h.hash('views');await h.api.loadWatch();
+  assert.match(h.panel.innerHTML,/独立条件暂时无法核对/);assert.doesNotMatch(h.panel.innerHTML,/sensitive/);
+  for(const mutate of [
+      x=>x.affects_risk=true,x=>x.affects_score=true,x=>x.rule.operator='>=',x=>x.rule.anchor_close='0.00',
+      x=>x.rule.issued_at=days[2]+'T16:00:00+08:00',x=>x.rule.target_date='invalid',
+      x=>x.status='pending',x=>x.result=null,x=>x.result.met=true,x=>x.result.close=null,
+      x=>x.result.gap_points='1.00',x=>x.result.return_pct='0.0000',x=>x.result.date=days[1]]){
+    d={...conditionSample(),status:'settled',result:{date:days[2],met:false,close:'202.00',gap_points:'0.00',return_pct:'1.0000'}};
+    mutate(d);await h.api.loadWatch(true);
+    assert.match(h.panel.innerHTML,/独立条件暂时无法核对/,String(mutate));
+    assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
+    assert.doesNotMatch(h.panel.innerHTML,/满足条件|到期收盘|样例观察/);
+  }
+});
+
+test('a slow optional read does not block the journal or render across lock, identity or navigation',async()=>{
+  for(const action of ['lock','token','tab']){
+    let finish;
+    const h=harness({doc:forwardSample(),condition:()=>new Promise(resolve=>{finish=resolve;})});
+    h.hash('views');const pending=h.api.loadWatch();await new Promise(resolve=>setImmediate(resolve));
+    assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
+    await h.api.loadWatch();assert.equal(h.calls.length,2);
+    if(action==='lock')h.access.locked=true;
+    if(action==='token')h.context.ghToken='session-b';
+    if(action==='tab')h.click({watch:'gap'});
+    finish(conditionSample());await pending;
+    assert.equal(h.panel.innerHTML,'');assert.doesNotMatch(h.body.innerHTML,/样例观察/);
+  }
 });
 
 test('a different starting price or a missing close cannot inherit another source’s window',async()=>{

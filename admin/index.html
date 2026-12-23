@@ -2498,6 +2498,51 @@ function watchProspects(records,tracking,selected,render){
     return i===0?'<h4>'+title+'</h4>'+content:'<details><summary>'+title+' · '+group.length+' 条判断</summary>'+content+'</details>';
   }).join('');
 }
+// One optional, fixed-horizon observation. Keep it out of the framework records and their counts.
+const conditionPanels=new WeakMap();
+function conditionPanel(d){
+  const r=d?.rule,v=d?.result;
+  const price=x=>typeof x==='string'&&/^\d{1,8}\.\d{2}$/.test(x)&&Number(x)>0;
+  const closeAt=day=>Date.parse(day+'T15:00:00+08:00');
+  if(d?.version!==1||d.affects_score!==false||d.affects_risk!==false||r?.operator!=='>'||
+    ![r.id,r.name,r.hypothesis,r.issued_at].every(x=>typeof x==='string'&&x.trim())||
+    !Number.isSafeInteger(r.horizon)||r.horizon<1||!price(r.anchor_close)||!price(r.threshold)||
+    !structureDay(r.anchor_date)||!structureDay(r.target_date)||!/(Z|[+-]\d\d:\d\d)$/.test(r.issued_at)||
+    !(Date.parse(r.issued_at)>=closeAt(r.anchor_date)&&Date.parse(r.issued_at)<closeAt(r.target_date)))throw Error();
+  const threshold=Number(r.threshold),anchor=Number(r.anchor_close);
+  let label='待核收盘',detail='';
+  if(d.status==='settled'){
+    const close=Number(v?.close),gap=Number(v?.gap_points),change=Number(v?.return_pct);
+    if(v?.date!==r.target_date||Date.now()<closeAt(r.target_date)||!price(v.close)||v.met!==(close>threshold)||
+      typeof v.gap_points!=='string'||!/^[-+]?\d+\.\d{2}$/.test(v.gap_points)||Math.abs(close-threshold-gap)>1e-6||
+      typeof v.return_pct!=='string'||!/^[-+]?\d+\.\d{4,}$/.test(v.return_pct)||Math.abs((close/anchor-1)*100-change)>.00005001)throw Error();
+    label=v.met?'满足条件':'未满足条件';
+    detail='<div class="rw-metrics"><span>到期收盘 <b>'+watchNumber(close)+'</b></span><span>与门槛相差 <b>'+
+      watchNumber(gap,2,true)+' 点</b></span><span>较起点 <b>'+watchReturn(change)+'</b></span></div>';
+  }else if(d.status!=='pending'||v!==null)throw Error();
+  return '<section class="rw-lead"><h3>'+esc(r.name)+' <small>· '+label+'</small></h3>'+
+    '<p>第 '+r.horizon+' 个交易日（'+esc(r.target_date)+'）沪深300 收盘须高于 <b>'+watchNumber(threshold)+' 点</b>，相等不满足。</p>'+
+    detail+'<p>'+esc(r.hypothesis)+'</p><small>起点 '+esc(r.anchor_date)+' 收盘 '+watchNumber(anchor)+
+    ' 点 · 提出于 '+esc(watchTime(r.issued_at))+'<br>独立观察，不计入框架成绩，不触发买入。</small></section>';
+}
+async function loadCondition(){
+  const s=watchState,doc=s.data;
+  if(s.mode!=='views'||STORE!=='github'||!ghToken||!doc||conditionPanels.has(doc))return;
+  const token=ghToken;
+  conditionPanels.set(doc,'');
+  let html;
+  try{
+    html=conditionPanel(JSON.parse((await ghFile('private/csi300-condition.json',true)).text));
+  }catch(_){
+    html='<p class="rw-note">独立条件暂时无法核对。可刷新重试，框架记录仍可查看。</p>';
+  }
+  if(token!==ghToken||$('#app').classList.contains('locked')||doc!==s.data||s.mode!=='views'){
+    conditionPanels.delete(doc);return;
+  }
+  conditionPanels.set(doc,html);
+  const slot=$('#rw-condition');
+  if(slot)slot.innerHTML=html;
+}
 function watchViews(j,s){
   const list=j.records.filter(r=>(s.source==='全部'||s.source===r.source)&&(s.kind==='全部'||s.kind===r.mode))
     .sort((a,b)=>b.anchor.date.localeCompare(a.anchor.date));
@@ -2546,7 +2591,8 @@ function watchViews(j,s){
       }))+'<p class="rw-note">最低收益取相对起点的最低收盘收益，含起点。逆向幅度按回看命题方向计算，跑赢或跑输使用相对收益。'+
         (prior?'':'登记于 '+registered+'。')+'收盘依据 '+esc(r.anchor.evidence)+'。</p></details>'+(prior?'</article>':'');
   };
-  return controls+summary+watchProspects(forward,tracking,s.window,render)+(s.kind==='historical'?'':scorecard)+
+  const condition=s.kind==='historical'||s.source!=='全部'?'':'<div id="rw-condition" aria-live="polite">'+(conditionPanels.get(s.data)||'')+'</div>';
+  return controls+summary+condition+watchProspects(forward,tracking,s.window,render)+(s.kind==='historical'?'':scorecard)+
     (history.length&&s.kind==='全部'?'<h4>历史回放 <small>· '+history.length+' 条记录 · 不计入前瞻成绩</small></h4>':'')+
     history.map(render).join('')+
     (list.length?'':'<p class="rw-note">此范围尚无记录。</p>');
@@ -2770,7 +2816,7 @@ async function loadWatch(force=false){
   const s=watchCache(),csi=s===csiWatch,structure=s===breadthWatch;
   const active=()=>s===watchCache();
   watchNav();
-  if(s.data&&!force&&!s.busy){showWatch();return;}
+  if(s.data&&!force&&!s.busy){showWatch();return loadCondition();}
   $('#rw-body').textContent='';$('#rw-status').textContent='正在读取私有观察记录…';
   if(s.busy)return;
   s.busy=true;
@@ -2799,6 +2845,7 @@ async function loadWatch(force=false){
     $('#rw-status').textContent=structure?'涨跌与贡献数据暂无法核对，其他观察可继续查看。':
       csi?'暂时无法核对沪深300，其他观察可继续查看。':'暂时无法读取完整的研究观察，请重试。原复核台仍可使用。';
   }finally{s.busy=false;}
+  if(valid()&&active()&&s.data)await loadCondition();
 }
 function watchHash(){
   const key=window.location?.hash?.slice(1);
