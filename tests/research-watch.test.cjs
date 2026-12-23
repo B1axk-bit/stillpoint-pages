@@ -5,7 +5,7 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const html=fs.readFileSync(path.join(__dirname,'../admin/index.html'),'utf8');
 const start=html.indexOf('// Research watch:'),end=html.indexOf('// End research watch',start);
 assert.ok(start>=0&&end>start);
-const source=html.match(/^const esc = .*$/m)[0]+'\n'+html.slice(start,end);
+const source=html.match(/^const esc = .*$/m)[0]+'\n'+html.match(/async function ghTextSHA256[^]*?^}/m)[0]+'\n'+html.slice(start,end);
 const days=['2024-04-01','2024-04-02','2024-04-03'];
 const evidence='https://fixture.example/table?a=1&b=2';
 const captions={gap:'修复背离',stage:'A 股阶段',fund:'ETF 资金',cash:'内需与回款',views:'观点回看'};
@@ -51,15 +51,19 @@ function fixture(){
 }
 
 const conditionPath='private/csi300-condition.json';
-function harness({locked=false,read,doc=fixture(),condition=()=>null}={}){
+const checkpointPath='private/csi300-m1223.json',panelPath='private/ame-m1223-20261225.json',endPath='private/csi300-m1223-end.json';
+function harness({locked=false,read,doc=fixture(),condition=()=>null,now=Date.now(),checkpoint=()=>null,panelReport=()=>null,outcome=()=>null}={}){
   const calls=[],routes=[],handlers={},access={locked};
   const node=()=>({innerHTML:'',set textContent(v){this.innerHTML=v;},get textContent(){return this.innerHTML;}});
   const body=node(),nav=node(),status=node(),panel=node();
   const slots={'#p-research':{addEventListener:(k,fn)=>{handlers[k]=fn;}},'#app':{classList:{contains:k=>k==='locked'&&access.locked}},
     '#rw-body':body,'#rw-nav':nav,'#rw-status':status,'#rw-condition':panel};
-  const context={URL,STORE:'github',ghToken:'session-a',DATA:Object.freeze({untouched:true}),
+  const context={URL,TextEncoder,crypto:require('node:crypto').webcrypto,Date:class extends Date{static now(){return now;}},STORE:'github',ghToken:'session-a',DATA:Object.freeze({untouched:true}),
     $:s=>slots[s],go:tab=>routes.push(tab),
     ghFile:async (...args)=>{calls.push(args);if(args[0]===conditionPath)return {text:JSON.stringify(await condition())};
+      if(args[0]===checkpointPath)return {text:JSON.stringify(await checkpoint())};
+      if(args[0]===panelPath)return {text:JSON.stringify(await panelReport())};
+      if(args[0]===endPath)return {text:JSON.stringify(await outcome())};
       return read?read():{text:JSON.stringify(doc)};},
     window:{location:{hash:'#gap'},addEventListener:(k,fn)=>{handlers[k]=fn;}},
     document:{addEventListener:()=>assert.fail('scope listeners to the research pane')}};
@@ -89,11 +93,11 @@ test('journal and independent observation are lazy, cached across views and isol
     assert.equal((h.nav.innerHTML.match(/aria-pressed="true"/g)||[]).length,1);
     assert.ok(h.body.innerHTML.length>100);
   }
-  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true]]);
+  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true],[checkpointPath,true]]);
   assert.match(h.status.textContent,/独立观察/);
   assert.equal(before,JSON.stringify(h.api.watchState.data));
   assert.deepEqual(h.context.DATA,{untouched:true});
-  await h.api.loadWatch(true);assert.equal(h.calls.length,4);
+  await h.api.loadWatch(true);assert.equal(h.calls.length,6);
 });
 
 test('only the five recognized hashes open the research tab, including deep links',async()=>{
@@ -104,7 +108,7 @@ test('only the five recognized hashes open the research tab, including deep link
     h.hash(k);assert.equal(h.api.watchState.mode,k);assert.equal(h.routes.at(-1),'research');
     await h.api.loadWatch();assert.match(h.nav.innerHTML,new RegExp('data-watch="'+k+'" aria-pressed="true"'));
   }
-  assert.equal(h.routes.length,5);assert.equal(h.calls.length,2);
+  assert.equal(h.routes.length,5);assert.equal(h.calls.length,3);
 });
 
 test('late reads are dropped on lock or identity change and duplicate clicks do not fan out',async()=>{
@@ -242,7 +246,101 @@ test('one shared forward market path, four assessments and verified dates are di
   assert.doesNotMatch(page(),/演示推演 [013]|<dd>命中<\/dd>/);
   h.pick('source','全部');h.pick('kind','historical');
   assert.doesNotMatch(page(),/事前样本统计|rw-windows|演示推演/);
-  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true]]);
+  assert.deepEqual(h.calls,[['private/research-watch.json',true],[conditionPath,true],[checkpointPath,true]]);
+});
+
+function checkpoint(settled=true){
+  return {version:1,mode:'observation_only',affects_score:false,affects_risk:false,affects_buy:false,
+    rule:{id:'SP-M1223-20261225',operator:'>',index_code:'000300',breadth:'members.up > members.down',
+      combination:'and',horizon:5,initial:'不支持',anchor_date:'2026-12-23',anchor_close:'200.00',
+      threshold:'202.00',target_date:'2026-12-25',end_date:'2026-12-30',issued_at:'2026-12-23T15:30:00+08:00',
+      registered_at:'2026-12-23T16:01:00+08:00'},
+    status:settled?'settled':'pending',result:settled?{date:'2026-12-25',close:'202.01',up:150,down:149,flat:1,suspended:null,
+      members:{date:'2026-12-25',up:150,down:149,flat:1,suspended:null},
+      price_met:true,breadth_met:true,met:true,settled_at:'2026-12-25T17:00:00+08:00'}:null};
+}
+const clock=day=>Date.parse('2026-12-'+day+'T19:00:00+08:00');
+
+test('the two-condition checkpoint is distinct from the older observation, scores and historical view',async()=>{
+  const h=harness({doc:forwardSample(),condition:conditionSample,now:clock(24),checkpoint:()=>checkpoint(false)});
+  h.hash('views');await h.api.loadWatch();
+  assert.match(h.panel.innerHTML,/反方五日观察/);assert.match(h.panel.innerHTML,/2026-12-25/);
+  assert.match(h.panel.innerHTML,/成分股上涨家数多于下跌家数/);assert.match(h.panel.innerHTML,/2026-12-30/);
+  assert.match(h.panel.innerHTML,/样例观察/);assert.match(h.panel.innerHTML,/200\.00 点/);
+  assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
+  assert.equal(h.calls.length,3);
+  h.pick('source','静观');assert.doesNotMatch(h.body.innerHTML,/反方五日观察/);
+  h.pick('kind','historical');h.pick('source','全部');assert.doesNotMatch(h.body.innerHTML,/反方五日观察/);
+  assert.deepEqual(h.context.DATA,{untouched:true});
+});
+
+test('requires a strict close and more advancing than declining members, excluding flats and suspensions',async()=>{
+  const d=checkpoint();
+  const h=harness({now:clock(25),checkpoint:()=>d});
+  h.hash('views');
+  for(const [close,up,down,flat,suspended,price_met,breadth_met,met] of [
+    ['202.01',150,149,1,null,true,true,true],['202.00',153,146,0,1,false,true,false],
+    ['202.01',149,149,1,1,true,false,false],['201.99',100,200,0,null,false,false,false]]){
+    Object.assign(d.result,{close,up,down,flat,suspended,price_met,breadth_met,met});
+    Object.assign(d.result.members,{up,down,flat,suspended});
+    await h.api.loadWatch(true);
+    assert.match(h.panel.innerHTML,met?/两项均满足/:/未同时满足/);
+    assert.ok(h.panel.innerHTML.includes(up+' 涨、'+down+' 跌、'+flat+' 平'));
+    assert.match(h.panel.innerHTML,/六人会审回执待核/);
+  }
+  assert.equal(h.calls.filter(([p])=>p===panelPath).length,4);
+  assert.equal(h.calls.filter(([p])=>p===endPath).length,0);
+});
+
+test('unverified, early or inconsistent checkpoints do not show a result or read a review',async()=>{
+  for(const change of [d=>d.affects_buy=true,d=>d.affects_score=true,d=>d.affects_risk=true,d=>d.rule.operator='>=',
+    d=>d.rule.combination='or',d=>d.rule.breadth='market',d=>d.rule.registered_at='2026-12-24T09:15:00+08:00',
+    d=>d.rule.anchor_close='0.00',d=>d.rule.index_code='demo',d=>d.rule.target_date='2026-12-26',
+    d=>d.result.members.date='2026-12-23',d=>d.result.date='2026-12-24',d=>d.result.down=148,d=>d.result.up=null,d=>d.result.flat=-1,
+    d=>d.result.suspended=1,d=>d.result.price_met=false,d=>d.result.met=false,d=>d.result.settled_at='2026-12-25T14:59:59+08:00',
+    d=>d.result.settled_at='2026-12-26T15:10:00+08:00']){
+    const d=checkpoint();change(d);
+    const h=harness({doc:forwardSample(),now:clock(25),condition:conditionSample,checkpoint:()=>d});
+    h.hash('views');await h.api.loadWatch();
+    assert.match(h.panel.innerHTML,/反方五日观察待核/,String(change));
+    assert.match(h.panel.innerHTML,/样例观察/);assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
+    assert.equal(h.calls.length,3);
+  }
+});
+
+test('six-person response and five-day outcome are optional, independently validated and escaped',async()=>{
+  const d=checkpoint(),stamp='2026-12-25T17:30:00+08:00';
+  const panel={marker:d.rule.id,started_at:stamp,completed_at:stamp,lead:'总控样例 <img> 五日弃权',bear:'独立意见 <b> 五日支持',
+    replies:Object.fromEntries(['data','fund','rates','macro','bear'].map(k=>[k,{sha256:'b'.repeat(64),asked_at:stamp,replied_at:stamp}]))};
+  // Digests of these synthetic objects use the archive's sorted, ASCII-only JSON encoding.
+  const report={panel,condition_sha256:'7486cb73728fc2b5767d4c26c15bd419512dd90987a569109cfedb3d5f6041a5'};
+  const end={date:d.rule.end_date,close:'200.00',beat_cash:false,return_pct:'0.0000',settled_at:'2026-12-30T16:50:00+08:00',
+    mode:'observation_only',affects_score:false,affects_risk:false,affects_buy:false,marker:d.rule.id,
+    condition_sha256:report.condition_sha256,initial_bear_correct:true,reversal_correct:false,
+    followup:{timely:true,bear:{call:'支持',correct:false},lead:{call:'弃权',correct:null},review_sha256:'6c479a4bf7d4d5b0142a16b95a8194f6db1313c5a85df888094f028e72592268'}};
+  const h=harness({now:clock(30),checkpoint:()=>d,panelReport:()=>report,outcome:()=>end});
+  h.hash('views');await h.api.loadWatch();
+  assert.match(h.panel.innerHTML,/总控样例 &lt;img&gt;/);assert.match(h.panel.innerHTML,/独立意见 &lt;b&gt;/);
+  assert.doesNotMatch(h.panel.innerHTML,/<img>|NaN|Invalid|undefined/);
+  assert.match(h.panel.innerHTML,/未跑赢无息现金/);
+  assert.match(h.panel.innerHTML,/反方原判命中，五日反转未命中/);assert.match(h.panel.innerHTML,/反方未命中，总控弃权/);
+  report.condition_sha256='0'.repeat(64);await h.api.loadWatch(true);
+  assert.doesNotMatch(h.panel.innerHTML,/总控样例/);assert.match(h.panel.innerHTML,/未跑赢无息现金/);
+  report.condition_sha256=end.condition_sha256;
+  delete panel.replies.bear;end.beat_cash=true;end.initial_bear_correct=false;end.reversal_correct=true;end.close='201.00';end.return_pct='0.5000';
+  await h.api.loadWatch(true);
+  assert.doesNotMatch(h.panel.innerHTML,/总控样例/);assert.match(h.panel.innerHTML,/\+0\.50%，跑赢无息现金/);
+  end.return_pct='0.0000';await h.api.loadWatch(true);
+  assert.match(h.panel.innerHTML,/收盘待核/);assert.match(h.panel.innerHTML,/两项均满足/);
+  assert.doesNotMatch(h.panel.innerHTML,/跑赢无息现金/);
+});
+
+test('checkpoint reads never follow a lock into the private review or outcome',async()=>{
+  let finish;
+  const h=harness({now:clock(30),checkpoint:()=>new Promise(resolve=>{finish=resolve;})});
+  h.hash('views');const pending=h.api.loadWatch();await new Promise(resolve=>setImmediate(resolve));
+  h.access.locked=true;finish(checkpoint());await pending;
+  assert.equal(h.calls.length,3);assert.equal(h.panel.innerHTML,'');
 });
 
 function conditionSample(){
@@ -264,7 +362,7 @@ test('optional condition is independent of the four registrations, source filter
   h.pick('kind','prospective');assert.match(h.body.innerHTML,/样例观察/);
   assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
   assert.equal(h.api.watchState.data.journal.records.length,6);
-  assert.equal(h.calls.length,2);
+  assert.equal(h.calls.length,3);
 });
 
 test('fixed-date condition compares strictly and reports a signed gap and cumulative return',async()=>{
@@ -305,7 +403,7 @@ test('a slow optional read does not block the journal or render across lock, ide
     const h=harness({doc:forwardSample(),condition:()=>new Promise(resolve=>{finish=resolve;})});
     h.hash('views');const pending=h.api.loadWatch();await new Promise(resolve=>setImmediate(resolve));
     assert.match(h.body.innerHTML,/1 组事件 · 4 条判断/);
-    await h.api.loadWatch();assert.equal(h.calls.length,2);
+    await h.api.loadWatch();assert.equal(h.calls.length,3);
     if(action==='lock')h.access.locked=true;
     if(action==='token')h.context.ghToken='session-b';
     if(action==='tab')h.click({watch:'gap'});

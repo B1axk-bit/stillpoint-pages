@@ -2642,12 +2642,98 @@ function watchProspects(records,tracking,selected,render){
     return i===0?'<h4>'+title+'</h4>'+content:'<details><summary>'+title+' · '+group.length+' 条判断</summary>'+content+'</details>';
   }).join('');
 }
-// One optional, fixed-horizon observation. Keep it out of the framework records and their counts.
+// Independent observations are never counted in the framework scorecards.
 const conditionPanels=new WeakMap();
+const conditionPrice=x=>typeof x==='string'&&/^\d{1,8}\.\d{2}$/.test(x)&&Number(x)>0;
+const conditionClose=day=>Date.parse(day+'T15:00:00+08:00');
+const conditionTime=x=>typeof x==='string'&&/(Z|[+-]\d\d:\d\d)$/.test(x)?Date.parse(x):NaN;
+// Match the private archive's sorted, ASCII-escaped JSON hash without publishing any record.
+function conditionDigest(data){
+  const encode=x=>{
+    if(Array.isArray(x))return '['+x.map(encode).join(', ')+']';
+    if(x&&typeof x==='object')return '{'+Object.keys(x).sort().map(k=>encode(k)+': '+encode(x[k])).join(', ')+'}';
+    return JSON.stringify(x).replace(/[\x7f-\uffff]/g,c=>'\\u'+c.charCodeAt(0).toString(16).padStart(4,'0'));
+  };
+  return ghTextSHA256(encode(data));
+}
+function checkpointReview(report,d,hash,now){
+  const p=report?.panel,start=conditionTime(p?.started_at),finish=conditionTime(p?.completed_at);
+  if(!hash||report?.condition_sha256!==hash||p?.marker!==d.rule.id||
+    !(start>=conditionTime(d.result.settled_at)&&finish>=start&&finish<=now)||
+    Object.keys(p.replies||{}).length!==5||!teamPeople.slice(1).every(key=>{
+      const reply=p.replies[key],asked=conditionTime(reply?.asked_at),sent=conditionTime(reply?.replied_at);
+      return teamHash(reply?.sha256)&&start<=asked&&asked<=sent&&sent<=finish&&
+        (key==='bear'||conditionTime(p.replies.bear?.replied_at)<=asked);
+    })||![p.lead,p.bear].every(x=>typeof x==='string'&&x.length<=420&&/五日(不支持|支持|弃权)$/.test(x)))return '';
+  return '<details><summary>六人会审 · 查看总控与反方意见</summary><p><b>总控</b>　'+esc(p.lead)+
+    '</p><p><b>反方</b>　'+esc(p.bear)+'</p><small>'+esc(watchTime(p.completed_at))+'</small></details>';
+}
+async function checkpointOutcome(e,r,hash,report,now){
+  if(now<conditionClose(r.end_date))return '收盘高于 '+r.anchor_close+' 点才算跑赢无息现金。';
+  const ret=Number(e?.return_pct),beat=e?.beat_cash;
+  if(!hash||e?.condition_sha256!==hash||e.marker!==r.id||e.date!==r.end_date||e.mode!=='observation_only'||
+    e.affects_score!==false||e.affects_risk!==false||e.affects_buy!==false||
+    !(conditionClose(r.end_date)<=conditionTime(e.settled_at)&&conditionTime(e.settled_at)<=now)||
+    !conditionPrice(e.close)||beat!==(Number(e.close)>Number(r.anchor_close))||
+    e.initial_bear_correct!==!beat||e.reversal_correct!==beat||typeof e.return_pct!=='string'||
+    !/^[+-]?\d+\.\d{4}$/.test(e.return_pct)||Math.abs((e.close/r.anchor_close-1)*100-ret)>.00005001)return '收盘待核';
+  const result='收盘 '+e.close+' 点，较起点 '+watchReturn(ret)+'，'+(beat?'跑赢':'未跑赢')+'无息现金。'+
+    (beat?'五日反转命中，反方原判未命中。':'反方原判命中，五日反转未命中。');
+  const f=e.followup;
+  if(!f||!report||f.review_sha256!==await conditionDigest(report))return result;
+  const timely=conditionTime(report.panel.completed_at)<Date.parse('2026-12-28T09:15:00+08:00');
+  if(f.timely!==timely)return result;
+  if(!timely)return result+'复审晚于登记截止时间，不计成绩。';
+  const score=key=>{
+    const vote=f[key],call=report.panel[key].match(/五日(不支持|支持|弃权)$/)[1];
+    if(vote?.call!==call||vote.correct!==(call==='弃权'?null:(call==='支持')===beat))return '待核';
+    return call==='弃权'?'弃权':vote.correct?'命中':'未命中';
+  };
+  return result+'复审时，反方'+score('bear')+'，总控'+score('lead')+'。';
+}
+async function reversalPanel(d,active){
+  const r=d?.rule,v=d?.result,now=Date.now();
+  if(d?.version!==1||d.mode!=='observation_only'||d.affects_score!==false||d.affects_risk!==false||d.affects_buy!==false||
+    r?.id!=='SP-M1223-20261225'||r.operator!=='>'||r.index_code!=='000300'||
+    r.breadth!=='members.up > members.down'||r.combination!=='and'||r.horizon!==5||r.initial!=='不支持'||
+    r.anchor_date!=='2026-12-23'||r.target_date!=='2026-12-25'||r.end_date!=='2026-12-30'||
+    !conditionPrice(r.anchor_close)||!conditionPrice(r.threshold)||
+    !(conditionClose(r.anchor_date)<=conditionTime(r.issued_at)&&conditionTime(r.issued_at)<=conditionTime(r.registered_at)&&
+      conditionTime(r.registered_at)<Date.parse('2026-12-24T09:15:00+08:00')&&conditionTime(r.registered_at)<=now))throw Error();
+  let status='待核收盘',detail='';
+  if(d.status==='settled'){
+    if(v?.date!==r.target_date||!conditionPrice(v.close)||v.members?.date!==r.target_date||
+      !['up','down','flat','suspended'].every(k=>v.members[k]===v[k])||
+      !(conditionClose(r.target_date)<=conditionTime(v.settled_at)&&conditionTime(v.settled_at)<=now)||
+      ![v.up,v.down,v.flat,v.suspended===null?0:v.suspended].every(x=>Number.isSafeInteger(x)&&x>=0)||
+      v.up+v.down+v.flat+(v.suspended??0)!==300||v.up+v.down+v.flat===0||
+      v.price_met!==(Number(v.close)>Number(r.threshold))||v.breadth_met!==(v.up>v.down)||v.met!==(v.price_met&&v.breadth_met))throw Error();
+    status=v.met?'两项均满足':'未同时满足';
+    const label=met=>met?'满足':'未满足';
+    detail='<dl><dt>价格 · '+label(v.price_met)+'</dt><dd>收盘 '+v.close+' 点</dd>'+
+      '<dt>成分 · '+label(v.breadth_met)+'</dt><dd>'+v.up+' 涨、'+v.down+' 跌、'+v.flat+' 平'+
+      (v.suspended?'、'+v.suspended+' 停牌':'')+'</dd></dl>';
+  }else if(d.status!=='pending'||v!==null)throw Error();
+  if(!active())return '';
+  const optional=path=>ghFile(path,true).then(x=>JSON.parse(x.text)).catch(()=>null);
+  const [report,end,hash]=v?await Promise.all([
+    optional('private/ame-m1223-20261225.json'),
+    now>=conditionClose(r.end_date)?optional('private/csi300-m1223-end.json'):null,
+    conditionDigest(d).catch(()=>null)
+  ]):[];
+  const review=v&&checkpointReview(report,d,hash,now);
+  const panel=review||(v?'六人会审回执待核':'收盘核实后，无论是否满足都由六人复审。');
+  const outcome=await checkpointOutcome(end,r,hash,review&&report,now);
+  return '<section class="rw-lead" aria-label="反方五日观察"><h3>反方会改变五日判断吗？ <small>'+status+'</small></h3>'+
+    '<p><b>'+r.target_date+'</b> · 反方原判五个交易日后难跑赢现金。两项均满足时改看涨。</p>'+
+    '<ol><li>沪深300 收盘高于 <b>'+r.threshold+' 点</b>，沿用登记时的五日均线。</li>'+
+    '<li>沪深300 成分股上涨家数多于下跌家数。</li></ol>'+detail+panel+
+    '<p><b>'+r.end_date+'</b> · 五日验证</p><p>'+outcome+'</p>'+
+    '<small>起点 '+r.anchor_date+' 收盘 '+r.anchor_close+' 点 · 独立观察，不计入框架成绩，不触发买入。</small></section>';
+}
 function conditionPanel(d){
   const r=d?.rule,v=d?.result;
-  const price=x=>typeof x==='string'&&/^\d{1,8}\.\d{2}$/.test(x)&&Number(x)>0;
-  const closeAt=day=>Date.parse(day+'T15:00:00+08:00');
+  const price=conditionPrice,closeAt=conditionClose;
   if(d?.version!==1||d.affects_score!==false||d.affects_risk!==false||r?.operator!=='>'||
     ![r.id,r.name,r.hypothesis,r.issued_at].every(x=>typeof x==='string'&&x.trim())||
     !Number.isSafeInteger(r.horizon)||r.horizon<1||!price(r.anchor_close)||!price(r.threshold)||
@@ -2674,13 +2760,15 @@ async function loadCondition(){
   if(s.mode!=='views'||STORE!=='github'||!ghToken||!doc||conditionPanels.has(doc))return;
   const token=ghToken;
   conditionPanels.set(doc,'');
-  let html;
-  try{
-    html=conditionPanel(JSON.parse((await ghFile('private/csi300-condition.json',true)).text));
-  }catch(_){
-    html='<p class="rw-note">独立条件暂时无法核对。可刷新重试，框架记录仍可查看。</p>';
-  }
-  if(token!==ghToken||$('#app').classList.contains('locked')||doc!==s.data||s.mode!=='views'){
+  const active=()=>token===ghToken&&!$('#app').classList.contains('locked')&&doc===s.data&&s.mode==='views';
+  const [prior,reversal]=await Promise.all([
+    ghFile('private/csi300-condition.json',true).then(x=>conditionPanel(JSON.parse(x.text)))
+      .catch(()=>'<p class="rw-note">独立条件暂时无法核对。可刷新重试，框架记录仍可查看。</p>'),
+    ghFile('private/csi300-m1223.json',true).then(x=>reversalPanel(JSON.parse(x.text),active))
+      .catch(()=>'<p class="rw-note">反方五日观察待核，可刷新重试。</p>')
+  ]);
+  const html=reversal+prior;
+  if(!active()){
     conditionPanels.delete(doc);return;
   }
   conditionPanels.set(doc,html);
