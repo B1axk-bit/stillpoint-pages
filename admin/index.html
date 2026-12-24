@@ -699,6 +699,16 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .gw-south [data-flow="buy"]{color:var(--crit)}
 .gw-south [data-flow="sell"]{color:var(--good)}
 .gw-south .rw-metrics{margin-block:6px}
+.gw-cross5{overflow-wrap:anywhere}
+.gw-cross5 progress{width:100%;height:6px;display:block;accent-color:var(--brass-hi);margin:9px 0}
+.gw-cross5 .gw-cross5-line{display:grid;grid-template-columns:1.4fr 1fr auto;align-items:baseline;gap:5px 12px;border-top:1px solid var(--grid);padding:9px 0;font-size:14px}
+.gw-cross5-line b{font:500 14px/1.5 var(--f-mono)}
+.gw-cross5-line small{display:block;font-size:12px;color:var(--muted)}
+.gw-cross5-line>span:last-child{color:var(--brass);font-weight:600}
+@media(max-width:600px){
+ .gw-cross5 .gw-cross5-line{grid-template-columns:1fr auto}
+ .gw-cross5-line b{grid-column:1/-1;grid-row:2}
+}
 #p-research .gw-south .rw-note{margin:4px 0 0}
 .gw-row i{position:relative;background:var(--grid);border-radius:3px;display:block;height:4px;margin-top:4px}
 .gw-row i:after{content:"";position:absolute;inset:-2px auto -2px 50%;background:var(--muted);width:1px}
@@ -3615,7 +3625,7 @@ function teamStats(d,s){
     '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人与模型的方向统计，不改变复盘进度。</p>';
 }
 // Private, read-only cross-market simulation. Never merge these samples into the CSI ledger.
-const globalWatch={data:null,south:null,valid:null,horizon:5,loadedAt:0};
+const globalWatch={data:null,south:null,cross:null,valid:null,horizon:5,loadedAt:0};
 const globalNames={CSI300:'沪深300',SPX:'标普500',NDX:'纳指100',HSI:'恒生指数',HSTECH:'恒生科技'};
 const globalRoles={prior:'会前总控',lead:'会后总控',data:'数据核验',rates:'ARGUSX',fund:'土狗研究',macro:'十分吸引',bear:'独立反方'};
 const gwDay=t=>teamDay(t)?t:'日期待核';
@@ -3652,6 +3662,77 @@ function southCard(s,hkDay){
     '<p class="rw-note">'+s.day+(stale?' · 上期数据，本期待核':teamDay(hkDay)&&s.day!==hkDay?' · 与港股指数日期不同':' · 港股通交易日')+'</p>'+
     '<div class="rw-metrics"><span>买入 '+amount(s.buy,false)+'</span><span>卖出 '+amount(s.sell,false)+'</span>'+
     '<span>沪市净买入 '+amount(s.sh,true)+'</span><span>深市净买入 '+amount(s.sz,true)+'</span></div>'+note;
+}
+// Optional private five-session follow-up. Thresholds, counts and target dates stay in the authenticated document.
+function cross5Close(p,key){
+  const day=key==='CN'?p.cn_days[4]:p.target,t=p.local_closes?.[key];
+  if(typeof t==='string'&&t.startsWith(day+'T')&&/(?:Z|[+-]\d\d:\d\d)$/.test(t)&&Number.isFinite(Date.parse(t)))return t;
+  return day+({US:'T16:00:00-05:00',HK:'T16:00:00+08:00',CN:'T15:00:00+08:00'})[key];
+}
+function cross5Valid(d){
+  const p=d?.plan,r=d?.result;
+  const stamp=t=>typeof t==='string'&&/(?:Z|[+-]\d\d:\d\d)$/.test(t)&&Number.isFinite(Date.parse(t))&&Date.parse(t)<=Date.now()+300000;
+  const sessions=days=>Array.isArray(days)&&days.length===5&&days.every((x,i)=>teamDay(x)&&x>(i?days[i-1]:p.anchor)&&x<=p.target);
+  return d?.schema===1&&d.mode==='observation_only'&&d.affects_score===false&&d.affects_risk===false&&d.affects_buy===false&&
+    teamDay(p?.anchor)&&teamDay(p.target)&&d.id==='SP-CROSS5-'+p.target.replaceAll('-','')&&stamp(p.registered_at)&&
+    sessions(p.days)&&p.days[4]===p.target&&sessions(p.cn_days)&&Number.isFinite(p.yield_lt)&&Number.isFinite(p.south_gt)&&
+    Number.isFinite(p.min_coverage)&&p.min_coverage>0&&p.min_coverage<=1&&Number.isFinite(p.up_gt)&&p.up_gt>0&&p.up_gt<1&&
+    gwCount(r?.progress)&&r.progress<=5&&(d.status==='pending'||d.status==='locked'&&r.progress===5&&Date.parse(cross5Close(p,'US'))<=Date.now());
+}
+function cross5Card(cross){
+  if(cross===undefined)return '正在核对五日专项…';
+  const d=cross?.doc,a=cross?.ack;
+  if(!cross5Valid(d))return '五日专项 · 暂未取得可核验的进度';
+  const p=d.plan,r=d.result,end=r.progress===5,locked=d.status==='locked';
+  const sent=locked&&a?.marker===d.id&&Number.isSafeInteger(a.issue)&&a.issue>0&&
+    typeof a.review_sha256==='string'&&/^[a-f0-9]{64}$/.test(a.review_sha256)&&
+    typeof a.confirmed_at==='string'&&Date.parse(a.confirmed_at)>=Date.parse(cross5Close(p,'US'))&&Date.parse(a.confirmed_at)<=Date.now()+300000;
+  const status=sent?'<a rel="noopener noreferrer" target="_blank" href="https://github.com/B1axk-bit/stillpoint-data/issues/'+a.issue+'">查看私有推送 #'+a.issue+' ↗</a>':
+    locked?'已锁定 · 等待六人复审或推送回执':end?'窗口已满 · 等待核对资料':'观察中 · 到期后六人复审';
+  const label=b=>b===true?'满足':b===false?'未满足':'待核';
+  function line(title,rule,data,verdict){
+    return '<div class="gw-cross5-line"><span>'+title+'<small>'+rule+'</small></span><b>'+data+'</b><span>'+verdict+'</span></div>';
+  }
+  function threshold(key,title,test,limit,unit,digits){
+    const x=r[key+'_end'],met=r[key+'_met'],mark=r[key+'_any'];
+    const ok=Number.isFinite(x)&&met===(key==='yield'?x<limit:x>limit);
+    const shown=end&&Number.isFinite(x)?watchNumber(x,digits)+unit:'—';
+    const any=mark===true?'已触达':end&&mark===false?'未触达':end?'待核':'观察中';
+    return line(title,'到期'+test+watchNumber(limit,limit===0?0:2)+unit,shown+' · 期内'+any,end?label(ok?met:null):'待到期');
+  }
+  const flow=(y,v)=>'美债 '+(Number.isFinite(y)?watchNumber(y,2)+'%':'待核')+' · 南向 '+
+    (Number.isFinite(v)?watchNumber(v,4,true)+' 亿港元':'待核');
+  const rows=p.days.map((day,i)=>{
+    const row=r.path?.[day];
+    if(i>=r.progress&&!Number.isFinite(row?.south)&&!Number.isFinite(row?.us10y))return '';
+    return '<p class="rw-note">'+esc(day.slice(5))+'　'+flow(row?.us10y,row?.south)+'</p>';
+  }).join('');
+  const trail=(Number.isFinite(p.anchor_yield)&&Number.isFinite(p.anchor_south)?
+    '<p class="rw-note">起点　'+flow(p.anchor_yield,p.anchor_south)+'</p>':'')+rows;
+  const breadth=[['US','美股'],['HK','港股'],['CN','A 股']].map(([key,name])=>{
+    const b=r.breadth?.[key],n=b?.total,valid=gwCount(n)&&n>0&&[b.valid,b.up,b.down,b.flat].every(gwCount)&&
+      b.valid<=n&&b.up+b.down+b.flat===b.valid;
+    const date=key==='CN'?p.cn_days[4]:p.target;
+    const strong=gwCount(b?.strong_days)&&b.strong_days<=5?b.strong_days+' 天':'待核';
+    const observed=valid&&b.valid>0&&(r.elapsed==null||r.elapsed[key]===5)&&Date.parse(cross5Close(p,key))<=Date.now();
+    const vote=observed&&b.valid/n>=p.min_coverage?(b.up/n>p.up_gt?true:(b.up+n-b.valid)/n<=p.up_gt?false:null):null;
+    const count=r.elapsed?.[key],days=gwCount(count)&&count<=5?' · '+count+'/5 日':'';
+    const rule='截至 '+date+days+(valid?' · 固定 '+n+' 只':'')+(observed?' · 单日达标 '+strong:'');
+    const beat=observed&&gwCount(b.beat)&&b.beat<=b.valid?' · 跑赢当地宽基 '+b.beat+' 只':'';
+    const summary=observed?'上涨 '+b.up+' 只 · 已核 '+b.valid+' 只':'单日达标 '+strong;
+    return line(name+'科技宽度',rule,summary+beat,observed&&b.met===vote?label(vote):end?'待核':'观察中');
+  }).join('');
+  return '<div class="gw-line"><strong>科技修复 · 五日专项</strong><b>'+r.progress+' / 5 日</b></div>'+
+    '<progress aria-label="美港共同完成交易日" value="'+r.progress+'" max="5"></progress>'+
+    '<p class="rw-note">'+p.anchor+' 起算 · 美港到期日 '+p.target+' · '+status+'</p>'+
+    threshold('yield','美国十年期国债收益率','低于 ',p.yield_lt,'%',2)+
+    threshold('south','港股通南向净买入','高于 ',p.south_gt,' 亿港元',4)+
+    '<p class="rw-note">期内两项同日满足 · '+(r.same_day===true?'已出现':end&&r.same_day===false?'未出现':end?'待核':'观察中')+'</p>'+
+    breadth+'<details><summary>查看逐日数据、交易日与宽度口径</summary>'+trail+
+    '<p>美港 '+p.days.join('、')+'。A 股 '+p.cn_days.join('、')+'。按当地收盘日，半日交易也计入。进度按美港共同完成日统计。</p>'+
+    '<p>各市场分别计算期末收盘高于起点的股票占固定样本比例。须严格超过 '+watchNumber(p.up_gt*100,0)+'%，覆盖不足 '+watchNumber(p.min_coverage*100,0)+'% 或缺失可能改判时待核。单日达标指当天比前一交易日上涨的股票也超过同一占比。</p>'+
+    '<p>美股和港股用科技 ETF 持仓作代理，A 股用沪深 300 信息技术样本。美股收盘（'+esc(teamStamp(cross5Close(p,'US')))+'）后资料核齐即由六人复审，无需等条件满足。只作验证，不触发买入。</p>'+
+    '<p class="rw-note">登记于 '+esc(teamStamp(p.registered_at))+'</p></details>';
 }
 function globalWeek(week){
   const ready=w=>teamDay(w?.as_of)&&Array.isArray(w.lines)&&w.lines.length>0&&w.lines.every(x=>typeof x==='string'&&x.trim());
@@ -3787,9 +3868,10 @@ function globalMarket(key,m,h){
     (sources.length?'<details><summary>行情与汇率来源</summary>'+watchList(sources)+'</details>':'')+
     (Array.isArray(m.gaps)&&m.gaps.length?'<details><summary>待补资料 · '+m.gaps.length+' 项</summary>'+watchList(m.gaps)+'</details>':'')+'</article>';
 }
-function globalPanel(d,h,south){
+function globalPanel(d,h,south,cross){
   return '<div class="team-shell gw">'+globalComparison(d.comparison)+
     '<section id="gw-south" class="gw-south" aria-label="港股通南向资金">'+southCard(south,d.markets.HK?.day)+'</section>'+
+    '<section id="gw-cross5" class="gw-south gw-cross5" aria-label="五日专项">'+cross5Card(cross)+'</section>'+
     '<div class="rw-controls team-score-head"><h3>两组独立验证</h3>'+watchPicker('globalHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 对照'],[20,'20 日 · 对照']],h)+'</div>'+
     '<div class="gw-grid">'+['US','HK'].map(k=>globalMarket(k,d.markets[k],h)).join('')+'</div>'+
     '<p class="rw-note">美股检验标普500，港股检验恒生指数。纳指100和恒生科技只作对照。按各市场交易日看指数本币涨幅是否大于零。'+
@@ -3800,16 +3882,16 @@ function globalPanel(d,h,south){
 function showGlobal(){
   const s=globalWatch;
   if(watchCache()!==s||!s.data||!s.valid?.())return;
-  $('#rw-body').innerHTML=globalPanel(s.data,s.horizon,s.south);
+  $('#rw-body').innerHTML=globalPanel(s.data,s.horizon,s.south,s.cross);
   $('#rw-status').textContent=marketClock('美港模拟',s.data.updated_at,s.data.comparison.rows.map(r=>r.day));
 }
 async function loadGlobal(force,background=false){
   const s=globalWatch,token=ghToken;
-  if(!force&&s.data&&s.south!==undefined&&s.valid?.()&&Date.now()-s.loadedAt<30000)return showGlobal();
+  if(!force&&s.data&&s.south!==undefined&&s.cross!==undefined&&s.valid?.()&&Date.now()-s.loadedAt<30000)return showGlobal();
   const valid=()=>s.valid===valid&&!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
   const previous=background&&s.valid?.()?s.data:null;
   Object.assign(s,{data:previous,valid});
-  if(!previous){s.south=null;$('#rw-body').textContent='';$('#rw-status').textContent='正在读取美港股模拟研究…';}
+  if(!previous){s.south=s.cross=null;$('#rw-body').textContent='';$('#rw-status').textContent='正在读取美港股模拟研究…';}
   try{
     if(!valid())throw Error();
     const data=JSON.parse((await ghFile('private/global-watch.json',true)).text);
@@ -3818,16 +3900,30 @@ async function loadGlobal(force,background=false){
     if(data?.schema!=='global-watch-v1'||data.simulation!==true||data.affects_score!==false||data.affects_risk!==false||data.affects_buy!==false||
        !Number.isFinite(Date.parse(data.updated_at))||!data.markets||!Array.isArray(rows)||
        rows.some(r=>!Object.hasOwn(globalNames,r?.symbol))||new Set(rows.map(r=>r.symbol)).size!==rows.length)throw Error();
-    Object.assign(s,{data,south:undefined,loadedAt:Date.now()});
+    Object.assign(s,{data,south:undefined,cross:undefined,loadedAt:Date.now()});
     if(!previous||JSON.stringify(previous)!==JSON.stringify(data))showGlobal();
-    // This secondary observation may trail Hong Kong prices. A gap must not hide the indices.
-    let south=null;
-    try{south=JSON.parse((await ghFile('private/southbound.json',true)).text);}catch(_){}
-    if(!valid()||watchCache()!==s)return;
-    s.south=south;
-    const card=$('#gw-south');
-    if(card)card.innerHTML=southCard(south,data.markets.HK?.day);
-    else showGlobal();
+    // Optional, independent private reads. Never block prices or load meeting conversations.
+    const current=()=>valid()&&watchCache()===s;
+    const read=async path=>{try{return JSON.parse((await ghFile(path,true)).text);}catch(_){return null;}};
+    function update(id,content){
+      const card=$(id);
+      if(!card)return showGlobal();
+      if(card.innerHTML!==content)card.innerHTML=content;
+    }
+    await Promise.all([
+      read('private/southbound.json').then(south=>{
+        if(!current())return;
+        s.south=south;
+        update('#gw-south',southCard(south,data.markets.HK?.day));
+      }),
+      read('private/cross5.json').then(async doc=>{
+        if(!current())return;
+        const ack=cross5Valid(doc)&&doc.status==='locked'?await read('private/cross5-ack.json'):null;
+        if(!current())return;
+        s.cross={doc,ack};
+        update('#gw-cross5',cross5Card(s.cross));
+      })
+    ]);
   }catch(_){
     if(s.valid!==valid||watchCache()!==s||token!==ghToken||$('#app').classList.contains('locked'))return;
     s.data=null;$('#rw-body').textContent='';

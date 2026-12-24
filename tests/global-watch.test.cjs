@@ -6,6 +6,16 @@ const html=fs.readFileSync(path.join(__dirname,'../admin/index.html'),'utf8');
 const source=html.match(/^const esc = .*$/m)[0]+'\n'+html.match(/\/\/ Research watch:[^]*?\/\/ End research watch/)[0];
 const input='private/global-watch.json';
 const southPath='private/southbound.json';
+const crossPath='private/cross5.json',ackPath='private/cross5-ack.json';
+function crossSample(){
+  const board={total:10,valid:10,up:6,down:3,flat:1,met:true,strong_days:3};
+  const days=['2024-03-19','2024-03-20','2024-03-21','2024-03-22','2024-03-25'];
+  return {schema:1,id:'SP-CROSS5-20240325',mode:'observation_only',affects_score:false,affects_buy:false,affects_risk:false,
+    status:'locked',plan:{anchor:'2024-03-18',target:days[4],registered_at:'2024-03-19T09:06:00+08:00',
+      days,cn_days:days,yield_lt:4.75,south_gt:0,up_gt:.5,min_coverage:.9},
+    result:{progress:5,yield_end:4.75,yield_met:false,south_end:0,south_met:false,yield_any:true,south_any:true,same_day:false,
+      breadth:{US:{...board},HK:{...board,up:5,down:4,met:false},CN:{...board,up:4,down:3,valid:8,met:null}}}};
+}
 function flow(){
   return {schema:1,status:'ok',source:'HKEX',day:'2024-04-03',unit:'亿港元',checked_at:'2024-04-03T18:20:00+08:00',
     buy:20.1,sell:16.5,net:3.6,sh:4.6,sz:-1,affects_buy:false,affects_risk:false,affects_score:false};
@@ -30,14 +40,14 @@ function sample(){
     markets:{US:market('SPX',12),HK:market('HSI',0)},comparison:{rows,note:'演示对照 <a>',week:{as_of:day,lines:['示例本期 <img>'],previous:{as_of:'2024-03-29',lines:['示例上期 <script>']}}}};
 }
 function harness(hash='#global'){
-  const reads=[],routes=[],handlers={},data=sample(),south=flow(),node=()=>({innerHTML:'',set textContent(v){this.innerHTML=v;},get textContent(){return this.innerHTML;}});
+  const reads=[],routes=[],handlers={},data=sample(),south=flow(),cross={},ack={},node=()=>({innerHTML:'',set textContent(v){this.innerHTML=v;},get textContent(){return this.innerHTML;}});
   const body=node(),nav=node(),status=node(),scope={hidden:true,querySelectorAll:()=>[]};
   const nodes={'#app':{classList:{contains:()=>ctx.locked}},'#p-research':{classList:{contains:k=>k==='on'},addEventListener:(k,fn)=>{handlers[k]=fn;}},
     '#rw-body':body,'#rw-nav':nav,'#rw-status':status,'#rw-team-scope':scope};
   const ctx={$:k=>nodes[k],go:k=>routes.push(k),window:{location:{hash},document:{visibilityState:'visible'},setInterval:fn=>{handlers.tick=fn;},addEventListener:(k,fn)=>{handlers[k]=fn;}},
-    STORE:'github',ghToken:'test',locked:false,ghFile:async k=>{reads.push(k);return {text:JSON.stringify(k===southPath?south:data)};}};
+    STORE:'github',ghToken:'test',locked:false,ghFile:async k=>{reads.push(k);return {text:JSON.stringify(k===southPath?south:k===crossPath?cross:k===ackPath?ack:data)};}};
   const api=vm.runInNewContext(source+'\n({watchHash,loadWatch,watchState,teamWatch,globalWatch})',ctx);
-  return {body,nav,status,scope,reads,routes,handlers,data,south,ctx,api,
+  return {body,nav,status,scope,reads,routes,handlers,data,south,cross,ack,ctx,api,
     pick:n=>handlers.change({target:{value:String(n),dataset:{watchPick:'globalHorizon'}}}),
     load:()=>api.loadWatch(true),route:key=>{ctx.window.location.hash='#'+key;api.watchHash();}};
 }
@@ -46,7 +56,7 @@ test('global research is a separate read-only team view and needs an unlocked pr
   h.route('global');await h.load();assert.deepEqual(h.routes,[]);assert.deepEqual(h.reads,[]);
   h.ctx.locked=false;h.route('global');h.ctx.ghToken='';await h.load();assert.deepEqual(h.reads,[]);
   h.ctx.ghToken='active';await h.load();await h.api.loadWatch();
-  assert.deepEqual(h.reads,[input,southPath]);assert.equal(h.scope.hidden,false);assert.equal(h.api.teamWatch.data,null);
+  assert.deepEqual(h.reads,[input,southPath,crossPath]);assert.equal(h.scope.hidden,false);assert.equal(h.api.teamWatch.data,null);
   assert.match(h.nav.innerHTML,/data-watch="team" aria-pressed="true"/);
   assert.match(h.status.textContent,/美港模拟/);assert.match(h.body.innerHTML,/跨市场研究/);
   h.ctx.ghToken='';await h.api.loadWatch();assert.equal(h.body.innerHTML,'');assert.equal(h.api.globalWatch.data,null);
@@ -59,7 +69,7 @@ test('paired five-day cohorts, research answers and FX gaps stay separate across
   assert.doesNotMatch(h.body.innerHTML,/<script|<img|data-choice|undefined|NaN|0 \/ 0/);
   h.pick(1);assert.match(h.body.innerHTML,/同场配对 15 组/);assert.match(h.body.innerHTML,/距 20 组复盘还差 8 组/);
   h.pick(20);assert.match(h.body.innerHTML,/20 日会审前后/);assert.doesNotMatch(h.body.innerHTML,/同场配对/);
-  assert.equal(h.api.teamWatch.horizon,5);assert.deepEqual(h.reads,[input,southPath]);
+  assert.equal(h.api.teamWatch.horizon,5);assert.deepEqual(h.reads,[input,southPath,crossPath]);
 });
 test('unverified progress, out-of-range votes and invalid prices never become valid samples',async()=>{
   const h=harness(),m=h.data.markets.US;
@@ -100,7 +110,7 @@ test('relative tech and FX correlation need enough contemporaneous ranges; froze
 });
 test('weekly mechanical comparison uses the same private file and only displays a valid previous period',async()=>{
   const h=harness(),c=h.data.comparison;
-  await h.load();assert.deepEqual(h.reads,[input,southPath]);
+  await h.load();assert.deepEqual(h.reads,[input,southPath,crossPath]);
   for(const s of ['本周跨市场观察','不计入会审成绩','本期 · 2024-04-03','上期 · 2024-03-29','示例本期 &lt;img&gt;','示例上期 &lt;script&gt;'])assert.ok(h.body.innerHTML.includes(s),s);
   assert.doesNotMatch(h.body.innerHTML,/<img|<script/);
   c.week.previous.as_of=c.week.as_of;await h.load();assert.doesNotMatch(h.body.innerHTML,/示例上期/);
@@ -155,12 +165,82 @@ test('a delayed secondary read cannot cross a market view or login',async()=>{
 test('visible cross-market screens recheck on resume and while left open, never while locked or hidden',async()=>{
   const h=harness();await h.load();
   h.api.globalWatch.loadedAt=Date.now()-45000;
-  await h.handlers.tick();assert.equal(h.reads.length,2);
+  await h.handlers.tick();assert.equal(h.reads.length,3);
   h.data.comparison.rows[1].close=32345.67;
-  await h.handlers.pageshow();assert.equal(h.reads.length,4);
+  await h.handlers.pageshow();assert.equal(h.reads.length,6);
   assert.match(h.body.innerHTML,/32,345.67/);
   h.api.globalWatch.loadedAt=0;
-  h.ctx.window.document.visibilityState='hidden';await h.handlers.tick();assert.equal(h.reads.length,4);
-  h.ctx.window.document.visibilityState='visible';await h.handlers.tick();assert.equal(h.reads.length,6);
-  h.api.globalWatch.loadedAt=0;h.ctx.locked=true;await h.handlers.tick();assert.equal(h.reads.length,6);
+  h.ctx.window.document.visibilityState='hidden';await h.handlers.tick();assert.equal(h.reads.length,6);
+  h.ctx.window.document.visibilityState='visible';await h.handlers.tick();assert.equal(h.reads.length,9);
+  h.api.globalWatch.loadedAt=0;h.ctx.locked=true;await h.handlers.tick();assert.equal(h.reads.length,9);
+});
+test('locked five-day follow-up keeps intraperiod triggers separate from strict terminal tests',async()=>{
+  const h=harness();
+  Object.assign(h.cross,crossSample());
+  await h.load();
+  assert.deepEqual(h.reads,[input,southPath,crossPath,ackPath]);
+  for(const word of ['5 / 5 日','等待六人复审','4.75% · 期内已触达','0.0000 亿港元 · 期内已触达','期内两项同日满足 · 未出现',
+    '上涨 6 只 · 已核 10 只</b><span>满足','上涨 5 只 · 已核 10 只</b><span>未满足','上涨 4 只 · 已核 8 只</b><span>待核']){
+    assert.ok(h.body.innerHTML.includes(word),word);
+  }
+  assert.equal(h.body.innerHTML.match(/期内已触达<\/b><span>未满足/g)?.length,2);
+  assert.match(h.body.innerHTML,/单日达标 3 天/);
+  Object.assign(h.cross.result.breadth.US,{valid:9,up:5,down:4,flat:0,met:false});
+  await h.load();
+  assert.match(h.body.innerHTML,/上涨 5 只 · 已核 9 只<\/b><span>待核/);
+  assert.doesNotMatch(h.body.innerHTML,/查看私有推送/);
+  Object.assign(h.ack,{issue:123,confirmed_at:'2024-03-26T08:00:00+08:00',review_sha256:'a'.repeat(64),marker:h.cross.id});
+  await h.load();assert.match(h.body.innerHTML,/issues\/123.*查看私有推送 #123/);
+  h.pick(20);assert.match(h.body.innerHTML,/查看私有推送 #123/);
+  for(const bad of [{marker:'wrong'},{issue:'<img>'},{issue:0},{review_sha256:'bad'},{confirmed_at:'2024-03-18T00:00:00Z'}]){
+    const prev={...h.ack};Object.assign(h.ack,bad);await h.load();
+    assert.doesNotMatch(h.body.innerHTML,/查看私有推送|<img>/);
+    Object.assign(h.ack,prev);
+  }
+});
+test('unmatured supplementary observations never pass missing values or leak private payloads',async()=>{
+  const h=harness();
+  Object.assign(h.cross,crossSample(),{status:'pending'});
+  h.cross.result={progress:2,yield_any:true,south_any:false};
+  await h.load();
+  assert.deepEqual(h.reads,[input,southPath,crossPath]);
+  assert.match(h.body.innerHTML,/2 \/ 5 日/);assert.match(h.body.innerHTML,/期内已触达/);
+  assert.match(h.body.innerHTML,/期内观察中/);assert.doesNotMatch(h.body.innerHTML,/未满足|查看私有推送|未触达|NaN|undefined/);
+  for(const bad of [{mode:'demo'},{affects_risk:true},{affects_score:true},{affects_buy:true},
+    {result:{progress:9}},{id:'malformed'},{plan:{...h.cross.plan,days:['<img>']}},{result:null}]){
+    Object.assign(h.cross,crossSample(),bad);await h.load();
+    assert.match(h.body.innerHTML,/暂未取得可核验的进度/);assert.match(h.body.innerHTML,/标普500/);
+    assert.doesNotMatch(h.body.innerHTML,/<img|<script/);
+  }
+});
+test('the HK half session can have an observation before the US close without inventing a yield',async()=>{
+  const h=harness();
+  Object.assign(h.cross,crossSample(),{status:'pending'});
+  const {plan:p,result:r}=h.cross;
+  p.anchor_yield=4.81;p.anchor_south=-2.34;
+  r.progress=0;r.path={[p.days[0]]:{south:0,us10y:null},[p.days[1]]:{south:null,us10y:null}};
+  r.elapsed={HK:1,US:0,CN:0};r.breadth.HK.beat=3;
+  await h.load();
+  assert.match(h.body.innerHTML,/起点　美债 4.81% · 南向 -2.3400 亿港元/);
+  assert.match(h.body.innerHTML,/03-19　美债 待核 · 南向 0.0000 亿港元/);
+  assert.doesNotMatch(h.body.innerHTML,/03-20　美债/);
+  assert.doesNotMatch(h.body.innerHTML,/跑赢当地宽基 3 只/);
+  r.elapsed.HK=5;await h.load();
+  assert.match(h.body.innerHTML,/跑赢当地宽基 3 只/);
+});
+test('late five-day or issue reads cannot change the next account, panel or refresh',async()=>{
+  for(const delayed of [crossPath,ackPath])for(const mode of ['switch','lock','logout','reload']){
+    const h=harness(),read=h.ctx.ghFile;let release;
+    Object.assign(h.cross,crossSample());
+    h.ctx.ghFile=k=>k===delayed?new Promise(ok=>{release=()=>ok({text:JSON.stringify(k===crossPath?h.cross:h.ack)});}):read(k);
+    const old=h.load();await new Promise(r=>setImmediate(r));
+    assert.match(h.body.innerHTML,/沪市净买入/);
+    if(mode==='lock')h.ctx.locked=true;
+    if(mode==='logout')h.ctx.ghToken='other';
+    if(mode==='switch')h.route('team');
+    if(mode==='reload'){h.ctx.ghFile=read;h.cross.status='pending';h.cross.result={progress:1};await h.load();}
+    release();await old;
+    if(mode==='reload')assert.match(h.body.innerHTML,/1 \/ 5 日/);
+    else {assert.equal(h.api.globalWatch.cross,undefined);assert.doesNotMatch(h.body.innerHTML,/5 \/ 5 日/);}
+  }
 });
