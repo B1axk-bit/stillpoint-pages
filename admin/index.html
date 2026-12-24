@@ -693,6 +693,13 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
 .gw-legend{font-size:12px;color:var(--ink-2)}
 .gw-row b{font:500 15px var(--f-mono);letter-spacing:-.035em}
 .gw-row strong,.gw-row small{display:block}
+.gw-row .gw-close{font:500 13px/1.5 var(--f-mono);color:var(--ink-2)}
+.gw-south{border:1px solid var(--line);border-radius:10px;background:var(--surface);padding:13px 16px;min-width:0}
+.gw-south .gw-line b{font:500 19px/1.5 var(--f-mono)}
+.gw-south [data-flow="buy"]{color:var(--crit)}
+.gw-south [data-flow="sell"]{color:var(--good)}
+.gw-south .rw-metrics{margin-block:6px}
+#p-research .gw-south .rw-note{margin:4px 0 0}
 .gw-row i{position:relative;background:var(--grid);border-radius:3px;display:block;height:4px;margin-top:4px}
 .gw-row i:after{content:"";position:absolute;inset:-2px auto -2px 50%;background:var(--muted);width:1px}
 .gw-row i span{display:block;position:absolute;top:0;bottom:0;background:var(--brass-hi);border-radius:2px}
@@ -730,7 +737,7 @@ td.n{font-family:var(--f-mono);font-variant-numeric:tabular-nums;white-space:now
  .gw-market,.gw-compare{padding:12px 12px 0}
  .gw-row{grid-template-columns:minmax(0,1.34fr) repeat(2,minmax(0,1fr)) minmax(0,1.22fr);gap:3px}
  .gw-row b{font-size:13px}
- .gw-row .gw-one{display:none}
+ .gw-row>:last-child{display:none}
  #p-research .gw-compare small{font-size:11px}
  #p-research .gw-market table{font-size:12px}
 }
@@ -3608,7 +3615,7 @@ function teamStats(d,s){
     '<p class="rw-note">判断沪深300价格指数能否跑赢无息现金。误报指判断跑赢却未跑赢，漏报反之。切换 1 日或 20 日仅改变个人与模型的方向统计，不改变复盘进度。</p>';
 }
 // Private, read-only cross-market simulation. Never merge these samples into the CSI ledger.
-const globalWatch={data:null,valid:null,horizon:5,loadedAt:0};
+const globalWatch={data:null,south:null,valid:null,horizon:5,loadedAt:0};
 const globalNames={CSI300:'沪深300',SPX:'标普500',NDX:'纳指100',HSI:'恒生指数',HSTECH:'恒生科技'};
 const globalRoles={prior:'会前总控',lead:'会后总控',data:'数据核验',rates:'ARGUSX',fund:'土狗研究',macro:'十分吸引',bear:'独立反方'};
 const gwDay=t=>teamDay(t)?t:'日期待核';
@@ -3616,6 +3623,36 @@ const gwCount=n=>Number.isSafeInteger(n)&&n>=0;
 const gwPct=n=>Number.isFinite(n)?watchNumber(n,2,true)+'%':'待核';
 const gwDelta=n=>Number.isFinite(n)&&Math.abs(n)<=100?watchNumber(n,1,true)+' 个百分点':'待核';
 const gwCall=v=>v==='yes'?'支持上涨':v==='no'?'不支持上涨':v==='pass'?'弃权':'待核';
+// Keep the research clock separate from the dashboard's last score computation.
+function marketClock(title,stamp,days){
+  const score=typeof DATA==='object'&&typeof DATA?.generated==='string'?DATA.generated.slice(0,10):null;
+  const later=teamDay(score)&&days.some(v=>teamDay(v)&&v>score);
+  return title+' · 行情文件更新于 '+teamStamp(stamp)+
+    (later?' · 行情已晚于本页整版计分日 '+score+'，评分结果未随行情重算。':' · 行情按当地收盘日列示，独立于整版计分。');
+}
+function southCard(s,hkDay){
+  const pending='<span>南向资金 · 当日净买入待核</span>';
+  if(s===undefined)return '正在核对南向资金…';
+  if(s?.schema!==1||s.affects_score!==false||s.affects_risk!==false||s.affects_buy!==false||
+      !['ok','stale','pending'].includes(s.status)||typeof s.checked_at!=='string'||
+      !/(?:Z|[+-]\d\d:\d\d)$/.test(s.checked_at)||!Number.isFinite(Date.parse(s.checked_at))||
+      Date.parse(s.checked_at)>Date.now()+300000)return pending;
+  const asof=new Date(Date.parse(s.checked_at)+8*3600000).toISOString().slice(0,10);
+  const source=typeof s.source==='string'&&s.source.length<=80&&s.source.trim()?esc(s.source):'来源待核';
+  const note='<p class="rw-note">'+source+' · 核对于 '+esc(teamStamp(s.checked_at))+'</p>';
+  if(s.status==='pending'||!teamDay(s.day)||s.day>asof||!Number.isFinite(s.net)||
+      !['亿港元','亿人民币','亿元人民币','亿元'].includes(s.unit))return pending+note;
+  const pair=(a,b,f)=>!Number.isFinite(a)||!Number.isFinite(b)||Math.abs(f(a,b)-s.net)<.021;
+  if([s.buy,s.sell].some(v=>Number.isFinite(v)&&v<0)||!pair(s.buy,s.sell,(a,b)=>a-b)||!pair(s.sh,s.sz,(a,b)=>a+b))return pending+note;
+  const stale=s.status==='stale'||(teamDay(hkDay)&&s.day<hkDay);
+  const amount=(v,signed)=>Number.isFinite(v)?watchNumber(v,2,signed):'待核';
+  const flow=s.net>0?'buy':s.net<0?'sell':'flat';
+  return '<div class="gw-line"><strong>南向资金 · '+(flow==='sell'?'净卖出':flow==='buy'?'净买入':'买卖持平')+'</strong>'+
+    '<b data-flow="'+flow+'">'+amount(Math.abs(s.net),false)+' '+esc(s.unit)+'</b></div>'+
+    '<p class="rw-note">'+s.day+(stale?' · 上期数据，本期待核':teamDay(hkDay)&&s.day!==hkDay?' · 与港股指数日期不同':' · 港股通交易日')+'</p>'+
+    '<div class="rw-metrics"><span>买入 '+amount(s.buy,false)+'</span><span>卖出 '+amount(s.sell,false)+'</span>'+
+    '<span>沪市净买入 '+amount(s.sh,true)+'</span><span>深市净买入 '+amount(s.sz,true)+'</span></div>'+note;
+}
 function globalWeek(week){
   const ready=w=>teamDay(w?.as_of)&&Array.isArray(w.lines)&&w.lines.length>0&&w.lines.every(x=>typeof x==='string'&&x.trim());
   if(!ready(week))return '';
@@ -3655,15 +3692,15 @@ function globalComparison(comparison){
     const rank=ranked?'人民币表现第 '+r.rank+' 名':'人民币排名待核';
     const signal=!ok||!Number.isFinite(r.d5)||!Number.isFinite(r.d20)?'待核':r.signal==='yes'?'两期都涨':r.signal==='no'?'两期都未涨':r.signal==='pass'?'方向未统一':'待核';
     const pct=k=>gwPct(ok?r[k]:null);
-    return '<details><summary class="gw-row"><span><strong>'+globalNames[r.symbol]+'</strong><small>'+gwDay(r.day)+'</small></span>'+
+    return '<details><summary class="gw-row"><span><strong>'+globalNames[r.symbol]+'</strong><small class="gw-close">'+(ok?watchNumber(r.close):'待核')+'</small><small>'+gwDay(r.day)+'</small></span>'+
       '<b class="gw-one">'+pct('d1')+'</b><b>'+pct('d5')+'</b><b>'+pct('d20')+'</b><span><b>'+gwPct(cny)+'</b>'+bar+'</span></summary>'+
       '<div class="rw-metrics"><span>收盘 <b>'+(ok?watchNumber(r.close):'待核')+'</b> 点</span><span>本币 '+esc(r.currency||'待核')+'</span>'+
-      '<span>当日 '+pct('d1')+'</span><span>20 日最大回撤 '+pct('dd20')+'</span><span>近 20 日年化波动 '+pct('vol20')+'</span></div>'+
+      '<span>当日 '+pct('d1')+'</span><span>人民币 20 日 '+gwPct(cny)+'</span><span>20 日最大回撤 '+pct('dd20')+'</span><span>近 20 日年化波动 '+pct('vol20')+'</span></div>'+
       '<p>'+rank+' · 5 日与 20 日趋势'+signal+'</p></details>';
   }).join('');
   return '<section class="gw-compare"><div class="team-heading"><span>跨市场研究</span><span>按当地收盘日</span></div>'+
     '<div class="gw-row gw-legend"><span>指数</span><span class="gw-one">当日</span><span>5 日</span><span>20 日</span><span>人民币 20 日</span></div>'+
-    (list||'<p>暂无已核行情。</p>')+'<p class="rw-note">右栏为人民币涨跌，其他栏按本币计算。点开指数查看收盘、回撤与波动。</p>'+
+    (list||'<p>暂无已核行情。</p>')+'<p class="rw-note">收盘以点计，涨跌按本币计算。点开指数查看人民币涨跌、回撤与波动。</p>'+
     globalWeek(comparison.week)+globalRelationships(comparison)+(comparison.note?'<p class="rw-note">'+esc(comparison.note)+'</p>':'')+'</section>';
 }
 function globalProgress(m){
@@ -3750,8 +3787,9 @@ function globalMarket(key,m,h){
     (sources.length?'<details><summary>行情与汇率来源</summary>'+watchList(sources)+'</details>':'')+
     (Array.isArray(m.gaps)&&m.gaps.length?'<details><summary>待补资料 · '+m.gaps.length+' 项</summary>'+watchList(m.gaps)+'</details>':'')+'</article>';
 }
-function globalPanel(d,h){
+function globalPanel(d,h,south){
   return '<div class="team-shell gw">'+globalComparison(d.comparison)+
+    '<section id="gw-south" class="gw-south" aria-label="港股通南向资金">'+southCard(south,d.markets.HK?.day)+'</section>'+
     '<div class="rw-controls team-score-head"><h3>两组独立验证</h3>'+watchPicker('globalHorizon','验证窗口',[[5,'5 日 · 主检验'],[1,'1 日 · 对照'],[20,'20 日 · 对照']],h)+'</div>'+
     '<div class="gw-grid">'+['US','HK'].map(k=>globalMarket(k,d.markets[k],h)).join('')+'</div>'+
     '<p class="rw-note">美股检验标普500，港股检验恒生指数。纳指100和恒生科技只作对照。按各市场交易日看指数本币涨幅是否大于零。'+
@@ -3762,15 +3800,16 @@ function globalPanel(d,h){
 function showGlobal(){
   const s=globalWatch;
   if(watchCache()!==s||!s.data||!s.valid?.())return;
-  $('#rw-body').innerHTML=globalPanel(s.data,s.horizon);
-  $('#rw-status').textContent='美港模拟 · 更新于 '+teamStamp(s.data.updated_at)+' · 不改变原评分、风控或买入规则。';
+  $('#rw-body').innerHTML=globalPanel(s.data,s.horizon,s.south);
+  $('#rw-status').textContent=marketClock('美港模拟',s.data.updated_at,s.data.comparison.rows.map(r=>r.day));
 }
-async function loadGlobal(force){
+async function loadGlobal(force,background=false){
   const s=globalWatch,token=ghToken;
-  if(!force&&s.data&&s.valid?.()&&Date.now()-s.loadedAt<300000)return showGlobal();
+  if(!force&&s.data&&s.south!==undefined&&s.valid?.()&&Date.now()-s.loadedAt<30000)return showGlobal();
   const valid=()=>s.valid===valid&&!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
-  Object.assign(s,{data:null,valid});
-  $('#rw-body').textContent='';$('#rw-status').textContent='正在读取美港股模拟研究…';
+  const previous=background&&s.valid?.()?s.data:null;
+  Object.assign(s,{data:previous,valid});
+  if(!previous){s.south=null;$('#rw-body').textContent='';$('#rw-status').textContent='正在读取美港股模拟研究…';}
   try{
     if(!valid())throw Error();
     const data=JSON.parse((await ghFile('private/global-watch.json',true)).text);
@@ -3779,7 +3818,16 @@ async function loadGlobal(force){
     if(data?.schema!=='global-watch-v1'||data.simulation!==true||data.affects_score!==false||data.affects_risk!==false||data.affects_buy!==false||
        !Number.isFinite(Date.parse(data.updated_at))||!data.markets||!Array.isArray(rows)||
        rows.some(r=>!Object.hasOwn(globalNames,r?.symbol))||new Set(rows.map(r=>r.symbol)).size!==rows.length)throw Error();
-    Object.assign(s,{data,loadedAt:Date.now()});showGlobal();
+    Object.assign(s,{data,south:undefined,loadedAt:Date.now()});
+    if(!previous||JSON.stringify(previous)!==JSON.stringify(data))showGlobal();
+    // This secondary observation may trail Hong Kong prices. A gap must not hide the indices.
+    let south=null;
+    try{south=JSON.parse((await ghFile('private/southbound.json',true)).text);}catch(_){}
+    if(!valid()||watchCache()!==s)return;
+    s.south=south;
+    const card=$('#gw-south');
+    if(card)card.innerHTML=southCard(south,data.markets.HK?.day);
+    else showGlobal();
   }catch(_){
     if(s.valid!==valid||watchCache()!==s||token!==ghToken||$('#app').classList.contains('locked'))return;
     s.data=null;$('#rw-body').textContent='';
@@ -3863,7 +3911,7 @@ function techStock(r){
   const entry=(e,title)=>'<p>'+title+' · '+gwDay(e.day)+' · '+twVote(e.signal)+'</p>'+techResults(e);
   const formatSource=v=>typeof v==='string'&&/^[a-z]+:/i.test(v)?techSource(v):esc(v||'待核');
   return '<details class="tw-entry" data-ticker="'+esc(r.symbol)+'"><summary class="tw-stock"><span><strong>'+esc(r.name)+'</strong><small>'+
-    region+' · '+esc(r.symbol)+(r.current?'':'<br>尚未登记')+'</small></span><b>'+gwPct(valid?r.d20:null)+'</b><b class="tw-benchmark">'+gwPct(valid?r.bench20:null)+
+    region+' · '+esc(r.symbol)+(r.current?'':'<br>尚未登记')+'</small><small>'+quote+'</small></span><b>'+gwPct(valid?r.d20:null)+'</b><b class="tw-benchmark">'+gwPct(valid?r.bench20:null)+
     '</b><b class="tw-diff">'+diff+'</b><span>'+(valid?twVote(r.signal):'待核')+'</span></summary>'+
     '<div class="gw-focus">'+esc(r.group)+' · '+gwDay(r.day)+' 收盘 '+quote+'<br>基准 '+index+'</div>'+
     '<table class="tw-table"><thead><tr><th>回看期</th><th>个股</th><th>基准</th><th>超额</th></tr></thead><tbody>'+history+'</tbody></table>'+
@@ -3929,14 +3977,15 @@ function showTech(){
   const s=techWatch;
   if(watchCache()!==s||!s.data||!s.valid?.())return;
   $('#rw-body').innerHTML=techPanel(s.data,s);
-  $('#rw-status').textContent='全球科技模拟 · 更新于 '+teamStamp(s.data.updated_at)+' · 不改变评分、风控或买入规则。';
+  $('#rw-status').textContent=marketClock('全球科技模拟',s.data.updated_at,s.data.symbols.map(r=>r.day));
 }
-async function loadTech(force){
+async function loadTech(force,background=false){
   const s=techWatch,token=ghToken;
-  if(!force&&s.data&&s.valid?.()&&Date.now()-s.loadedAt<300000)return showTech();
+  if(!force&&s.data&&s.valid?.()&&Date.now()-s.loadedAt<30000)return showTech();
   const valid=()=>s.valid===valid&&!!token&&token===ghToken&&STORE==='github'&&!$('#app').classList.contains('locked');
-  Object.assign(s,{data:null,valid});
-  $('#rw-body').textContent='';$('#rw-status').textContent='正在读取全球科技模拟研究…';
+  const previous=background&&s.valid?.()?s.data:null;
+  Object.assign(s,{data:previous,valid});
+  if(!previous){$('#rw-body').textContent='';$('#rw-status').textContent='正在读取全球科技模拟研究…';}
   try{
     if(!valid())throw Error();
     const d=JSON.parse((await ghFile('private/tech-watch.json',true)).text);
@@ -3946,7 +3995,8 @@ async function loadTech(force){
        new Set(d.symbols.map(r=>r.symbol)).size!==12||d.symbols.some(r=>!Object.hasOwn(techRegions,r.market)||
          !/^[A-Z0-9]{2,7}$/.test(r.symbol)||!r.group||r.currency!==techRegions[r.market][1]||r.benchmark!==techRegions[r.market][2]))throw Error();
     if(!d.symbols.some(r=>r.group===s.group))s.group='all';
-    Object.assign(s,{data:d,loadedAt:Date.now()});showTech();
+    Object.assign(s,{data:d,loadedAt:Date.now()});
+    if(!previous||JSON.stringify(previous)!==JSON.stringify(d))showTech();
   }catch(_){
     if(s.valid!==valid||watchCache()!==s||token!==ghToken||$('#app').classList.contains('locked'))return;
     s.data=null;$('#rw-body').textContent='';
@@ -3990,14 +4040,21 @@ async function loadTeam(force){
     }
   }finally{s.busy=false;}
 }
-// Re-open the current private view on return from the background, without a polling timer.
-function resumeTeam(){
+// Resume unlocked screens. Only the visible market and technology panels also refresh while left open.
+function resumeTeam(periodic=false){
   const s=watchCache();
-  if((s===teamWatch||s===globalWatch||s===techWatch)&&s.valid?.()&&s.data&&Date.now()-s.loadedAt>=300000&&
-      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible')return s===teamWatch?loadTeam(true):s===techWatch?loadTech(true):loadGlobal(true);
+  const market=s===globalWatch||s===techWatch;
+  if(!market&&(periodic===true||s!==teamWatch))return;
+  if(s.valid?.()&&s.data&&Date.now()-s.loadedAt>=(market&&periodic!==true?30000:300000)&&
+      $('#p-research')?.classList?.contains('on')&&window.document?.visibilityState==='visible'){
+    if(!market)return loadTeam(true);
+    s.loadedAt=Date.now();
+    return s===techWatch?loadTech(true,true):loadGlobal(true,true);
+  }
 }
 window.document?.addEventListener?.('visibilitychange',resumeTeam);
 window.addEventListener('pageshow',resumeTeam);
+window.setInterval?.(()=>resumeTeam(true),60000);
 async function teamDecide(i,verb){
   const s=teamWatch,d=s.data,o=d?.observations[i];
   const active=()=>s===watchCache()&&s.data===d&&s.valid?.()&&canWrite&&s.pane==='pool';

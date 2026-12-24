@@ -50,6 +50,21 @@ test('technology needs a private login and reads one isolated simulation file',a
   h.ctx.ghToken='';await h.api.loadWatch();assert.equal(h.body.innerHTML,'');assert.equal(h.api.techWatch.data,null);
   h.route('global');assert.equal(h.api.watchState.tech,false);assert.equal(h.api.watchState.global,true);
 });
+test('when opened again, technology refreshes a dated quote independently of scoring and preserves filters',async()=>{
+  const h=harness();
+  h.ctx.DATA=Object.freeze({generated:'2024-04-02 21:44'});
+  await h.load();h.pick('techMarket','US');
+  assert.match(h.status.textContent,/整版计分日 2024-04-02/);
+  assert.match(h.body.innerHTML,/243.30 USD/);
+  h.data.symbols[0].close=248.65;
+  h.api.techWatch.loadedAt=Date.now()-45000;
+  await h.api.loadWatch();
+  assert.deepEqual(h.reads,[input,input]);
+  assert.match(h.body.innerHTML,/248.65 USD/);
+  assert.doesNotMatch(h.body.innerHTML,/data-ticker="HK/);
+  assert.equal(h.api.techWatch.market,'US');
+  assert.equal(h.ctx.DATA.generated,'2024-04-02 21:44');
+});
 test('company coverage, local benchmark, validation states, market and industry filters',async()=>{
   const h=harness();await h.load();
   for(const s of ['12 家','轮值邀请','近 60 日','+33.04%','+11.03','纳斯达克100','恒生科技','中证全指信息技术','<td>0.00</td>','到期缺价','等待到期','等交易日历','跳价待核',
